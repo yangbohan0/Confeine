@@ -1,0 +1,134 @@
+"use strict";
+// Run: npm test   (node --test, no network needed)
+const { test, before, after } = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { createApp } = require("../server/index.js");
+
+let server, base, app;
+const jar = {};
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "confnow-test-"));
+const confs = require("../data/conferences.json").conferences;
+const CONF = confs.find((c) => c.start > new Date().toISOString().slice(0, 10)) || confs[0];
+
+async function call(who, method, p, body) {
+  const headers = { "x-confnow": "1" };
+  if (jar[who]) headers.cookie = jar[who];
+  if (body instanceof Buffer) headers["content-type"] = "application/octet-stream";
+  else if (body !== undefined) { headers["content-type"] = "application/json"; body = JSON.stringify(body); }
+  const r = await fetch(base + p, { method, headers, body, redirect: "manual" });
+  const c = r.headers.get("set-cookie");
+  if (c) jar[who] = c.split(";")[0];
+  const text = await r.text();
+  let json; try { json = JSON.parse(text); } catch { json = text; }
+  return { status: r.status, json };
+}
+async function register(who, extra = {}) {
+  const r = await call(who, "POST", "/api/register", Object.assign({ email: who + "@test.org", password: "password123", name: who }, extra));
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  return r.json.user;
+}
+
+before(async () => {
+  app = createApp({ dataDir, imageProxy: false });
+  server = app.server;
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  base = "http://127.0.0.1:" + server.address().port;
+});
+after(() => { server.closeAllConnections(); server.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
+
+test("register, duplicate email, login, logout", async () => {
+  await register("ann", { institution: "Test U", field: "cs", sub: "AI" });
+  assert.equal((await call("x", "POST", "/api/register", { email: "ANN@test.org", password: "password123", name: "dup" })).status, 409);
+  assert.equal((await call("x", "POST", "/api/register", { email: "y@test.org", password: "short", name: "y" })).status, 400);
+  assert.equal((await call("x", "POST", "/api/login", { email: "ann@test.org", password: "wrong-pass" })).status, 401);
+  assert.equal((await call("x", "POST", "/api/login", { email: "ann@test.org", password: "password123" })).status, 200);
+  assert.equal((await call("x", "POST", "/api/logout")).status, 200);
+  assert.equal((await call("x", "GET", "/api/me")).json.user, null);
+});
+
+test("state-changing requests need the x-confnow header", async () => {
+  const r = await fetch(base + "/api/logout", { method: "POST" });
+  assert.equal(r.status, 403);
+});
+
+test("profile: partial updates, validation, private work email", async () => {
+  await register("bob");
+  let r = await call("bob", "PUT", "/api/me", { institution: "Lake University", title: "Professor" });
+  assert.equal(r.json.user.institution, "Lake University");
+  r = await call("bob", "PUT", "/api/me", { city: "Kyoto" });
+  assert.equal(r.json.user.institution, "Lake University", "fields not sent are kept");
+  assert.equal((await call("bob", "PUT", "/api/me", { scholar_url: "https://example.com/me" })).status, 400);
+  assert.equal((await call("bob", "PUT", "/api/me", { instagram: "https://facebook.com/x" })).status, 400);
+  assert.equal((await call("bob", "PUT", "/api/me", { orcid: "1234" })).status, 400);
+  r = await call("bob", "PUT", "/api/me", { scholar_url: "https://scholar.google.com/citations?user=abc", facebook: "https://www.facebook.com/bob",
+    work_email: "bob@lake.edu", show_email: true });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.user.work_email_verified, false);
+  const id = r.json.user.id;
+  assert.equal((await call("anon", "GET", "/api/users/" + id)).json.user.contact, null, "hidden from signed-out visitors");
+  assert.equal((await call("ann", "GET", "/api/users/" + id)).json.user.contact.work_email, "bob@lake.edu");
+  // verification flow (development mode returns the link)
+  r = await call("bob", "POST", "/api/me/verify-email");
+  const v = await fetch(r.json.devLink.replace(/^http:\/\/[^/]+/, base), { redirect: "manual" });
+  assert.match(v.headers.get("location"), /verified=1/);
+  assert.equal((await call("ann", "GET", "/api/users/" + id)).json.user.work_domain, "lake.edu");
+});
+
+test("attendance, travel groups and group chat access", async () => {
+  await register("cat");
+  await register("dan");
+  let r = await call("cat", "POST", `/api/conferences/${CONF.id}/attend`, { status: "going" });
+  assert.equal(r.json.status, "going");
+  r = await call("cat", "POST", `/api/conferences/${CONF.id}/groups`, { title: "Same flight", capacity: 2 });
+  const gid = r.json.id;
+  assert.equal((await call("dan", "GET", `/api/rooms/group:${gid}/messages`)).status, 403, "non-members can't read");
+  assert.equal((await call("dan", "POST", `/api/groups/${gid}/join`)).status, 200);
+  assert.equal((await call("ann", "POST", `/api/groups/${gid}/join`)).status, 409, "group is full");
+  assert.equal((await call("dan", "POST", `/api/rooms/group:${gid}/messages`, { body: "hi all" })).status, 200);
+  r = await call("anon", "GET", `/api/conferences/${CONF.id}`);
+  assert.equal(r.json.groups[0].members.length, 2);
+  assert.equal((await call("anon", "GET", "/api/stats")).json.conferences[CONF.id].groups, 1);
+});
+
+test("direct messages are private and count as unread", async () => {
+  const eve = await register("eve");
+  let r = await call("cat", "POST", "/api/dm/" + eve.id);
+  const room = r.json.room;
+  assert.equal((await call("cat", "POST", `/api/rooms/${room}/messages`, { body: "hello eve" })).status, 200);
+  assert.equal((await call("dan", "GET", `/api/rooms/${room}/messages`)).status, 403);
+  assert.equal((await call("eve", "GET", "/api/me")).json.unread, 1);
+  await call("eve", "GET", `/api/rooms/${room}/messages`);
+  assert.equal((await call("eve", "GET", "/api/me")).json.unread, 0);
+});
+
+test("leaderboard counts only imported metrics; similarity compares research", async () => {
+  const a = await register("fay", { field: "cs", sub: "AI" });
+  const b = await register("gus", { field: "cs", sub: "AI" });
+  const c = await register("hal", { field: "bio" });
+  const set = app.db.prepare("UPDATE users SET openalex_id = ?, citations = ?, h_index = ?, topics = ? WHERE id = ?");
+  set.run("A1", 5000, 30, JSON.stringify([{ name: "Computer Vision", share: 0.5 }, { name: "Deep Learning", share: 0.3 }]), a.id);
+  set.run("A2", 9000, 40, JSON.stringify([{ name: "Computer Vision", share: 0.6 }, { name: "Robotics", share: 0.2 }]), b.id);
+  set.run("", 99999, 99, JSON.stringify([{ name: "CRISPR", share: 0.8 }]), c.id); // typed-in numbers don't count
+  const board = (await call("anon", "GET", "/api/leaderboard")).json.users.map((u) => u.name);
+  assert.deepEqual(board.slice(0, 2), ["gus", "fay"]);
+  assert.ok(!board.includes("hal"));
+  const near = (await call("fay", "GET", "/api/users/" + b.id)).json.user.similarity;
+  const far = (await call("fay", "GET", "/api/users/" + c.id)).json.user.similarity;
+  assert.ok(near.score > far.score, `${near.score} > ${far.score}`);
+  assert.ok(near.shared.includes("Computer Vision"));
+});
+
+test("uploads accept only images; static files can't escape their folders", async () => {
+  const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489", "hex");
+  let r = await call("cat", "POST", `/api/conferences/${CONF.id}/photos?caption=venue`, png);
+  assert.equal(r.status, 200);
+  assert.equal((await fetch(base + r.json.file)).headers.get("content-type"), "image/png");
+  assert.equal((await call("cat", "POST", `/api/conferences/${CONF.id}/photos`, Buffer.from("<svg onload=alert(1)>"))).status, 400);
+  assert.equal((await fetch(base + "/assets/../server/index.js")).status, 404);
+  assert.ok([400, 404].includes((await fetch(base + "/uploads/..%2fconfnow.db")).status));
+  assert.equal((await fetch(base + "/server/index.js")).status, 404);
+  assert.equal((await fetch(base + "/img?u=https://example.com/a.png")).status, 404, "proxy only serves known conference images");
+});

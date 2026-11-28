@@ -1,0 +1,259 @@
+/* ConfNow core: state, API client, live updates, formatting, covers. */
+(function () {
+  "use strict";
+  var CN = (window.CN = {});
+
+  /* ---------- language ---------- */
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  CN.store = store;
+  CN.lang = store("confnow.lang") || ((navigator.language || "zh").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
+  // L("中文", "English") picks the string for the current language.
+  CN.L = function (zh, en) { return CN.lang === "zh" ? zh : en; };
+  var L = CN.L;
+
+  /* ---------- small helpers ---------- */
+  CN.$ = function (sel, root) { return (root || document).querySelector(sel); };
+  CN.$$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  CN.esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  var esc = CN.esc;
+  CN.safeUrl = function (u) { return /^https?:\/\//i.test(u || "") ? u : null; };
+  CN.pad = function (n) { return (n < 10 ? "0" : "") + n; };
+  CN.localDateStr = function (d) { return d.getFullYear() + "-" + CN.pad(d.getMonth() + 1) + "-" + CN.pad(d.getDate()); };
+  CN.parseDay = function (s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); };
+  CN.dayDiff = function (a, b) { return Math.round((CN.parseDay(b) - CN.parseDay(a)) / 864e5); };
+  CN.hash = function (s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  CN.MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  CN.monthName = function (y, m) { return CN.lang === "zh" ? y + "年" + m + "月" : CN.MON[m - 1] + " " + y; };
+  CN.monthShort = function (m) { return CN.lang === "zh" ? m + "月" : CN.MON[m - 1]; };
+  CN.fmtRange = function (c) {
+    var s = CN.parseDay(c.start), e = CN.parseDay(c.end);
+    var sm = s.getMonth() + 1, em = e.getMonth() + 1, sd = s.getDate(), ed = e.getDate();
+    if (CN.lang === "zh") {
+      if (c.start === c.end) return sm + "月" + sd + "日";
+      return sm + "月" + sd + "–" + (em !== sm ? em + "月" : "") + ed + "日";
+    }
+    if (c.start === c.end) return CN.MON[sm - 1] + " " + sd;
+    return CN.MON[sm - 1] + " " + sd + "–" + (em !== sm ? CN.MON[em - 1] + " " : "") + ed;
+  };
+  CN.fmtDateTime = function (ms) {
+    var d = new Date(ms), hm = CN.pad(d.getHours()) + ":" + CN.pad(d.getMinutes());
+    return CN.lang === "zh" ? d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + hm
+      : CN.MON[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear() + " " + hm;
+  };
+  CN.fmtTime = function (iso) {
+    var d = new Date(iso), n = new Date();
+    var hm = CN.pad(d.getHours()) + ":" + CN.pad(d.getMinutes());
+    if (CN.localDateStr(d) === CN.localDateStr(n)) return hm;
+    return (CN.lang === "zh" ? (d.getMonth() + 1) + "月" + d.getDate() + "日 " : CN.MON[d.getMonth()] + " " + d.getDate() + " ") + hm;
+  };
+  CN.num = function (n) {
+    n = n || 0;
+    if (n >= 10000) return CN.lang === "zh" ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + "万" : (n / 1000).toFixed(n >= 100000 ? 0 : 1) + "k";
+    return String(n);
+  };
+
+  /* ---------- data ---------- */
+  CN.data = null;       // conferences.json
+  CN.confs = [];
+  CN.byId = {};
+  CN.stats = { conferences: {}, scholars: 0 };
+  CN.me = null;          // signed-in user
+  CN.myAttendance = {};  // confId -> going | interested
+  CN.unread = 0;
+  CN.config = { imageProxy: true };
+
+  CN.name = function (o) { return o ? o[CN.lang] || o.en : ""; };
+  CN.countryName = function (code) { return code && CN.data.countries[code] ? CN.name(CN.data.countries[code]) : ""; };
+  CN.fieldName = function (field, sub) {
+    var f = CN.data.fields.find(function (x) { return x.id === field; });
+    var s = f && sub ? f.subs.find(function (x) { return x.id === sub; }) : null;
+    return s ? CN.name(s) : f ? CN.name(f) : "";
+  };
+
+  CN.prepare = function () {
+    var now = new Date();
+    CN.nowMs = now.getTime();
+    CN.today = CN.localDateStr(now);
+    CN.confs.forEach(function (c) {
+      c._status = c.end < CN.today ? "past" : c.start > CN.today ? "upcoming" : "live";
+      c._next = null; c._last = null;
+      (c.deadlines || []).forEach(function (d) {
+        var ms = Date.parse(d.utc);
+        if (isNaN(ms)) return;
+        if (ms >= CN.nowMs && (!c._next || ms < c._next.ms)) c._next = { ms: ms, type: d.type };
+        if (!c._last || ms > c._last.ms) c._last = { ms: ms };
+      });
+      c._month = c.start.slice(0, 7);
+      c._hay = [c.acronym, c.name, c.city, c.placeText, c.year, CN.countryName(c.country),
+        c.country && CN.data.countries[c.country] ? CN.data.countries[c.country].en : "", CN.fieldName(c.field, c.sub)].join(" ").toLowerCase();
+    });
+  };
+
+  /* ---------- API ---------- */
+  CN.api = function (method, path, body, raw) {
+    var opts = { method: method, headers: { "x-confnow": "1" }, credentials: "same-origin" };
+    if (raw) { opts.body = raw; opts.headers["content-type"] = raw.type || "application/octet-stream"; }
+    else if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers["content-type"] = "application/json"; }
+    return fetch(path, opts).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { var e = new Error(j.error || "http_" + r.status); e.code = j.error; e.status = r.status; throw e; }
+        return j;
+      });
+    });
+  };
+
+  var ERRORS = {
+    email_taken: ["这个邮箱已经注册过了，直接登录吧", "That email is already registered. Try signing in."],
+    wrong_credentials: ["邮箱或密码不对", "Wrong email or password"],
+    weak_password: ["密码至少 8 位", "Use at least 8 characters for the password"],
+    invalid_email: ["邮箱格式不对", "That doesn't look like an email address"],
+    missing_name: ["请填写姓名", "Please enter your name"],
+    login_required: ["请先登录", "Please sign in first"],
+    group_full: ["这个小组已经满员了", "This group is full"],
+    not_an_image: ["只支持 JPG、PNG、WebP 或 GIF 图片", "Only JPG, PNG, WebP or GIF images are supported"],
+    too_large: ["图片不能超过 6 MB", "Images must be under 6 MB"],
+    invalid_scholar_url: ["请粘贴 Google Scholar 个人主页链接（scholar.google.com/citations?user=…）", "Paste your Google Scholar profile link (scholar.google.com/citations?user=…)"],
+    invalid_orcid: ["ORCID 格式应为 0000-0000-0000-0000", "ORCID should look like 0000-0000-0000-0000"],
+    invalid_homepage: ["主页链接需以 http:// 或 https:// 开头", "Homepage must start with http:// or https://"],
+    openalex_not_found: ["没有找到这位作者", "Author not found"],
+    openalex_unavailable: ["学术数据库暂时连不上，请稍后再试", "The publication database is unreachable. Try again later."],
+    too_many_requests: ["操作太频繁，请稍后再试", "Too many requests. Wait a moment and try again."],
+    forbidden: ["你没有权限查看这里", "You don't have access to this"],
+  };
+  CN.errText = function (e) {
+    var m = e && ERRORS[e.code];
+    if (m) return L(m[0], m[1]);
+    return L("出了点问题，请稍后再试", "Something went wrong. Try again in a moment.");
+  };
+
+  CN.toast = function (msg, kind) {
+    var box = CN.$("#toast");
+    var el = document.createElement("div");
+    el.className = "toast-item" + (kind ? " " + kind : "");
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(function () { el.classList.add("out"); setTimeout(function () { el.remove(); }, 300); }, 3200);
+  };
+
+  /* ---------- live updates (Server-Sent Events) ---------- */
+  var es = null, esRooms = "", listeners = [];
+  CN.onMessage = function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (x) { return x !== fn; }); }; };
+  CN.watchRooms = function (rooms) {
+    var key = (rooms || []).join(",");
+    if (es && key === esRooms) return;
+    if (es) es.close();
+    esRooms = key;
+    if (!window.EventSource) return;
+    es = new EventSource("/api/stream" + (key ? "?rooms=" + encodeURIComponent(key) : ""));
+    es.addEventListener("message", function (ev) {
+      var msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      listeners.forEach(function (fn) { fn(msg); });
+    });
+  };
+
+  /* ---------- images & covers ---------- */
+  CN.imgSrc = function (u) {
+    if (!u) return null;
+    if (u.charAt(0) === "/") return u;
+    return CN.config.imageProxy ? "/img?u=" + encodeURIComponent(u) : u;
+  };
+  CN.coverOf = function (c) {
+    var st = CN.stats.conferences[c.id];
+    return c.image ? CN.imgSrc(c.image) : st && st.cover ? st.cover : null;
+  };
+
+  // Generated artwork for conferences without a promotional image: a sky in
+  // the conference's colors with the sun at a position derived from its name.
+  var SKIES = [
+    ["#ffd36e", "#ff9f6b", "#6fa8dc"], ["#ffe9a8", "#8fc9ff", "#2f6db5"], ["#ffcf91", "#f7a3b5", "#7a8fd6"],
+    ["#fff0b8", "#9edfc8", "#2f8f8a"], ["#ffdca3", "#a5c8ff", "#4b5fb8"], ["#ffe6a0", "#ffb38a", "#c4606e"],
+  ];
+  CN.coverSvg = function (c) {
+    var h = CN.hash(c.id || c.acronym);
+    var sky = SKIES[h % SKIES.length];
+    var sx = 20 + (h >> 3) % 60, sy = 22 + (h >> 7) % 26, gid = "g" + (h % 100000);
+    var hills = "";
+    for (var i = 0; i < 3; i++) {
+      var y = 70 + i * 9, a = 6 + ((h >> (i * 4)) % 8);
+      hills += '<path d="M0 ' + y + " Q 25 " + (y - a) + " 50 " + y + " T 100 " + (y - (a >> 1)) + ' V100 H0Z" fill="#fff" opacity="' + (0.16 + i * 0.12) + '"/>';
+    }
+    var label = String(c.acronym || "").slice(0, 14);
+    // Fit the name inside the card: roughly 0.66em per capital letter across 88 units.
+    var size = Math.min(17, Math.max(7, 88 / (label.length * 0.66)));
+    return '<svg class="gen-cover" viewBox="0 0 100 62.5" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/>' +
+      '<stop offset="0.55" stop-color="' + sky[1] + '"/><stop offset="1" stop-color="' + sky[2] + '"/></linearGradient>' +
+      '<radialGradient id="' + gid + 's"><stop offset="0" stop-color="#fffbe6"/><stop offset="0.35" stop-color="#fff3c2" stop-opacity="0.9"/><stop offset="1" stop-color="#fff3c2" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="100" height="100" fill="url(#' + gid + ')"/>' +
+      '<circle cx="' + sx + '" cy="' + sy + '" r="26" fill="url(#' + gid + 's)"/><circle cx="' + sx + '" cy="' + sy + '" r="6.5" fill="#fffdf0"/>' +
+      '<g transform="translate(0,-28)">' + hills + "</g>" +
+      '<text x="6" y="56" font-family="Georgia, \'Songti SC\', serif" font-weight="700" font-size="' + size + '" fill="#fff" opacity="0.95">' + esc(label) + "</text>" +
+      "</svg>";
+  };
+  CN.coverHtml = function (c, cls) {
+    var src = CN.coverOf(c);
+    var gen = CN.coverSvg(c);
+    return '<div class="cover ' + (cls || "") + '">' + gen +
+      (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="1">' : "") + "</div>";
+  };
+  // Images that fail to load reveal the generated cover underneath.
+  document.addEventListener("error", function (e) {
+    var t = e.target;
+    if (t && t.tagName === "IMG" && t.getAttribute("data-fallback")) t.remove();
+  }, true);
+  document.addEventListener("load", function (e) {
+    var t = e.target;
+    // Tiny images (tracking pixels, icons) are not covers.
+    if (t && t.tagName === "IMG" && t.getAttribute("data-fallback") && t.naturalWidth && t.naturalWidth < 120) t.remove();
+    else if (t && t.tagName === "IMG") t.classList.add("loaded");
+  }, true);
+
+  /* ---------- avatars ---------- */
+  var AV = ["#f0a32c", "#3f7fd6", "#2d9c86", "#d4687a", "#7a6ad6", "#e07b39"];
+  CN.avatar = function (u, size) {
+    size = size || 36;
+    if (!u) return "";
+    var st = 'style="width:' + size + "px;height:" + size + "px;font-size:" + Math.round(size * 0.42) + 'px"';
+    if (u.avatar) return '<img class="avatar" ' + st + ' src="' + esc(u.avatar) + '" alt="">';
+    var ch = (u.name || "?").trim().charAt(0).toUpperCase();
+    return '<span class="avatar" ' + st.replace('style="', 'style="background:' + AV[(u.id || 0) % AV.length] + ";") + ">" + esc(ch) + "</span>";
+  };
+  CN.userLine = function (u) {
+    return [u.title, u.institution].filter(Boolean).join(" · ");
+  };
+
+  /* ---------- ranks ---------- */
+  CN.rankChips = function (c) {
+    return Object.keys(c.rank || {}).map(function (k) {
+      var v = c.rank[k];
+      var top = (k === "ccf" && v === "A") || (k === "core" && (v === "A*" || v === "A")) || (k === "thcpl" && v === "A");
+      var lbl = { ccf: "CCF", core: "CORE", thcpl: "TH-CPL" }[k] || k.toUpperCase();
+      return '<span class="chip' + (top ? " chip-top" : "") + '">' + esc(lbl + " " + v) + "</span>";
+    }).join("");
+  };
+
+  CN.placeText = function (c) {
+    if (c.mode === "online") return L("线上会议", "Online");
+    if (c.mode === "tbd" || (!c.city && !c.country)) return L("地点待定", "Venue TBD");
+    var cn = CN.countryName(c.country);
+    var city = c.city && c.city !== cn ? c.city : "";
+    return [city, cn].filter(Boolean).join(" · ");
+  };
+
+  CN.requireLogin = function () {
+    if (CN.me) return true;
+    CN.toast(L("登录后就可以参与了", "Sign in to join in"));
+    location.hash = "#/login?next=" + encodeURIComponent(location.hash.slice(1) || "/");
+    return false;
+  };
+})();
+
+/* Registry filled by home.js and pages.js; app.js routes to these. */
+window.CN.views = {};
+window.CN.cleanup = [];
+window.CN.SUBMIT_URL = "https://github.com/yangbohan0/WeChat/issues/new?template=add-conference.yml";

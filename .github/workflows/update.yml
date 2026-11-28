@@ -1,23 +1,27 @@
-name: Update data and deploy
+name: Tests and weekly data refresh
 
 on:
   push:
-    branches: [main]
+  pull_request:
   schedule:
     - cron: "17 3 * * 1" # every Monday 03:17 UTC
   workflow_dispatch:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
-  build:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm test
+
+  refresh-data:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,27 +29,16 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pyyaml
-      - name: Build conference data
+      - name: Rebuild conference list
         run: python3 scripts/build_data.py
+      - name: Find promotional images for new conferences
+        run: python3 scripts/fetch_images.py && python3 scripts/build_data.py
       - name: Commit refreshed data
         run: |
-          if ! git diff --quiet data/conferences.json; then
+          if ! git diff --quiet data/; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data/conferences.json
+            git add data/conferences.json data/images.json
             git commit -m "Refresh conference data"
             git push
           fi
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4

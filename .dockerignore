@@ -1,0 +1,4 @@
+var/
+.git/
+node_modules/
+*.db

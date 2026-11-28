@@ -13,6 +13,7 @@
 #   link        official website (https://...)
 #   deadlines   list of {type: abstract|paper, date: "YYYY-MM-DD HH:MM:SS", timezone: AoE|UTC+8|..., note}
 #   rank        optional, e.g. {core: A}
+#   image       optional promotional image URL (https://...); otherwise found automatically
 #   id          optional unique id; defaults to acronym + year. Reuse an imported id to override it.
 #
 # Only add conferences whose dates you have checked on the official website.

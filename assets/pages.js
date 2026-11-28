@@ -1,0 +1,606 @@
+/* Pages: conference, chat, scholars, leaderboard, profile, editor, messages, auth. */
+(function () {
+  "use strict";
+  var CN = window.CN, L = CN.L, esc = CN.esc, $ = CN.$, $$ = CN.$$;
+
+  function notFound(view, msg) {
+    view.innerHTML = '<div class="wrap page"><div class="empty"><h3>' + esc(msg || L("页面不存在", "Page not found")) +
+      '</h3><div class="row-actions"><a class="btn" href="#/">' + esc(L("回到会议墙", "Back to the wall")) + "</a></div></div></div>";
+  }
+  function simBadge(s, big) {
+    if (!s || s.score == null) return "";
+    var lvl = s.score >= 60 ? "hi" : s.score >= 30 ? "mid" : "lo";
+    return '<span class="sim sim-' + lvl + (big ? " big" : "") + '" title="' + esc(L("研究方向相似度", "Research similarity")) + '">' +
+      esc(L("相似度 ", "") + s.score + "%" + L("", " match")) + "</span>";
+  }
+  CN.simBadge = simBadge;
+  function metricLine(u) {
+    if (!u.metrics_verified) return "";
+    return '<span class="metric-mini">' + esc(L("被引 ", "") + CN.num(u.citations) + L("", " cites") + " · h " + u.h_index) + "</span>";
+  }
+
+  /* =================================================================== chat */
+  CN.chat = function (box, room, opts) {
+    opts = opts || {};
+    var oldest = null, alive = true, lastDay = "";
+    box.innerHTML = '<div class="chat"><div class="chat-log" aria-live="polite"><p class="muted center">…</p></div>' +
+      '<form class="chat-form"><textarea rows="1" maxlength="2000" placeholder="' + esc(opts.placeholder || L("说点什么…", "Write a message…")) + '"></textarea>' +
+      '<button class="btn" type="submit">' + esc(L("发送", "Send")) + "</button></form></div>";
+    var log = $(".chat-log", box), form = $(".chat-form", box), ta = $("textarea", box);
+
+    function bubble(m) {
+      var mine = CN.me && m.user && m.user.id === CN.me.id;
+      var day = CN.localDateStr(new Date(m.created_at)), sep = "";
+      if (day !== lastDay) { lastDay = day; sep = '<div class="chat-day">' + esc(CN.fmtTime(m.created_at).replace(/\s?\d\d:\d\d$/, "") || L("今天", "Today")) + "</div>"; }
+      return sep + '<div class="msg' + (mine ? " mine" : "") + '" data-id="' + m.id + '">' +
+        (mine ? "" : '<a href="#/u/' + m.user.id + '" class="msg-av">' + CN.avatar(m.user, 34) + "</a>") +
+        '<div class="msg-main">' + (mine ? "" : '<a class="msg-name" href="#/u/' + m.user.id + '">' + esc(m.user.name) +
+          (m.user.institution ? "<small>" + esc(m.user.institution) + "</small>" : "") + "</a>") +
+        '<div class="msg-body">' + esc(m.body).replace(/\n/g, "<br>") + '</div><time>' + esc(CN.fmtTime(m.created_at).slice(-5)) + "</time></div></div>";
+    }
+    function load() {
+      return CN.api("GET", "/api/rooms/" + encodeURIComponent(room) + "/messages").then(function (j) {
+        if (!alive) return;
+        lastDay = "";
+        log.innerHTML = j.messages.length ? j.messages.map(bubble).join("") :
+          '<p class="muted center empty-chat">' + esc(opts.empty || L("还没有消息，打个招呼吧。", "No messages yet. Say hello.")) + "</p>";
+        oldest = j.messages.length ? j.messages[0].id : null;
+        log.scrollTop = log.scrollHeight;
+        if (opts.onInfo) opts.onInfo(j);
+      }).catch(function (e) { log.innerHTML = '<p class="muted center">' + esc(CN.errText(e)) + "</p>"; });
+    }
+    var off = CN.onMessage(function (m) {
+      if (m.room !== room || !alive || $('[data-id="' + m.id + '"]', log)) return;
+      var near = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+      var empty = $(".empty-chat", log); if (empty) empty.remove();
+      log.insertAdjacentHTML("beforeend", bubble(m));
+      if (near || (CN.me && m.user.id === CN.me.id)) log.scrollTop = log.scrollHeight;
+      if (CN.me) CN.api("POST", "/api/rooms/" + encodeURIComponent(room) + "/read").then(function () { CN.refreshUnread(); if (opts.onRead) opts.onRead(); }).catch(function () {});
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!CN.requireLogin()) return;
+      var body = ta.value.trim(); if (!body) return;
+      ta.value = ""; ta.style.height = "";
+      CN.api("POST", "/api/rooms/" + encodeURIComponent(room) + "/messages", { body: body }).then(function (j) {
+        if (!$('[data-id="' + j.message.id + '"]', log)) { var empty = $(".empty-chat", log); if (empty) empty.remove(); log.insertAdjacentHTML("beforeend", bubble(j.message)); }
+        log.scrollTop = log.scrollHeight;
+        if (opts.onSent) opts.onSent();
+      }).catch(function (err) { ta.value = body; CN.toast(CN.errText(err), "bad"); });
+    });
+    ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+    ta.addEventListener("input", function () { ta.style.height = ""; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; });
+    load();
+    return function () { alive = false; off(); };
+  };
+
+  /* ============================================================ conference */
+  function icsDownload(c) {
+    var end = CN.parseDay(c.end); end.setDate(end.getDate() + 1);
+    var e = function (s) { return String(s || "").replace(/[\\;,]/g, function (x) { return "\\" + x; }).replace(/\n/g, "\\n"); };
+    var stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+    var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ConfNow//EN", "BEGIN:VEVENT", "UID:" + c.id + "@confnow", "DTSTAMP:" + stamp,
+      "DTSTART;VALUE=DATE:" + c.start.replace(/-/g, ""), "DTEND;VALUE=DATE:" + CN.localDateStr(end).replace(/-/g, ""),
+      "SUMMARY:" + e(c.acronym + " " + c.year), "DESCRIPTION:" + e(c.name + (c.link ? "\n" + c.link : "")), "LOCATION:" + e(c.placeText), "END:VEVENT"];
+    if (c._next) {
+      var dl = new Date(c._next.ms).toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+      lines.push("BEGIN:VEVENT", "UID:" + c.id + "-dl@confnow", "DTSTAMP:" + stamp, "DTSTART:" + dl, "DTEND:" + dl, "SUMMARY:" + e(c.acronym + " " + c.year + " deadline"), "END:VEVENT");
+    }
+    lines.push("END:VCALENDAR");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" }));
+    a.download = c.id + ".ics"; document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  function personRow(u, extra) {
+    return '<li class="person"><a href="#/u/' + u.id + '">' + CN.avatar(u, 40) + '<span class="person-who"><b>' + esc(u.name) +
+      (u.work_domain ? ' <i class="verified" title="' + esc(L("已验证工作邮箱", "Verified work email")) + '">✓</i>' : "") + "</b><small>" +
+      esc(CN.userLine(u) || CN.fieldName(u.field, u.sub) || "") + "</small></span></a>" + '<span class="person-meta">' + metricLine(u) + simBadge(u.similarity) + (extra || "") + "</span></li>";
+  }
+
+  CN.views.conf = function (view, query, id) {
+    var c = CN.byId[id];
+    if (!c) return notFound(view, L("没有找到这场会议", "Conference not found"));
+    var link = CN.safeUrl(c.link);
+    view.innerHTML =
+      '<section class="conf-hero">' + CN.coverHtml(c, "hero-cover") + '<div class="conf-hero-shade"></div>' +
+      '<div class="wrap conf-hero-inner"><a class="back" href="#/">← ' + esc(L("会议墙", "Conference wall")) + "</a>" +
+      '<div class="chips">' + CN.rankChips(c) + '<span class="chip light">' + esc(CN.fieldName(c.field, c.sub)) + "</span>" +
+      (c._status === "live" ? '<span class="live-pill">' + esc(L("正在召开", "Live now")) + "</span>" : c._status === "past" ? '<span class="chip light">' + esc(L("已结束", "Ended")) + "</span>" : "") + "</div>" +
+      "<h1>" + esc(c.acronym + " " + c.year) + '</h1><p class="conf-full">' + esc(c.name) + "</p>" +
+      '<p class="conf-when">' + esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) +
+      (c.mode === "hybrid" ? '<span class="sep">·</span>' + esc(L("线上线下", "Hybrid")) : "") + "</p>" +
+      '<div class="conf-actions" id="att-actions"></div></div></section>' +
+      '<div class="wrap conf-grid"><div class="conf-main">' +
+      '<section class="panel" id="groups-panel"><div class="panel-head"><h2>' + esc(L("结伴同行", "Travel together")) + "</h2>" +
+      '<button class="btn sun small" type="button" id="new-group-btn">' + esc(L("发起结伴", "Start a group")) + "</button></div>" +
+      '<p class="muted small">' + esc(L("约上同城或同方向的学者一起出发：拼行程、合住、会场碰头。每个小组都有自己的群聊。", "Team up with scholars from your city or field: share travel, rooms and meetups. Every group gets its own chat.")) + "</p>" +
+      '<form id="group-form" class="group-form" hidden>' +
+      '<label class="f wide"><span>' + esc(L("小组名称", "Group name")) + '</span><input name="title" required maxlength="80" placeholder="' + esc(L("例：北京出发，12 月 8 日同航班", "e.g. Flying from Beijing on Dec 8")) + '"></label>' +
+      '<label class="f"><span>' + esc(L("出发城市", "Departing from")) + '</span><input name="from_city" maxlength="60"></label>' +
+      '<label class="f"><span>' + esc(L("出发日期", "Departure date")) + '</span><input name="depart_date" type="date"></label>' +
+      '<label class="f"><span>' + esc(L("人数上限", "Max people")) + '</span><input name="capacity" type="number" min="2" max="50" value="6"></label>' +
+      '<label class="f wide"><span>' + esc(L("补充说明", "Notes")) + '</span><textarea name="note" rows="2" maxlength="400" placeholder="' + esc(L("行程、住宿、想认识的方向…", "Itinerary, lodging, who you'd like to meet…")) + '"></textarea></label>' +
+      '<div class="row-actions"><button class="btn" type="submit">' + esc(L("创建小组", "Create group")) + '</button><button class="btn ghost" type="button" id="group-cancel">' + esc(L("取消", "Cancel")) + "</button></div></form>" +
+      '<div id="groups"></div></section>' +
+      '<section class="panel"><div class="panel-head"><h2>' + esc(L("讨论区", "Discussion")) + '</h2><span class="muted small">' + esc(L("所有关注这场会议的学者", "Everyone following this conference")) + "</span></div>" +
+      '<div id="conf-chat"></div></section>' +
+      '<section class="panel"><div class="panel-head"><h2>' + esc(L("现场相册", "Photos & posters")) + '</h2><label class="btn ghost small upload-btn">' + esc(L("上传照片", "Upload photo")) +
+      '<input type="file" id="photo-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label></div><div class="photo-grid" id="photos"></div></section>' +
+      "</div>" +
+      '<aside class="conf-side">' +
+      '<section class="panel"><h2>' + esc(L("投稿截止", "Deadlines")) + '</h2><ul class="deadlines" id="deadlines"></ul>' +
+      (link ? '<a class="btn block" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(L("会议官网 ↗", "Official website ↗")) + "</a>" : "") + "</section>" +
+      '<section class="panel"><div class="panel-head"><h2>' + esc(L("参会学者", "Who's going")) + '</h2><span class="muted small" id="going-count"></span></div><div id="attendees"></div></section>' +
+      '<section class="panel muted small"><p>' + esc(L("日期与截止时间请以官网为准；截止时间已换算为你的本地时间。", "Confirm dates on the official website. Deadlines are in your local time.")) + "</p>" +
+      '<p><button type="button" class="linkbtn" id="ics">' + esc(L("加入我的日历", "Add to my calendar")) + "</button></p></section>" +
+      "</aside></div>";
+
+    // deadlines
+    var now = CN.nowMs;
+    $("#deadlines").innerHTML = (c.deadlines || []).length ? c.deadlines.map(function (d) {
+      var ms = Date.parse(d.utc), left = Math.floor((ms - now) / 864e5), past = ms < now;
+      return '<li class="' + (past ? "past" : left < 14 ? "soon" : "") + '"><span>' + esc(d.type === "abstract" ? L("摘要截止", "Abstract") : L("论文截止", "Paper")) +
+        (d.note ? " · " + esc(d.note) : "") + "</span><b>" + esc(CN.fmtDateTime(ms)) + "</b><small>" +
+        esc(past ? L("已截止", "Closed") : left <= 0 ? L("今天截止", "Closes today") : L("还剩 " + left + " 天", left + " days left")) + "</small></li>";
+    }).join("") : '<li class="muted">' + esc(L("暂无截止信息", "No deadlines listed")) + "</li>";
+    $("#ics").addEventListener("click", function () { icsDownload(c); });
+
+    var detail = null;
+    function renderAttend() {
+      var mine = detail && detail.status;
+      $("#att-actions").innerHTML =
+        '<button class="btn sun' + (mine === "going" ? " on" : "") + '" data-attend="going">' + esc(mine === "going" ? L("✓ 我会参加", "✓ I'm going") : L("我要参加", "I'm going")) + "</button>" +
+        '<button class="btn glass' + (mine === "interested" ? " on" : "") + '" data-attend="interested">' + esc(mine === "interested" ? L("✓ 感兴趣", "✓ Interested") : L("感兴趣", "Interested")) + "</button>" +
+        (link ? '<a class="btn glass" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(L("官网 ↗", "Website ↗")) + "</a>" : "");
+    }
+    function renderPeople() {
+      var g = detail.going, i = detail.interested;
+      $("#going-count").textContent = L(g.length + " 人参加 · " + i.length + " 人感兴趣", g.length + " going · " + i.length + " interested");
+      $("#attendees").innerHTML = (g.length ? '<ul class="people">' + g.map(function (u) { return personRow(u); }).join("") + "</ul>" :
+        '<p class="muted">' + esc(L("还没有学者报名。点“我要参加”，让同行知道你会去。", "No one has signed up yet. Tap \u201cI'm going\u201d so peers know you'll be there.")) + "</p>") +
+        (i.length ? '<h3 class="sub-h">' + esc(L("感兴趣", "Interested")) + '</h3><div class="avatar-row">' + i.map(function (u) { return '<a href="#/u/' + u.id + '" title="' + esc(u.name) + '">' + CN.avatar(u, 32) + "</a>"; }).join("") + "</div>" : "");
+    }
+    function renderGroups() {
+      var gs = detail.groups;
+      $("#groups").innerHTML = gs.length ? gs.map(function (g) {
+        var full = g.members.length >= g.capacity;
+        var btn = g.joined ? '<a class="btn small" href="#/messages/' + encodeURIComponent("group:" + g.id) + '">' + esc(L("进入群聊", "Open chat")) + '</a><button class="btn ghost small" data-leave="' + g.id + '">' + esc(L("退出", "Leave")) + "</button>"
+          : full ? '<span class="chip">' + esc(L("已满员", "Full")) + "</span>" : '<button class="btn sun small" data-join="' + g.id + '">' + esc(L("加入小组", "Join")) + "</button>";
+        return '<article class="group"><div class="group-top"><h3>' + esc(g.title) + "</h3><span class=\"group-cap\">" + g.members.length + "/" + g.capacity + "</span></div>" +
+          '<p class="group-meta">' + (g.from_city ? esc(L("从 ", "From ") + g.from_city) : "") + (g.from_city && g.depart_date ? " · " : "") +
+          (g.depart_date ? esc(L(g.depart_date + " 出发", "leaves " + g.depart_date)) : "") + "</p>" +
+          (g.note ? '<p class="group-note">' + esc(g.note) + "</p>" : "") +
+          '<div class="group-foot"><div class="avatar-row">' + g.members.map(function (u) { return '<a href="#/u/' + u.id + '" title="' + esc(u.name) + '">' + CN.avatar(u, 30) + "</a>"; }).join("") +
+          '</div><div class="row-actions">' + btn + "</div></div></article>";
+      }).join("") : '<p class="muted empty-groups">' + esc(L("还没有结伴小组。发起第一个，约同行一起出发。", "No travel groups yet. Start the first one.")) + "</p>";
+    }
+    function renderPhotos() {
+      $("#photos").innerHTML = detail.photos.length ? detail.photos.map(function (p) {
+        return '<figure class="photo"><a href="' + esc(p.file) + '" target="_blank" rel="noopener"><img src="' + esc(p.file) + '" alt="' + esc(p.caption) + '" loading="lazy"></a>' +
+          "<figcaption>" + esc(p.caption || "") + ' <a href="#/u/' + p.user.id + '">' + esc(p.user.name) + "</a>" +
+          (CN.me && CN.me.id === p.user.id ? ' <button class="linkbtn" data-delphoto="' + p.id + '">' + esc(L("删除", "Delete")) + "</button>" : "") + "</figcaption></figure>";
+      }).join("") : '<p class="muted">' + esc(L("还没有照片。去了会场，拍一张分享给大家。", "No photos yet. Share one from the venue.")) + "</p>";
+    }
+    function load() {
+      return CN.api("GET", "/api/conferences/" + encodeURIComponent(id)).then(function (j) {
+        detail = j; renderAttend(); renderPeople(); renderGroups(); renderPhotos();
+      }).catch(function (e) { CN.toast(CN.errText(e), "bad"); });
+    }
+    load();
+    CN.cleanup.push(CN.chat($("#conf-chat"), "conf:" + id, { empty: L("聊聊这场会议：投稿、行程、想见的人。", "Talk about this conference: papers, travel, people to meet.") }));
+    CN.watchRooms(["conf:" + id]);
+
+    view.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-attend]");
+      if (a) {
+        if (!CN.requireLogin()) return;
+        var st = a.dataset.attend === detail.status ? null : a.dataset.attend;
+        CN.api("POST", "/api/conferences/" + encodeURIComponent(id) + "/attend", { status: st }).then(function (j) {
+          if (j.status) CN.myAttendance[id] = j.status; else delete CN.myAttendance[id];
+          CN.toast(j.status === "going" ? L("已报名！参会学者列表里会显示你", "You're going! You now appear in the attendee list.") : j.status ? L("已标记感兴趣", "Marked as interested") : L("已取消", "Removed"));
+          CN.refreshStats(); return load();
+        }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        return;
+      }
+      var jn = e.target.closest("[data-join]");
+      if (jn) {
+        if (!CN.requireLogin()) return;
+        CN.api("POST", "/api/groups/" + jn.dataset.join + "/join").then(function (j) { CN.toast(L("已加入小组", "Joined the group")); location.hash = "#/messages/" + encodeURIComponent(j.room); })
+          .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        return;
+      }
+      var lv = e.target.closest("[data-leave]");
+      if (lv) { CN.api("POST", "/api/groups/" + lv.dataset.leave + "/leave").then(load).catch(function (err) { CN.toast(CN.errText(err), "bad"); }); return; }
+      var dp = e.target.closest("[data-delphoto]");
+      if (dp) { CN.api("DELETE", "/api/photos/" + dp.dataset.delphoto).then(load); }
+    });
+    $("#new-group-btn").addEventListener("click", function () { if (!CN.requireLogin()) return; $("#group-form").hidden = false; $("#group-form [name=title]").focus(); });
+    $("#group-cancel").addEventListener("click", function () { $("#group-form").hidden = true; });
+    $("#group-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target, body = {};
+      ["title", "from_city", "depart_date", "capacity", "note"].forEach(function (k) { body[k] = f[k].value; });
+      CN.api("POST", "/api/conferences/" + encodeURIComponent(id) + "/groups", body).then(function () {
+        f.reset(); f.hidden = true; CN.toast(L("小组已创建，等同行加入吧", "Group created. Peers can join now.")); CN.refreshStats(); load();
+      }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
+    $("#photo-input").addEventListener("change", function (e) {
+      var file = e.target.files[0]; e.target.value = "";
+      if (!file || !CN.requireLogin()) return;
+      var cap = "";
+      CN.api("POST", "/api/conferences/" + encodeURIComponent(id) + "/photos?caption=" + encodeURIComponent(cap), undefined, file)
+        .then(function () { CN.toast(L("照片已上传", "Photo uploaded")); CN.refreshStats(); load(); })
+        .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
+  };
+
+  /* ============================================================== scholars */
+  function scholarCard(u) {
+    var going = (u.going || []).map(function (id) { return CN.byId[id]; }).filter(function (c) { return c && c._status !== "past"; }).slice(0, 2);
+    return '<article class="scholar">' +
+      '<a class="scholar-top" href="#/u/' + u.id + '">' + CN.avatar(u, 56) + '<span><b>' + esc(u.name) +
+      (u.work_domain ? ' <i class="verified" title="' + esc(L("已验证工作邮箱", "Verified work email")) + '">✓</i>' : "") +
+      "</b><small>" + esc(CN.userLine(u)) + "</small><small>" + esc([CN.countryName(u.country), CN.fieldName(u.field, u.sub)].filter(Boolean).join(" · ")) + "</small></span></a>" +
+      (u.metrics_verified ? '<div class="scholar-metrics"><span><b>' + CN.num(u.citations) + "</b>" + esc(L("被引", "citations")) + "</span><span><b>" + u.h_index + "</b>h-index</span><span><b>" + CN.num(u.works) + "</b>" + esc(L("论文", "papers")) + "</span></div>" : "") +
+      (u.similarity && u.similarity.score != null ? '<div class="scholar-sim">' + simBadge(u.similarity) + (u.similarity.shared.length ? "<small>" + esc(L("共同方向：", "Shared: ") + u.similarity.shared.slice(0, 2).join(", ")) + "</small>" : "") + "</div>" : "") +
+      ((u.topics && u.topics.length) || u.interests ? '<div class="tags">' + (u.topics.length ? u.topics.slice(0, 3) : u.interests.split(/[,，;；、]/).slice(0, 3)).map(function (t) { return "<span>" + esc(t.trim()) + "</span>"; }).join("") + "</div>" : "") +
+      (going.length ? '<p class="scholar-going">' + esc(L("将参加 ", "Going to ")) + going.map(function (c) { return '<a href="#/c/' + encodeURIComponent(c.id) + '">' + esc(c.acronym + " " + c.year) + "</a>"; }).join(", ") + "</p>" : "") +
+      '<div class="row-actions">' + (CN.me && CN.me.id === u.id ? '<a class="btn ghost small" href="#/me">' + esc(L("编辑资料", "Edit profile")) + "</a>" :
+        '<button class="btn small" data-dm="' + u.id + '">' + esc(L("发消息", "Message")) + '</button><a class="btn ghost small" href="#/u/' + u.id + '">' + esc(L("看主页", "Profile")) + "</a>") + "</div></article>";
+  }
+  CN.openDm = function (userId) {
+    if (!CN.requireLogin()) return;
+    CN.api("POST", "/api/dm/" + userId).then(function (j) { location.hash = "#/messages/" + encodeURIComponent(j.room); }).catch(function (e) { CN.toast(CN.errText(e), "bad"); });
+  };
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-dm]"); if (b) CN.openDm(b.dataset.dm); });
+
+  function fieldOptions(sel, withSubs) {
+    return CN.data.fields.map(function (f) {
+      var o = '<option value="' + f.id + '"' + (sel === f.id ? " selected" : "") + ">" + esc(CN.name(f)) + "</option>";
+      if (withSubs && f.subs.length) o += f.subs.map(function (s) { var k = f.id + ":" + s.id; return '<option value="' + k + '"' + (sel === k ? " selected" : "") + ">　" + esc(CN.name(s)) + "</option>"; }).join("");
+      return o;
+    }).join("");
+  }
+  function countryOptions(sel) {
+    var codes = Object.keys(CN.data.countries).sort(function (a, b) { return CN.countryName(a).localeCompare(CN.countryName(b), CN.lang === "zh" ? "zh" : "en"); });
+    return codes.map(function (c) { return '<option value="' + c + '"' + (sel === c ? " selected" : "") + ">" + esc(CN.countryName(c)) + "</option>"; }).join("");
+  }
+
+  CN.views.scholars = function (view, query) {
+    var mode = query.get("tab") === "similar" && CN.me ? "similar" : "all";
+    view.innerHTML = '<div class="wrap page"><div class="page-head"><h1>' + esc(L("学者", "Scholars")) + "</h1><p class=\"muted\">" +
+      esc(L("找到同领域的学者，看看他们在研究什么、要去哪场会议，直接发消息认识。", "Find scholars in your field, see what they work on and where they're going, and message them directly.")) + "</p></div>" +
+      '<div class="tabs"><a href="#/scholars" class="' + (mode === "all" ? "on" : "") + '">' + esc(L("全部学者", "All scholars")) + '</a><a href="#/scholars?tab=similar" class="' + (mode === "similar" ? "on" : "") + '">' + esc(L("和我方向相近", "Similar to me")) + "</a></div>" +
+      '<div class="toolbar"><input id="s-q" type="search" placeholder="' + esc(L("姓名、学校或研究方向", "Name, institution or topic")) + '">' +
+      '<select id="s-field"><option value="">' + esc(L("全部领域", "All fields")) + "</option>" + fieldOptions("") + "</select>" +
+      '<select id="s-country"><option value="">' + esc(L("全部国家和地区", "All countries")) + "</option>" + countryOptions("") + "</select></div>" +
+      '<div class="scholar-grid" id="s-list"><p class="muted">…</p></div></div>';
+    if (query.get("tab") === "similar" && !CN.me) CN.toast(L("登录并完善研究方向后，就能找到相似的学者", "Sign in and add your research interests to find similar scholars"));
+    function load() {
+      var p = new URLSearchParams();
+      if ($("#s-q").value.trim()) p.set("q", $("#s-q").value.trim());
+      if ($("#s-field").value) p.set("field", $("#s-field").value);
+      if ($("#s-country").value) p.set("country", $("#s-country").value);
+      if (mode === "similar") p.set("sort", "similar");
+      CN.api("GET", "/api/users?" + p).then(function (j) {
+        $("#s-list").innerHTML = j.users.length ? j.users.map(scholarCard).join("") :
+          '<div class="empty"><h3>' + esc(mode === "similar" ? L("暂时没找到方向相近的学者", "No similar scholars yet") : L("还没有符合条件的学者", "No scholars match")) + "</h3><p>" +
+          esc(mode === "similar" ? L("在个人资料里填写研究兴趣、导入论文，匹配会更准。", "Add research interests and import your papers for better matches.") : L("邀请你的同事加入吧。", "Invite your colleagues to join.")) + "</p></div>";
+      }).catch(function (e) { $("#s-list").innerHTML = '<p class="muted">' + esc(CN.errText(e)) + "</p>"; });
+    }
+    var t;
+    $("#s-q").addEventListener("input", function () { clearTimeout(t); t = setTimeout(load, 250); });
+    $("#s-field").addEventListener("change", load);
+    $("#s-country").addEventListener("change", load);
+    load();
+  };
+
+  /* =========================================================== leaderboard */
+  CN.views.rank = function (view, query) {
+    var metric = query.get("metric") || "citations", field = query.get("field") || "", country = query.get("country") || "";
+    var METRICS = [["citations", L("总被引", "Citations")], ["h_index", "h-index"], ["i10_index", "i10-index"], ["works", L("论文数", "Papers")]];
+    view.innerHTML = '<div class="wrap page"><div class="rank-hero"><div><p class="eyebrow">' + esc(L("学术名人堂", "Hall of fame")) + "</p><h1>" + esc(L("学者影响力排行榜", "Scholar impact leaderboard")) + "</h1>" +
+      '<p class="muted">' + esc(L("只统计从 OpenAlex 开放学术数据库导入的数据，任何人都无法手动修改排名。导入你的成果，就能看到自己在领域里的位置。",
+        "Only metrics imported from the OpenAlex open database count, so nobody can edit their own rank. Import your work to see where you stand.")) + "</p></div>" +
+      (CN.me ? '<a class="btn sun" href="#/me#import">' + esc(L("导入我的成果", "Import my work")) + "</a>" : '<a class="btn sun" href="#/register">' + esc(L("加入并上榜", "Join the board")) + "</a>") + "</div>" +
+      '<div class="tabs">' + METRICS.map(function (m) { return '<a class="' + (metric === m[0] ? "on" : "") + '" href="#/rank?metric=' + m[0] + (field ? "&field=" + encodeURIComponent(field) : "") + (country ? "&country=" + country : "") + '">' + esc(m[1]) + "</a>"; }).join("") + "</div>" +
+      '<div class="toolbar"><select id="r-field"><option value="">' + esc(L("全部领域", "All fields")) + "</option>" + fieldOptions(field, true) + "</select>" +
+      '<select id="r-country"><option value="">' + esc(L("全球", "Worldwide")) + "</option>" + countryOptions(country) + "</select></div>" +
+      '<ol class="board" id="board"><li class="muted">…</li></ol></div>';
+    function go() {
+      var p = new URLSearchParams({ metric: metric });
+      if ($("#r-field").value) p.set("field", $("#r-field").value);
+      if ($("#r-country").value) p.set("country", $("#r-country").value);
+      location.hash = "#/rank?" + p;
+    }
+    $("#r-field").addEventListener("change", go);
+    $("#r-country").addEventListener("change", go);
+    var p = new URLSearchParams({ metric: metric });
+    if (field) { var fp = field.split(":"); p.set("field", fp[0]); if (fp[1]) p.set("sub", fp[1]); }
+    if (country) p.set("country", country);
+    CN.api("GET", "/api/leaderboard?" + p).then(function (j) {
+      var label = METRICS.find(function (m) { return m[0] === metric; })[1];
+      $("#board").innerHTML = j.users.length ? j.users.map(function (u) {
+        var going = (u.going || []).map(function (id) { return CN.byId[id]; }).filter(function (c) { return c && c._status !== "past"; })[0];
+        return '<li class="board-row' + (u.rank <= 3 ? " medal m" + u.rank : "") + (CN.me && CN.me.id === u.id ? " me" : "") + '"><span class="board-rank">' + u.rank + "</span>" +
+          '<a class="board-who" href="#/u/' + u.id + '">' + CN.avatar(u, 48) + "<span><b>" + esc(u.name) + (u.work_domain ? ' <i class="verified">✓</i>' : "") + "</b><small>" +
+          esc([CN.userLine(u), CN.countryName(u.country)].filter(Boolean).join(" · ")) + "</small>" +
+          (going ? '<small class="board-going">' + esc(L("即将参加 ", "Going to ")) + esc(going.acronym + " " + going.year) + "</small>" : "") + "</span></a>" +
+          '<span class="board-num"><b>' + esc(metric === "citations" || metric === "works" ? CN.num(u[metric]) : u[metric]) + "</b><small>" + esc(label) + "</small></span></li>";
+      }).join("") : '<li class="empty"><h3>' + esc(L("这个榜单还是空的", "This board is empty")) + "</h3><p>" + esc(L("成为第一个导入学术成果的人。", "Be the first to import your work.")) + "</p></li>";
+    }).catch(function (e) { $("#board").innerHTML = '<li class="muted">' + esc(CN.errText(e)) + "</li>"; });
+  };
+
+  /* =============================================================== profile */
+  var SOCIAL = [
+    ["scholar_url", "Google Scholar"], ["orcid", "ORCID"], ["researchgate", "ResearchGate"], ["homepage", L("个人主页", "Homepage")],
+    ["linkedin", "LinkedIn"], ["twitter", "X"], ["facebook", "Facebook"], ["instagram", "Instagram"],
+  ];
+  CN.views.user = function (view, query, id) {
+    view.innerHTML = '<div class="wrap page"><p class="muted">…</p></div>';
+    CN.api("GET", "/api/users/" + id).then(function (j) {
+      var u = j.user, self = CN.me && CN.me.id === u.id;
+      var links = SOCIAL.map(function (s) {
+        var v = u[s[0]]; if (!v) return "";
+        var href = s[0] === "orcid" ? "https://orcid.org/" + v : CN.safeUrl(v);
+        return href ? '<a class="social" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(SOCIAL_LABEL(s)) + "</a>" : "";
+      }).join("") + (u.wechat ? '<span class="social">' + esc(L("微信 ", "WeChat ") + u.wechat) + "</span>" : "");
+      var shareUrl = location.origin + location.pathname + "#/u/" + u.id;
+      var shareText = L(u.name + " 在 ConfNow 的学术主页", u.name + " on ConfNow");
+      var upcoming = j.attendance.map(function (a) { return CN.byId[a.conf_id]; }).filter(function (c) { return c && c._status !== "past"; });
+      upcoming.sort(function (a, b) { return a.start.localeCompare(b.start); });
+      view.innerHTML = '<div class="profile-band"><div class="wrap profile-head">' + CN.avatar(u, 112) +
+        '<div class="profile-id"><h1>' + esc(u.name) + (u.is_demo ? ' <span class="chip">' + esc(L("示例账号", "Demo account")) + "</span>" : "") + "</h1>" +
+        '<p class="profile-line">' + esc(CN.userLine(u)) + "</p>" +
+        '<p class="profile-line muted">' + esc([u.city, CN.countryName(u.country), CN.fieldName(u.field, u.sub)].filter(Boolean).join(" · ")) + "</p>" +
+        (u.work_domain ? '<p class="verified-line"><i class="verified">✓</i> ' + esc(L("已验证工作邮箱 @" + u.work_domain, "Verified work email @" + u.work_domain)) + "</p>" : "") +
+        '<div class="socials">' + links + "</div></div>" +
+        '<div class="profile-actions">' + (self ? '<a class="btn" href="#/me">' + esc(L("编辑资料", "Edit profile")) + "</a>" : '<button class="btn sun" data-dm="' + u.id + '">' + esc(L("发消息", "Message")) + "</button>") +
+        '<div class="share"><span class="muted small">' + esc(L("分享主页", "Share")) + '</span>' +
+        '<a href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl) + '" target="_blank" rel="noopener">Facebook</a>' +
+        '<a href="https://x.com/intent/post?url=' + encodeURIComponent(shareUrl) + "&text=" + encodeURIComponent(shareText) + '" target="_blank" rel="noopener">X</a>' +
+        '<a href="https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(shareUrl) + '" target="_blank" rel="noopener">LinkedIn</a>' +
+        '<button type="button" class="linkbtn" id="copy-link">' + esc(L("复制链接", "Copy link")) + "</button></div></div>" +
+        "</div></div>" +
+        '<div class="wrap profile-grid"><div class="profile-main">' +
+        '<section class="panel metrics-panel">' + (u.metrics_verified ?
+          '<div class="metrics"><div><b>' + CN.num(u.citations) + "</b><span>" + esc(L("总被引", "Citations")) + "</span></div><div><b>" + u.h_index + "</b><span>h-index</span></div>" +
+          "<div><b>" + u.i10_index + "</b><span>i10-index</span></div><div><b>" + CN.num(u.works) + "</b><span>" + esc(L("论文", "Papers")) + "</span></div></div>" +
+          '<p class="muted small">' + (u.rank && u.rank.overall ? esc(L("全站第 " + u.rank.overall + " 名", "#" + u.rank.overall + " overall")) + (u.rank.field ? esc(L(" · " + CN.fieldName(u.field) + "第 " + u.rank.field + " 名", " · #" + u.rank.field + " in " + CN.fieldName(u.field))) : "") + " · " : "") +
+          esc(L("数据来自 OpenAlex", "Data from OpenAlex")) + (u.metrics_updated ? esc(L("，更新于 ", ", updated ") + u.metrics_updated.slice(0, 10)) : "") + "</p>"
+          : '<p class="muted">' + esc(self ? L("还没有导入学术成果。导入后会显示被引次数和 h 指数，并进入排行榜。", "You haven't imported your publications yet. Import them to show citations and h-index and join the leaderboard.") : L("这位学者还没有导入学术成果。", "This scholar hasn't imported publications yet.")) + "</p>" +
+          (self ? '<a class="btn sun" href="#/me#import">' + esc(L("导入学术成果", "Import publications")) + "</a>" : "")) + "</section>" +
+        (u.similarity && u.similarity.score != null ? '<section class="panel sim-panel"><div class="sim-ring" style="--p:' + u.similarity.score + '"><b>' + u.similarity.score + '%</b></div><div><h2>' +
+          esc(L("你们的研究方向相似度", "How close your research is")) + "</h2>" + (u.similarity.shared.length ? '<p class="muted small">' + esc(L("共同方向", "Shared topics")) + '</p><div class="tags">' + u.similarity.shared.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>" :
+          '<p class="muted small">' + esc(L("暂时没有明显的共同方向。", "No obvious shared topics yet.")) + "</p>") + "</div></section>" : "") +
+        (u.bio || u.interests || u.topics.length ? '<section class="panel"><h2>' + esc(L("研究方向", "Research")) + "</h2>" + (u.bio ? '<p class="bio">' + esc(u.bio) + "</p>" : "") +
+          '<div class="tags">' + u.topics.concat(u.interests ? u.interests.split(/[,，;；、]/) : []).filter(function (x, i, all) {
+            x = (x || "").trim().toLowerCase();
+            return x && all.findIndex(function (y) { return (y || "").trim().toLowerCase() === x; }) === i;
+          }).slice(0, 14).map(function (t) { return "<span>" + esc(t.trim()) + "</span>"; }).join("") + "</div></section>" : "") +
+        '<section class="panel"><h2>' + esc(L("学术成果", "Publications")) + ' <small class="muted">' + j.publications.length + "</small></h2>" +
+        (j.publications.length ? '<ol class="pubs">' + j.publications.map(function (p) {
+          var href = CN.safeUrl(p.url);
+          return "<li>" + (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(p.title) + "</a>" : "<span>" + esc(p.title) + "</span>") +
+            "<small>" + esc([p.venue, p.year].filter(Boolean).join(" · ")) + (p.citations ? '<em>' + esc(L("被引 ", "") + CN.num(p.citations) + L("", " citations")) + "</em>" : "") + "</small></li>";
+        }).join("") + "</ol>" : '<p class="muted">' + esc(L("暂无", "None yet")) + "</p>") + "</section></div>" +
+        '<aside class="profile-side">' +
+        (u.contact ? '<section class="panel"><h2>' + esc(L("联系方式", "Contact")) + '</h2><p class="copyable">' + esc(u.contact.work_email) + (u.contact.verified ? ' <i class="verified">✓</i>' : "") + "</p></section>" :
+          !CN.me ? '<section class="panel muted small"><p>' + esc(L("登录后可查看学者的工作邮箱。", "Sign in to see scholars' work emails.")) + "</p></section>" : "") +
+        '<section class="panel"><h2>' + esc(L("将要参加的会议", "Upcoming conferences")) + "</h2>" + (upcoming.length ? '<ul class="mini-confs">' + upcoming.map(function (c) {
+          return '<li><a href="#/c/' + encodeURIComponent(c.id) + '">' + CN.coverHtml(c, "mini") + "<span><b>" + esc(c.acronym + " " + c.year) + "</b><small>" + esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</small></span></a></li>";
+        }).join("") + "</ul>" : '<p class="muted small">' + esc(L("还没有报名会议", "No conferences yet")) + "</p>") + "</section></aside></div>";
+      var cp = $("#copy-link");
+      if (cp) cp.addEventListener("click", function () {
+        (navigator.clipboard ? navigator.clipboard.writeText(shareUrl) : Promise.reject()).then(function () { CN.toast(L("链接已复制", "Link copied")); })
+          .catch(function () { CN.toast(shareUrl); });
+      });
+    }).catch(function (e) { notFound(view, e.status === 404 ? L("没有找到这位学者", "Scholar not found") : CN.errText(e)); });
+  };
+  function SOCIAL_LABEL(s) { return s[1]; }
+
+  /* ================================================================ editor */
+  CN.views.me = function (view, query) {
+    if (!CN.me) { location.hash = "#/login?next=" + encodeURIComponent("/me"); return; }
+    var u = CN.me;
+    if (query.get("verified") === "1") CN.toast(L("工作邮箱已验证", "Work email verified"));
+    if (query.get("verified") === "0") CN.toast(L("验证链接无效或已过期", "That verification link is invalid or expired"), "bad");
+    function input(name, label, val, attrs, hint) {
+      return '<label class="f' + (attrs && attrs.indexOf("wide") >= 0 ? " wide" : "") + '"><span>' + esc(label) + '</span><input name="' + name + '" value="' + esc(val || "") + '" ' + (attrs || "").replace("wide", "") + ">" +
+        (hint ? "<small>" + esc(hint) + "</small>" : "") + "</label>";
+    }
+    var fieldSel = u.field ? (u.sub ? u.field + ":" + u.sub : u.field) : "";
+    view.innerHTML = '<div class="wrap page narrow"><div class="page-head"><h1>' + esc(L("我的学术名片", "My academic card")) + '</h1><p class="muted">' +
+      esc(L("资料越完整，越容易被同行找到，也能更准确地为你匹配研究方向相近的学者。", "The more complete your profile, the easier peers can find you and the better your matches.")) +
+      '</p><a class="linkbtn" href="#/u/' + u.id + '">' + esc(L("查看我的公开主页 →", "View my public profile →")) + "</a></div>" +
+
+      '<form id="profile-form" class="panel form-grid">' +
+      '<div class="avatar-edit wide">' + CN.avatar(u, 88) + '<label class="btn ghost small">' + esc(L("上传头像", "Upload photo")) + '<input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp" hidden></label>' +
+      '<small class="muted">' + esc(L("建议使用清晰的正面照", "A clear headshot works best")) + "</small></div>" +
+      '<h2 class="wide">' + esc(L("基本信息", "Basics")) + "</h2>" +
+      input("name", L("真实姓名", "Full name"), u.name, 'required maxlength="80"') +
+      input("title", L("职位", "Position"), u.title, 'maxlength="60" placeholder="' + esc(L("教授、副教授、博士后、博士生…", "Professor, Postdoc, PhD student…")) + '"') +
+      input("institution", L("任职学校 / 机构", "Institution"), u.institution, 'maxlength="120"') +
+      '<label class="f"><span>' + esc(L("所在国家 / 地区", "Country / region")) + '</span><select name="country"><option value="">—</option>' + countryOptions(u.country) + "</select></label>" +
+      input("city", L("城市", "City"), u.city, 'maxlength="60"') +
+      '<label class="f"><span>' + esc(L("研究领域", "Field")) + '</span><select name="fieldsub"><option value="">—</option>' + fieldOptions(fieldSel, true) + "</select></label>" +
+      '<h2 class="wide">' + esc(L("研究方向", "Research")) + "</h2>" +
+      input("interests", L("研究兴趣（用逗号分隔）", "Research interests (comma separated)"), u.interests, 'wide maxlength="200" placeholder="' + esc(L("例：计算机视觉, 联邦学习, 医学影像", "e.g. computer vision, federated learning, medical imaging")) + '"', L("用于为你匹配方向相近的学者。中英文都可以，填英文术语匹配国际学者更准。", "Used to match you with similar scholars. English terms match international peers best.")) +
+      '<label class="f wide"><span>' + esc(L("个人简介", "Bio")) + '</span><textarea name="bio" rows="3" maxlength="600">' + esc(u.bio) + "</textarea></label>" +
+      '<h2 class="wide">' + esc(L("联系方式", "Contact")) + "</h2>" +
+      '<label class="f"><span>' + esc(L("登录邮箱", "Sign-in email")) + '</span><input value="' + esc(u.email) + '" disabled></label>' +
+      '<label class="f"><span>' + esc(L("工作邮箱", "Work email")) + '</span><input name="work_email" type="email" value="' + esc(u.work_email) + '" maxlength="200" placeholder="name@university.edu">' +
+      '<small id="we-status">' + (u.work_email ? (u.work_email_verified ? '<i class="verified">✓</i> ' + esc(L("已验证", "Verified")) : esc(L("未验证 · ", "Not verified · ")) + '<button type="button" class="linkbtn" id="verify-btn">' + esc(L("发送验证邮件", "Send verification email")) + "</button>") : esc(L("验证后主页会显示“已验证 @学校域名”", "Once verified, your profile shows your institution's domain"))) + "</small></label>" +
+      '<label class="f-check wide"><input type="checkbox" name="show_email"' + (u.show_email ? " checked" : "") + "><span>" + esc(L("允许已登录的学者看到我的工作邮箱", "Let signed-in scholars see my work email")) + "</span></label>" +
+      input("wechat", L("微信号", "WeChat ID"), u.wechat, 'maxlength="40"') +
+      '<h2 class="wide">' + esc(L("学术主页与社交账号", "Academic & social links")) + "</h2>" +
+      input("scholar_url", "Google Scholar", u.scholar_url, 'placeholder="https://scholar.google.com/citations?user=…"') +
+      input("orcid", "ORCID", u.orcid, 'placeholder="0000-0000-0000-0000"') +
+      input("researchgate", "ResearchGate", u.researchgate, 'placeholder="https://www.researchgate.net/profile/…"') +
+      input("homepage", L("个人主页", "Homepage"), u.homepage, 'placeholder="https://"') +
+      input("linkedin", "LinkedIn", u.linkedin, 'placeholder="https://www.linkedin.com/in/…"') +
+      input("twitter", "X / Twitter", u.twitter, 'placeholder="https://x.com/…"') +
+      input("facebook", "Facebook", u.facebook, 'placeholder="https://www.facebook.com/…"') +
+      input("instagram", "Instagram", u.instagram, 'placeholder="https://www.instagram.com/…"') +
+      '<div class="row-actions wide sticky-save"><button class="btn sun" type="submit">' + esc(L("保存资料", "Save profile")) + "</button></div></form>" +
+
+      '<section class="panel" id="import"><h2>' + esc(L("导入学术成果", "Import publications")) + '</h2><p class="muted small">' +
+      esc(L("Google Scholar 没有开放接口，我们从 OpenAlex（收录 2.5 亿篇论文的开放学术数据库）导入你的论文、被引次数和 h 指数。导入的数据才会进入排行榜。",
+        "Google Scholar has no public API, so we import your papers, citations and h-index from OpenAlex, an open database of 250M+ works. Only imported metrics count on the leaderboard.")) + "</p>" +
+      (u.openalex_id ? '<p class="ok-line">✓ ' + esc(L("已关联 OpenAlex 作者 " + u.openalex_id + "：被引 " + CN.num(u.citations) + "，h 指数 " + u.h_index, "Linked to OpenAlex author " + u.openalex_id + ": " + CN.num(u.citations) + " citations, h-index " + u.h_index)) +
+        ' <button class="linkbtn" type="button" id="refresh-oa">' + esc(L("重新同步", "Sync again")) + "</button></p>" : "") +
+      '<form id="oa-form" class="inline-form"><input id="oa-q" type="search" value="' + esc(u.name) + '" placeholder="' + esc(L("输入你发表论文时用的英文名", "Your name as it appears on papers")) + '"><button class="btn" type="submit">' + esc(L("查找", "Find")) + "</button></form>" +
+      '<ul class="oa-results" id="oa-results"></ul></section>' +
+
+      '<section class="panel"><h2>' + esc(L("我的论文", "My publications")) + '</h2><ul class="my-pubs" id="my-pubs"></ul>' +
+      '<form id="pub-form" class="inline-form wrapy"><input name="title" required maxlength="300" placeholder="' + esc(L("手动添加：论文标题", "Add manually: title")) + '"><input name="venue" maxlength="200" placeholder="' + esc(L("期刊 / 会议", "Venue")) + '">' +
+      '<input name="year" type="number" min="1900" max="2100" placeholder="' + esc(L("年份", "Year")) + '"><input name="url" maxlength="500" placeholder="https://"><button class="btn ghost" type="submit">' + esc(L("添加", "Add")) + "</button></form></section></div>";
+
+    function loadPubs() {
+      CN.api("GET", "/api/users/" + u.id).then(function (j) {
+        $("#my-pubs").innerHTML = j.publications.length ? j.publications.map(function (p) {
+          return "<li><span>" + esc(p.title) + "<small>" + esc([p.venue, p.year, p.source === "openalex" ? "OpenAlex" : L("手动添加", "manual")].filter(Boolean).join(" · ")) + "</small></span>" +
+            (p.source === "manual" ? '<button class="linkbtn" data-delpub="' + p.id + '">' + esc(L("删除", "Delete")) + "</button>" : "") + "</li>";
+        }).join("") : '<li class="muted">' + esc(L("还没有论文", "No publications yet")) + "</li>";
+      });
+    }
+    loadPubs();
+    if (location.hash.indexOf("#import") > 0 || query.get("section") === "import") setTimeout(function () { $("#import").scrollIntoView({ behavior: "smooth" }); }, 50);
+
+    $("#profile-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target, body = {};
+      ["name", "title", "institution", "country", "city", "interests", "bio", "work_email", "wechat", "scholar_url", "orcid", "researchgate", "homepage", "linkedin", "twitter", "facebook", "instagram"]
+        .forEach(function (k) { body[k] = f[k].value; });
+      var fs = f.fieldsub.value.split(":"); body.field = fs[0] || ""; body.sub = fs[1] || "";
+      body.show_email = f.show_email.checked;
+      CN.api("PUT", "/api/me", body).then(function (j) { CN.me = j.user; CN.toast(L("资料已保存", "Profile saved")); CN.renderNav(); CN.views.me(view, new URLSearchParams()); })
+        .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
+    $("#avatar-input").addEventListener("change", function (e) {
+      var file = e.target.files[0]; if (!file) return;
+      CN.api("POST", "/api/me/avatar", undefined, file).then(function (j) { CN.me.avatar = j.avatar; CN.toast(L("头像已更新", "Photo updated")); CN.renderNav(); CN.views.me(view, new URLSearchParams()); })
+        .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
+    var vb = $("#verify-btn");
+    if (vb) vb.addEventListener("click", function () {
+      CN.api("POST", "/api/me/verify-email").then(function (j) {
+        if (j.sent) CN.toast(L("验证邮件已发送到 " + u.work_email, "Verification email sent to " + u.work_email));
+        else if (j.devLink) { $("#we-status").innerHTML = esc(L("开发模式：未配置邮件服务，", "Development mode, no mail service: ")) + '<a href="' + esc(j.devLink) + '">' + esc(L("点此完成验证", "click to verify")) + "</a>"; }
+      }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
+    function importAuthor(idv) {
+      $("#oa-results").innerHTML = '<li class="muted">' + esc(L("正在导入…", "Importing…")) + "</li>";
+      CN.api("POST", "/api/me/openalex", { id: idv }).then(function (j) {
+        CN.me = j.user; CN.toast(L("已导入 " + j.imported + " 篇论文", "Imported " + j.imported + " papers")); CN.views.me(view, new URLSearchParams("section=import"));
+      }).catch(function (err) { $("#oa-results").innerHTML = ""; CN.toast(CN.errText(err), "bad"); });
+    }
+    $("#oa-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var qv = $("#oa-q").value.trim(); if (!qv) return;
+      $("#oa-results").innerHTML = '<li class="muted">' + esc(L("正在查找…", "Searching…")) + "</li>";
+      CN.api("GET", "/api/openalex/authors?q=" + encodeURIComponent(qv)).then(function (j) {
+        $("#oa-results").innerHTML = j.results.length ? j.results.map(function (a) {
+          return '<li><span><b>' + esc(a.name) + "</b><small>" + esc([a.institution, L(a.works + " 篇论文", a.works + " works"), L("被引 " + CN.num(a.citations), CN.num(a.citations) + " citations"), "h " + a.h_index].filter(Boolean).join(" · ")) +
+            "</small><small>" + esc(a.topics.join(" · ")) + '</small></span><button class="btn small" data-import="' + esc(a.id) + '">' + esc(L("这是我", "This is me")) + "</button></li>";
+        }).join("") : '<li class="muted">' + esc(L("没有找到，试试论文上的英文署名。", "No match. Try the name used on your papers.")) + "</li>";
+      }).catch(function (err) { $("#oa-results").innerHTML = '<li class="muted">' + esc(CN.errText(err)) + "</li>"; });
+    });
+    view.addEventListener("click", function (e) {
+      var im = e.target.closest("[data-import]"); if (im) { importAuthor(im.dataset.import); return; }
+      if (e.target.id === "refresh-oa") { importAuthor(u.openalex_id); return; }
+      var dp = e.target.closest("[data-delpub]"); if (dp) CN.api("DELETE", "/api/me/publications/" + dp.dataset.delpub).then(loadPubs);
+    });
+    $("#pub-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target;
+      CN.api("POST", "/api/me/publications", { title: f.title.value, venue: f.venue.value, year: f.year.value, url: f.url.value })
+        .then(function () { f.reset(); loadPubs(); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
+  };
+
+  /* ============================================================== messages */
+  CN.views.messages = function (view, query, room) {
+    if (!CN.me) { location.hash = "#/login?next=" + encodeURIComponent("/messages"); return; }
+    view.innerHTML = '<div class="wrap page"><div class="inbox' + (room ? " has-room" : "") + '"><aside class="inbox-list"><h1>' + esc(L("消息", "Messages")) + '</h1><ul id="rooms"><li class="muted">…</li></ul></aside>' +
+      '<section class="inbox-room" id="room">' + (room ? "" : '<div class="empty"><h3>' + esc(L("选择一个对话", "Pick a conversation")) + "</h3><p>" +
+        esc(L("去“学者”页找到方向相近的人，或在会议页加入结伴小组。", "Find similar scholars on the Scholars page, or join a travel group on a conference page.")) + '</p><div class="row-actions"><a class="btn" href="#/scholars?tab=similar">' + esc(L("找相似的学者", "Find similar scholars")) + "</a></div></div>") + "</section></div></div>";
+    function loadRooms() {
+      CN.api("GET", "/api/inbox").then(function (j) {
+        $("#rooms").innerHTML = j.rooms.length ? j.rooms.map(function (r) {
+          var kind = r.room.split(":")[0];
+          var icon = kind === "dm" ? CN.avatar(r.user, 44) : kind === "group" ? '<span class="room-ico grp">' + esc(L("伴", "G")) + "</span>" : '<span class="room-ico conf">' + esc((r.title || "?").slice(0, 2)) + "</span>";
+          return '<li><a class="' + (r.room === room ? "on" : "") + '" href="#/messages/' + encodeURIComponent(r.room) + '">' + icon +
+            '<span class="room-txt"><b>' + esc(r.title) + "</b><small>" + esc(r.sub || (kind === "conf" ? L("会议讨论区", "Conference discussion") : "")) +
+            (r.last ? esc((r.sub || kind === "conf" ? " · " : "") + (r.last.user ? r.last.user.name + ": " : "") + r.last.body.slice(0, 40)) : "") + "</small></span>" +
+            (r.unread ? '<span class="badge">' + r.unread + "</span>" : r.last ? "<time>" + esc(CN.fmtTime(r.last.created_at)) + "</time>" : "") + "</a></li>";
+        }).join("") : '<li class="muted small">' + esc(L("还没有对话", "No conversations yet")) + "</li>";
+      });
+    }
+    loadRooms();
+    // The open conversation refreshes the list itself once it has marked the message read.
+    var offList = CN.onMessage(function (m) { if (m.room !== room) loadRooms(); });
+    CN.cleanup.push(offList);
+    if (!room) { CN.watchRooms([]); return; }
+    var kind = room.split(":")[0];
+    $("#room").innerHTML = '<header class="room-head"><a class="back-mobile" href="#/messages">←</a><div id="room-title"></div></header><div id="room-chat"></div>';
+    CN.watchRooms(kind === "conf" ? [room] : []);
+    CN.cleanup.push(CN.chat($("#room-chat"), room, {
+      onRead: loadRooms,
+      onSent: loadRooms,
+      onInfo: function (j) {
+        var i = j.info, h;
+        if (kind === "dm" && i.user) {
+          h = '<a href="#/u/' + i.user.id + '" class="room-who">' + CN.avatar(i.user, 40) + "<span><b>" + esc(i.user.name) + "</b><small>" + esc(CN.userLine(i.user)) + "</small></span></a>" +
+            (i.similarity && i.similarity.score != null ? '<div class="room-sim">' + simBadge(i.similarity, true) + (i.similarity.shared.length ? "<small>" + esc(L("共同方向：", "Shared: ") + i.similarity.shared.slice(0, 3).join(", ")) + "</small>" : "") + "</div>" : "");
+        } else if (kind === "group") {
+          h = '<span class="room-ico grp">' + esc(L("伴", "G")) + '</span><span><b>' + esc(i.title) + "</b><small>" + (i.confId ? '<a href="#/c/' + encodeURIComponent(i.confId) + '">' + esc(i.sub) + "</a>" : "") + "</small></span>";
+        } else {
+          h = '<span><b>' + esc(i.title) + "</b><small>" + (i.confId ? '<a href="#/c/' + encodeURIComponent(i.confId) + '">' + esc(L("查看会议", "View conference")) + "</a>" : "") + "</small></span>";
+        }
+        $("#room-title").innerHTML = h;
+        loadRooms(); CN.refreshUnread();
+      },
+    }));
+  };
+
+  /* ================================================================== auth */
+  function authShell(view, title, sub, form) {
+    view.innerHTML = '<section class="auth"><div class="sunrays" aria-hidden="true"></div><div class="auth-card"><h1>' + esc(title) + '</h1><p class="muted">' + esc(sub) + "</p>" + form + "</div></section>";
+  }
+  function afterAuth(query, j, fallback) {
+    CN.me = j.user;
+    CN.boot().then(function () { location.hash = "#" + (query.get("next") || fallback); });
+  }
+  CN.views.login = function (view, query) {
+    authShell(view, L("欢迎回来", "Welcome back"), L("登录后可以报名会议、结伴同行、和学者聊天。", "Sign in to join conferences, travel together and chat with scholars."),
+      '<form id="auth-form" class="auth-form"><label class="f"><span>' + esc(L("邮箱", "Email")) + '</span><input name="email" type="email" required autocomplete="email"></label>' +
+      '<label class="f"><span>' + esc(L("密码", "Password")) + '</span><input name="password" type="password" required autocomplete="current-password"></label>' +
+      '<button class="btn sun block" type="submit">' + esc(L("登录", "Sign in")) + '</button><p class="muted small center">' + esc(L("还没有账号？", "New here? ")) +
+      '<a href="#/register' + (query.get("next") ? "?next=" + encodeURIComponent(query.get("next")) : "") + '">' + esc(L("免费注册", "Create an account")) + "</a></p></form>");
+    $("#auth-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      CN.api("POST", "/api/login", { email: e.target.email.value, password: e.target.password.value })
+        .then(function (j) { afterAuth(query, j, "/"); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
+  };
+  CN.views.register = function (view, query) {
+    authShell(view, L("加入学者社区", "Join the scholar community"), L("用真实姓名注册，让同行认出你。", "Register with your real name so peers recognize you."),
+      '<form id="auth-form" class="auth-form">' +
+      '<label class="f"><span>' + esc(L("真实姓名", "Full name")) + '</span><input name="name" required maxlength="80" autocomplete="name"></label>' +
+      '<label class="f"><span>' + esc(L("任职学校 / 机构", "Institution")) + '</span><input name="institution" maxlength="120" autocomplete="organization"></label>' +
+      '<label class="f"><span>' + esc(L("研究领域", "Field")) + '</span><select name="fieldsub"><option value="">—</option>' + fieldOptions("", true) + "</select></label>" +
+      '<label class="f"><span>' + esc(L("邮箱", "Email")) + '</span><input name="email" type="email" required autocomplete="email"></label>' +
+      '<label class="f"><span>' + esc(L("密码（至少 8 位）", "Password (8+ characters)")) + '</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>' +
+      '<button class="btn sun block" type="submit">' + esc(L("注册", "Create account")) + '</button><p class="muted small center">' + esc(L("已有账号？", "Already have an account? ")) +
+      '<a href="#/login">' + esc(L("登录", "Sign in")) + "</a></p></form>");
+    $("#auth-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target, fs = f.fieldsub.value.split(":");
+      CN.api("POST", "/api/register", { name: f.name.value, institution: f.institution.value, field: fs[0] || "", sub: fs[1] || "", email: f.email.value, password: f.password.value })
+        .then(function (j) { CN.toast(L("欢迎加入！完善资料，让同行找到你", "Welcome! Complete your profile so peers can find you.")); afterAuth(query, j, "/me"); })
+        .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
+  };
+})();

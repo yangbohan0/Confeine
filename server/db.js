@@ -1,0 +1,140 @@
+"use strict";
+// SQLite storage using Node's built-in driver (Node >= 22.13).
+const { DatabaseSync } = require("node:sqlite");
+
+const SCHEMA = `
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS users (
+  id          INTEGER PRIMARY KEY,
+  email       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  pass_hash   TEXT NOT NULL,
+  name        TEXT NOT NULL,
+  institution TEXT NOT NULL DEFAULT '',
+  title       TEXT NOT NULL DEFAULT '',
+  field       TEXT NOT NULL DEFAULT '',
+  sub         TEXT NOT NULL DEFAULT '',
+  country     TEXT NOT NULL DEFAULT '',
+  city        TEXT NOT NULL DEFAULT '',
+  bio         TEXT NOT NULL DEFAULT '',
+  interests   TEXT NOT NULL DEFAULT '',
+  scholar_url TEXT NOT NULL DEFAULT '',
+  orcid       TEXT NOT NULL DEFAULT '',
+  openalex_id TEXT NOT NULL DEFAULT '',
+  homepage    TEXT NOT NULL DEFAULT '',
+  avatar      TEXT NOT NULL DEFAULT '',
+  citations   INTEGER NOT NULL DEFAULT 0,
+  h_index     INTEGER NOT NULL DEFAULT 0,
+  works       INTEGER NOT NULL DEFAULT 0,
+  is_demo     INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS publications (
+  id        INTEGER PRIMARY KEY,
+  user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title     TEXT NOT NULL,
+  venue     TEXT NOT NULL DEFAULT '',
+  year      INTEGER,
+  url       TEXT NOT NULL DEFAULT '',
+  citations INTEGER NOT NULL DEFAULT 0,
+  source    TEXT NOT NULL DEFAULT 'manual'
+);
+CREATE INDEX IF NOT EXISTS pub_user ON publications(user_id);
+
+CREATE TABLE IF NOT EXISTS attendance (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  conf_id    TEXT NOT NULL,
+  status     TEXT NOT NULL CHECK (status IN ('going','interested')),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  PRIMARY KEY (user_id, conf_id)
+);
+CREATE INDEX IF NOT EXISTS att_conf ON attendance(conf_id);
+
+CREATE TABLE IF NOT EXISTS groups (
+  id          INTEGER PRIMARY KEY,
+  conf_id     TEXT NOT NULL,
+  owner_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title       TEXT NOT NULL,
+  from_city   TEXT NOT NULL DEFAULT '',
+  depart_date TEXT NOT NULL DEFAULT '',
+  capacity    INTEGER NOT NULL DEFAULT 6,
+  note        TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX IF NOT EXISTS group_conf ON groups(conf_id);
+
+-- Chat rooms: 'conf:<confId>', 'group:<groupId>', 'dm:<smallerUserId>:<largerUserId>'
+CREATE TABLE IF NOT EXISTS room_members (
+  room      TEXT NOT NULL,
+  user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  last_read INTEGER NOT NULL DEFAULT 0,
+  joined_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  PRIMARY KEY (room, user_id)
+);
+CREATE INDEX IF NOT EXISTS member_user ON room_members(user_id);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id         INTEGER PRIMARY KEY,
+  room       TEXT NOT NULL,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body       TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX IF NOT EXISTS msg_room ON messages(room, id);
+
+CREATE TABLE IF NOT EXISTS photos (
+  id         INTEGER PRIMARY KEY,
+  conf_id    TEXT NOT NULL,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  file       TEXT NOT NULL,
+  caption    TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX IF NOT EXISTS photo_conf ON photos(conf_id);
+`;
+
+// Columns added after the first release; added to existing databases on start.
+const USER_COLUMNS = {
+  work_email: "TEXT NOT NULL DEFAULT ''",
+  work_email_verified: "INTEGER NOT NULL DEFAULT 0",
+  show_email: "INTEGER NOT NULL DEFAULT 1",
+  facebook: "TEXT NOT NULL DEFAULT ''",
+  instagram: "TEXT NOT NULL DEFAULT ''",
+  twitter: "TEXT NOT NULL DEFAULT ''",
+  linkedin: "TEXT NOT NULL DEFAULT ''",
+  researchgate: "TEXT NOT NULL DEFAULT ''",
+  wechat: "TEXT NOT NULL DEFAULT ''",
+  topics: "TEXT NOT NULL DEFAULT '[]'",
+  i10_index: "INTEGER NOT NULL DEFAULT 0",
+  metrics_updated: "TEXT NOT NULL DEFAULT ''",
+};
+
+const EXTRA = `
+CREATE TABLE IF NOT EXISTS email_tokens (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email      TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+`;
+
+function open(file) {
+  const db = new DatabaseSync(file);
+  db.exec(SCHEMA);
+  const have = new Set(db.prepare("PRAGMA table_info(users)").all().map((c) => c.name));
+  for (const [col, def] of Object.entries(USER_COLUMNS)) {
+    if (!have.has(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
+  }
+  db.exec(EXTRA);
+  return db;
+}
+
+module.exports = { open };

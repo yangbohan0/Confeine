@@ -361,6 +361,7 @@ def load_manual(path: str, today: dt.date):
             "link": c.get("link"),
             "deadlines": sorted(deadlines, key=lambda d: d["utc"]),
             "rank": c.get("rank") or {},
+            "image": c.get("image"),
             "source": "manual",
         })
     return out, warnings
@@ -390,6 +391,15 @@ def main():
     merged.update({c["id"]: c for c in manual})
     confs = sorted(merged.values(), key=lambda c: (c["start"], c["acronym"].lower()))
 
+    # Promotional images found by scripts/fetch_images.py (keyed by website).
+    images_path = os.path.join(DATA_DIR, "images.json")
+    images = json.load(open(images_path, encoding="utf-8")) if os.path.exists(images_path) else {}
+    for c in confs:
+        if c.get("image"):
+            continue  # set by hand in manual.yml
+        found = images.get(c.get("link") or "")
+        c["image"] = found["url"] if found and found.get("status") == "ok" else None
+
     used = {c["country"] for c in confs if c["country"]}
     data = {
         "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -400,8 +410,7 @@ def main():
         ],
         "fields": FIELDS,
         "continents": {k: {"zh": v[0], "en": v[1]} for k, v in CONTINENTS.items()},
-        "countries": {k: {"zh": COUNTRIES[k][0], "en": COUNTRIES[k][1], "continent": COUNTRIES[k][2]}
-                      for k in sorted(used)},
+        "countries": {k: {"zh": v[0], "en": v[1], "continent": v[2]} for k, v in sorted(COUNTRIES.items())},
         "conferences": confs,
     }
     os.makedirs(DATA_DIR, exist_ok=True)

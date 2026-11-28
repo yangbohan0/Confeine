@@ -1,0 +1,2967 @@
+{
+"http://2025.rtss.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"http://2026.cscwd.org": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"http://2026.rtss.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"http://ic-icc.cn/2027/index.php": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"http://iccvm.org/2026/": {
+"status": "ok",
+"url": "https://iccvm.org/2026/images/city-01.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"http://iccvm.org/2027/": {
+"status": "ok",
+"url": "https://iccvm.org/2027/images/city-01.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"http://icdcs2026.icdcs.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"http://icdm2026.neu.edu.cn/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"http://ieee-icpads.org.cn/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"http://tcci.ccf.org.cn/conference/2026/": {
+"status": "ok",
+"url": "https://storage.googleapis.com/uxpilot-auth.appspot.com/553f0de185-f4514142bb18edf1917b.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"http://wasa-conference.org/WASA2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"http://www.ic-icc.cn/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"http://www.icccn.org/ICCCN26/": {
+"status": "ok",
+"url": "https://www.icccn.org/ICCCN26/wp-content/uploads/2026/Waikiki1.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"http://www.icccn.org/ICCCN27/": {
+"status": "ok",
+"url": "https://www.icccn.org/ICCCN27/wp-content/uploads/2027/Rome1.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"http://www.ifip119.org/Conferences/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://2026.aaclnet.org/": {
+"status": "ok",
+"url": "https://2026.aaclnet.org/assets/images/aacl_2026_banner_v2.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2026.aclweb.org/": {
+"status": "ok",
+"url": "https://2026.aclweb.org/assets/images/san_diego.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2026.acmmm.org/": {
+"status": "ok",
+"url": "https://2026.acmmm.org/assets/hero-placeholder.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://2026.acmmmsys.org": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2026.asap-conf.org/": {
+"status": "ok",
+"url": "https://2026.asap-conf.org/wp-content/uploads/2026/02/cover-1024x683.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://2026.declarativeai.net/ruleml-rr": {
+"status": "ok",
+"url": "https://lh7-us.googleusercontent.com/sitesv-images-rt/APXyLQfXy6Bpj-XUBL0oHpCDfHY__oncfn2kDdKsyxKFlKz7B4_XrcveDz_48xb1zaF9AikZ0VHbtrMeIe5iDlwDn48FZL7-9XDEK4qDM0ySo15QOtfelI07IJmWFTQEeIVfWcr9rIRPTYsHd1Tk-EpwWENHCtyyn9cGHFjvQQO58I_DTf-f-tY0lu_O07uswi6qcTSXHk-mUgR4xe-5VfItFHwnD8GwTRrMcuwlMSeGZSY=w1280",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2026.eacl.org/": {
+"status": "ok",
+"url": "https://2026.eacl.org//assets/images/new_header.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2026.ecoop.org/": {
+"status": "ok",
+"url": "https://2026.ecoop.org/getImage/carousel/49804808498_c48789f063_o.jpg?1783981786000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2026.emnlp.org/": {
+"status": "ok",
+"url": "https://2026.emnlp.org/assets/images/logos/emnlp_2026_background_v0.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2026.eswc-conferences.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2026.euro-par.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2026.eurosys.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2026.iccbr.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2026.ieee-icra.org/": {
+"status": "ok",
+"url": "https://2026.ieee-icra.org/wp-content/uploads/sites/2/2025/07/2026-ieee-icra-org.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2026.ieee-iros.org/": {
+"status": "ok",
+"url": "https://2026.ieee-iros.org/wp-content/uploads/sites/804/unnamed-scaled.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2026.ieee-iscas.org/": {
+"status": "ok",
+"url": "https://2026.ieee-iscas.org/assets/img/shanghai_img/slider-image-1.webp",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://2026.ieee-isit.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2026.ieeeicassp.org/": {
+"status": "ok",
+"url": "https://2026.ieeeicassp.org/wp-content/uploads/sites/4/2019/08/AdobeStock_101719334-scaled.jpeg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2026.ieeeicip.org/": {
+"status": "ok",
+"url": "https://2026.ieeeicip.org/wp-content/uploads/sites/4/2025/09/Tampere_Center_Evening2_drone_2500px.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2026.ieeeicme.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2026.ijcai.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2026.msrconf.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2026.pricai.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2026.refsq.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2026.rtas.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2026.sigmod.org/": {
+"status": "ok",
+"url": "https://2026.sigmod.org/images/indy500_sigmod.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://2027.aclweb.org/": {
+"status": "ok",
+"url": "https://2027.aclweb.org/assets/images/inari.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2027.acmmm.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2027.acmmmsys.org": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2027.coling-iccl.org/": {
+"status": "ok",
+"url": "https://2027.coling-iccl.org/assets/images/macau/coling2027-banner-v2.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2027.eacl.org/": {
+"status": "ok",
+"url": "https://2027.eacl.org/assets/images/logos/eacl_2027_banner.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2027.ecafconference.org/": {
+"status": "ok",
+"url": "https://2027.ecafconference.org/ecaf-2027.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2027.ecoop.org/": {
+"status": "ok",
+"url": "https://2027.ecoop.org/getImage/carousel/turin.jpg?1783983205000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2027.eswc-conferences.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2027.eurosys.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2027.ieee-icra.org/": {
+"status": "ok",
+"url": "https://2027.ieee-icra.org/wp-content/uploads/sites/4/2026/08/ICEA-OG.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2027.ieee-iros.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2027.ieee-iscas.org/": {
+"status": "ok",
+"url": "https://static.wixstatic.com/media/aa54ce_4b25ea82b20747b08b64999ff1cf5154~mv2.jpg/v1/fill/w_2500,h_1220,al_c/aa54ce_4b25ea82b20747b08b64999ff1cf5154~mv2.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2027.ieee-isit.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2027.ieeeicassp.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2027.ieeeicip.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2027.ieeeicme.org/": {
+"status": "ok",
+"url": "https://confcats-siteplex.s3.amazonaws.com/icme/glide-cache/http/icme/images/dreamstime_l_33871187.jpg/d640570424ec4b1433573bc0e13f84cc/dreamstime_l_33871187.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://2027.ijcai.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2027.msrconf.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2027.naacl.org/": {
+"status": "ok",
+"url": "https://2027.naacl.org/assets/images/sf.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2027.refsq.org/": {
+"status": "ok",
+"url": "https://2027.refsq.org/getImage/carousel/2027_banner.png?1783984018000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2027.rtas.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2027.sigcse-ts.acm.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2027.sigmod.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://2027.splashcon.org/track/splashoopsla2027": {
+"status": "ok",
+"url": "https://2027.splashcon.org/getImage/carousel/16.jpg?1791327512000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://2027.worldhaptics.org/": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://2028.ieeeicassp.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://3dvconf.github.io/2026/": {
+"status": "ok",
+"url": "https://3dvconf.github.io/img/2026/3dv2026_banner.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://3dvconf.github.io/2027/": {
+"status": "ok",
+"url": "https://3dvconf.github.io/img/2027/3dv2027_banner.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://aaai.org/conference/aaai/aaai-26/": {
+"status": "ok",
+"url": "https://aaaiprodmenu.wpengine.com/wp-content/uploads/2025/01/AAAI-26-Singapore-900x300-1-e1736527271877.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://aaai.org/conference/aaai/aaai-27/": {
+"status": "ok",
+"url": "https://aaai.org/wp-content/uploads/2026/03/montreal-river-sunset-with-city-lights-urban-buildings-scaled.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://accv2026.org/": {
+"status": "ok",
+"url": "https://accv2026.org/wp-content/uploads/2025/11/ACCV-2026_Hero_Image1-1-1024x684.webp",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://acisp-conference.github.io/acisp2026/index.html": {
+"status": "ok",
+"url": "https://acisp.org/img/slide0.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://acisp.org/": {
+"status": "ok",
+"url": "https://acisp.org/img/banner-city.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://acm-ieee-sec.org/2025/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://acm-ieee-sec.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://acm-stoc.org/stoc2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://acm-stoc.org/stoc2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://acmsocc.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://acns2026.github.io/index.html": {
+"status": "ok",
+"url": "https://acns2026.github.io/images/banner5.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://acns2027.isg.rhul.ac.uk/": {
+"status": "ok",
+"url": "https://acns2027.isg.rhul.ac.uk/images/venue/02.webp",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://adma2026.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://aft.ifca.ai/aft26/index.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://algo-conference.org/2026/esa/": {
+"status": "ok",
+"url": "https://algo-conference.org/2026/wp-content/uploads/2025/11/99_cannelle_3_no_bottle.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://algorithmiclearningtheory.org/alt2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://algorithmiclearningtheory.org/alt2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://apsys26.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://asia.siggraph.org/2025/": {
+"status": "ok",
+"url": "https://asia.siggraph.org/2025/wp-content/uploads/2025/02/SA25-Website-SocialShare-1200x630-1.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://asia.siggraph.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://asia.siggraph.org/2026/about-the-event/siggraph-asia-2027/": {
+"status": "ok",
+"url": "https://asia.siggraph.org/2026/wp-content/uploads/2026/04/Mask-Group-46.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://asiaccs2026.cse.iitkgp.ac.in/": {
+"status": "ok",
+"url": "https://asiaccs2026.cse.iitkgp.ac.in/wp-content/uploads/2016/08/dummy-1.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://asiaccs2027.cityu.edu.mo/index.html": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://asiacrypt.iacr.org/2025/": {
+"status": "ok",
+"url": "https://iacr.org/img/logo/iacr_wordmark_twitter.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://asiacrypt.iacr.org/2026/": {
+"status": "ok",
+"url": "https://iacr.org/img/logo/iacr_wordmark_twitter.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://assets26.sigaccess.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://atc.sigops.org/2027/": {
+"status": "ok",
+"url": "https://atc.sigops.org/2027/2027/opengraph-image.jpg?opengraph-image.09mjkjg5zkx1m.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://attend.ieee.org/slt-2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://attend.ieee.org/wcci-2026/": {
+"status": "ok",
+"url": "https://attend.ieee.org/wcci-2026/wp-content/uploads/sites/689/homepage-banner_onder-WCCI.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://attend.ieee.org/wcci-2026/ieee-cec-2025/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://bigdataieee.org/BigData2026/": {
+"status": "ok",
+"url": "https://bigdataieee.org/BigData2026/hero-phoenix.webp",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://bisconf.org/2026/": {
+"status": "ok",
+"url": "https://bisconf.org/2026/wp-content/uploads/2026/01/1200x700a.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://bisconf.org/2027/": {
+"status": "ok",
+"url": "https://bisconf.org/2027/wp-content/uploads/2026/09/1200x700.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://blocksys.info/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://blocksys.info/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://bmvc2026.bmva.org/": {
+"status": "ok",
+"url": "https://bmvc2026.bmva.org/imgs_2026/Lancaster/welcome-to-lancaster-city-1920x1080.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://caise26.polimi.it/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://cgs-network.org/CASAXR26/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://cgs-network.org/cgi27/": {
+"status": "ok",
+"url": "https://www.cgs-network.org/cgi27/wp-content/themes/cgi-ai-2027/assets/cairns-hero.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://cgweek26.computational-geometry.org/contribute/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://cgweek27.computational-geometry.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ches.iacr.org/2026/": {
+"status": "ok",
+"url": "https://iacr.org/img/logo/iacr_wordmark_twitter.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://ches.iacr.org/2027/": {
+"status": "ok",
+"url": "https://iacr.org/img/logo/iacr_wordmark_twitter.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://chi2026.acm.org/": {
+"status": "ok",
+"url": "https://chi2026.acm.org/wordpress/wp-content/uploads/2025/03/image.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://chi2027.acm.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://chiir2026.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://chiir2027.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://cicai.caai.cn/index.html": {
+"status": "ok",
+"url": "https://cmsfiles.zhongkefu.com.cn/meetcmsrengongzhineng/upload/202603/30690-1774749984.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://cikm2026.diag.uniroma1.it/": {
+"status": "ok",
+"url": "https://cikm2026.diag.uniroma1.it/wp-content/uploads/2026/03/CIMK26-scritta-small-100.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://clef2026.clef-initiative.eu/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://clef2027.clef-initiative.eu/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://clustercomp.org/2026": {
+"status": "ok",
+"url": "https://clustercomp.org/2026/assets/img/VT_Banner.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://cns2026.ieee-cns.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://cog2026.org/": {
+"status": "ok",
+"url": "https://cog2026.fdi.ucm.es/og_image.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://cog2027.u-aizu.ac.jp/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://cognitivesciencesociety.org/cogsci-2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://cognitivesciencesociety.org/cogsci-2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://collaboratecom.eai-conferences.org/2026/": {
+"status": "ok",
+"url": "https://collaboratecom.eai-conferences.org/2026/wp-content/uploads/sites/1023/2024/08/eai-posters6.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://colm.cc/Conferences/2026/CallForPapers": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://computationalcomplexity.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://computationalcomplexity.org/Archive/2026/cfp.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://computeranimation.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.ccf.org.cn/WISA2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/CC-2027": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/RE-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/RE-2026/carousel/36472-Cre%CC%81dit+FR+%C2%A9+Loi%CC%88c+Romer+-+Tourisme+Montre%CC%81al-EN+Credit+%C2%A9+Loi%CC%88c+Romer+-+Tourisme+Montre%CC%81al.jpg?1783984024000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/RE-2027": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/RE-2027/carousel/IMG_0539+copy.jpeg?1785139287000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/VMCAI-2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/VMCAI-2027": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/apsec-2025": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/apsec-2025/orig/WechatIMG1584.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/apsec-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/apsec-2026/carousel/bali_back.jpg?1783983743000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/ase-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/ase-2026/carousel/ASE+2026+Munich+Conference+Banner.png?1791048898000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/cgo-2026": {
+"status": "ok",
+"url": "https://2026.cgo.org/getImage/carousel/Sydney_Opera_House_and_Harbour_Bridge_Dusk_%282%29_2019-06-21.jpg?1783983312000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/cgo-2027": {
+"status": "ok",
+"url": "https://2027.cgo.org/getImage/carousel/slide1.jpg?1785535363000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/chase-2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/chase-2027": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/ease-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/ease-2026/carousel/university+of+glasgow_Ian+Dick.JPG?1783982844000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/ease-2027": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/ease-2027/carousel/47580474_702091523495277_1474597353733226496_n-e1711350531953.png?1783983731000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/eseiw-2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/fm-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/fm-2026/carousel/AdobeStock_125246917.jpeg?1783984152000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/fse-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/fse-2026/carousel/concordiaSGWBuilding.jpg?1783982948000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/fse-2027": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/fse-2027/carousel/b-background2.png?1795751666000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/hpca-2027": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/hpca-2027/carousel/SLC_Skyline_2024.jpg?1784038543000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/icpc-2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/icpc-2027": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/icse-2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/icse-2027": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/icsme-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/icsme-2026/carousel/DJI_0066.JPG?1783982209000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/icsme-2027": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/icsme-2027/carousel/torontoguide.jpg?1793468822000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/icst-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/icst-2026/carousel/muse_detail15_01.jpg?1783983209000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/icst-2027": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/icst-2027/carousel/sunset_laconcha.JPG?1783983436000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/internetware-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/internetware-2026/carousel/ChatGPT+Image+2026%E5%B9%B41%E6%9C%8814%E6%97%A5+12_44_07.png?1783984713000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/issre-2027": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/issre-2027/carousel/01-macao-night-skyline.jpg?1786424035000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/issta-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/issta-2026/carousel/Non-departmental.jpg?1783981895000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/issta-2027": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/issta-2027/carousel/merlion.jpg?1785943747000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/models-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/models-2026/orig/models_header_with_bg.webp",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/saner-2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/saner-2027": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/scam-2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/home/splash-issta-2026/sas-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/splash-issta-2026/carousel/Non-departmental.jpg?1783984232000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/track/aplas-atva-2026/aplas-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/aplas-atva-2026/carousel/HK1.png?1783982949000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/track/aplas-atva-2026/atva-2026": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/aplas-atva-2026/carousel/HK1.png?1783982949000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conf.researchr.org/track/splash-2026/oopsla-2026": {
+"status": "ok",
+"url": "https://2026.splashcon.org/getImage/carousel/Non-departmental.jpg?1783985043000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conference.wsu.edu/ct-rsa-2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conferences.cis.um.edu.mo/ieeebigdata2025/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conferences.graphicsinterface.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conferences.graphicsinterface.org/2027": {
+"status": "ok",
+"url": "https://conferences.graphicsinterface.org/2027/wp-content/uploads/sites/13/2026/07/winnipeg_banner-1024x819.webp",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conferences.i-cav.org/2026/": {
+"status": "ok",
+"url": "https://conferences.i-cav.org/2026/assets/img/lisbon_tower.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conferences.i-cav.org/2027/": {
+"status": "ok",
+"url": "https://conferences.i-cav.org/2027/assets/img/kit-royal-tropical-institute.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://conferences.miccai.org/2026/en/IMPORTANT-DATES.html": {
+"status": "ok",
+"url": "https://conferences.miccai.org/2026/files/images/slider/shutterstock_641246842.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://conferences.miccai.org/2027/en/": {
+"status": "ok",
+"url": "https://conferences.miccai.org/2027/files/images/slider/shutterstock_557351128.webp",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://conferences.miccai.org/2028/en/": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://conferences.sigappfr.org/apweb2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conferences.sigappfr.org/apweb2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conferences.sigappfr.org/wise2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conferences.sigcomm.org/co-next/2025/#!/home": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conferences.sigcomm.org/co-next/2026/#!/home": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conferences.sigcomm.org/co-next/2027/#!/home": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conferences.sigcomm.org/events/apnet2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conferences.sigcomm.org/hotnets/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conferences.sigcomm.org/imc/2026/": {
+"status": "ok",
+"url": "https://conferences.sigcomm.org/imc/2026/img/imc2026-venue-map.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://conferences.sigcomm.org/imc/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conferences.sigcomm.org/sigcomm/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://conferences.sigcomm.org/sigcomm/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://confest-2026.github.io/concur/": {
+"status": "ok",
+"url": "https://confest-2026.github.io//assets/images/twitter_preview.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://cp2026.a4cp.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://cpal.cc/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://cpal.cc/2026/": {
+"status": "ok",
+"url": "https://cpal.cc/2026/assets/images/card.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://crypto.iacr.org/2026/": {
+"status": "ok",
+"url": "https://iacr.org/img/logo/iacr_wordmark_twitter.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://cscw.acm.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://cscw.acm.org/2027/": {
+"status": "ok",
+"url": "https://cscw.acm.org/2027/img/favicon/paper.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://cscwd2027.dailyeliteevents.com.au/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://csf2026.ieee-security.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://cvpr.thecvf.com/Conferences/2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://cvpr.thecvf.com/Conferences/2027": {
+"status": "ok",
+"url": "https://media.eventhosts.cc/Conferences/CVPR2027/img/cvpr-2027-hero.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://cyprusconferences.org/aamas2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://cyprusconferences.org/issre2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://dac.com/2026/call-for-contributions": {
+"status": "ok",
+"url": "https://confcats-siteplex.s3.amazonaws.com/dac/glide-cache/http/dac/images/documents/image-%2837%29.webp/25c7c59641cfbacc7f3cc4f278d8720e/image-%2837%29.webp",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://dac.com/2027/authors/call-for-contributions": {
+"status": "ok",
+"url": "https://confcats-siteplex.s3.amazonaws.com/dac/glide-cache/http/dac/images/documents/dac-2027-miscellaneous-.png/b3aac740a3aeb38d5b194ba6a9caaae7/dac-2027-miscellaneous-.webp",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://dasfaa2026.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://dasfaa2027.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://datacompressionconference.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://deal.us.es/caise27/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://dfrws.org/conferences/dfceurope2027/": {
+"status": "ok",
+"url": "https://dfrws.org/wp-content/uploads/2026/05/DFC-2027-Ediburgh_Website-Tile.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://dfrws.org/conferences/dfrws-apac-2026/": {
+"status": "ok",
+"url": "https://dfrws.org/wp-content/uploads/2026/03/web-tile-APAC26.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://dfrws.org/conferences/dfrws-eu-2026/": {
+"status": "ok",
+"url": "https://dfrws.org/wp-content/uploads/2025/07/DFRWS-EU26-banner.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://dipsa-qub.github.io/ICS2026-webpage/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://dis.acm.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://dis.acm.org/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://dsn2026.github.io": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://dsn2027-berlin.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://e-nns.org/icann2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://e-nns.org/icann2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ecai2027.org/": {
+"status": "ok",
+"url": "https://ecai2027.org/assets/img/hero/athens-unsplash.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://eccv.ecva.net/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ecir2026.eu/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://ecir2027.co.uk/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ecmlpkdd.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ecmlpkdd.org/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ecscw.eusset.eu/2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ecscw.eusset.eu/2027/": {
+"status": "ok",
+"url": "https://ecscw.eusset.eu/2027/wp-content/themes/ecscw2027/assets/images/limassol-seafront.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://edbticdt2026.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://edbticdt2027.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://eg2026.github.io/": {
+"status": "ok",
+"url": "https://eg2026.github.io/images/twitter-card.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://eg2027.isti.cnr.it/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://egsr2026.inria.fr/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://esweek.org/codes_isss_cfp/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://esweek.org/emsoft/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://etaps.org/2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://etaps.org/2027": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ets2026.uniwa.gr/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://eurocrypt.iacr.org/2026/": {
+"status": "ok",
+"url": "https://iacr.org/img/logo/iacr_wordmark_twitter.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://eurocrypt.iacr.org/2027/": {
+"status": "ok",
+"url": "https://iacr.org/img/logo/iacr_wordmark_twitter.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://eurosp2026.ieee-security.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://eurosp2027.ieee-security.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://eurovis27.github.io/web/": {
+"status": "ok",
+"url": "https://eurovis27.github.io/web/seo-screen.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://eusipco2026.org/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://eusipco2027.de/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://euvip2026.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://event.ntu.edu.sg/cocoon2026": {
+"status": "ok",
+"url": "https://event.ntu.edu.sg/files/events/90248/images/7ede368b-33fd-4917-bb0c-905586f767c2.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://fc26.ifca.ai/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://fc27.ifca.ai/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://fg2026.ieee-biometrics.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://fg2027.ieee-biometrics.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://fmcad.forsyte.at/FMCAD26/": {
+"status": "ok",
+"url": "https://fmcad.forsyte.at/FMCAD26/banner.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://focs.computer.org/2025/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://formal-analysis.com/iceccs/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://fpt2025.shanghaitech.edu.cn": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://fpt2026.uark.edu": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://fscd-cade.science.ru.nl/": {
+"status": "ok",
+"url": "https://fscd-cade.science.ru.nl/assets/image-BwQo0F24.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://fscd2026.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://fse.iacr.org/2026/": {
+"status": "ok",
+"url": "https://iacr.org/img/logo/iacr_wordmark_twitter.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://fse.iacr.org/2027/": {
+"status": "ok",
+"url": "https://iacr.org/img/logo/iacr_wordmark_twitter.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://gecco-2026.sigevo.org/HomePage": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://gecco-2027.sigevo.org/HomePage": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://globecom2025.ieee-globecom.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://globecom2026.ieee-globecom.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://gmp-conference-2027.github.io/gmp2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://gmp2026.kma.zcu.cz/": {
+"status": "ok",
+"url": "https://gmp2026.kma.zcu.cz/fig/menuvenue.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://group.acm.org/conferences/group27/": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://hicss.hawaii.edu/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://hpca-conf.org/2026/": {
+"status": "error",
+"error": "RemoteDisconnected",
+"checked": "2026-11-28"
+},
+"https://hpcclab.org/ccgrid27/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://hpcn.exeter.ac.uk/ica3pp2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://hpdc.sci.utah.edu/2026/": {
+"status": "ok",
+"url": "https://hpdc.sci.utah.edu/2026/assets/images/carousel/Photo-1.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://hpdc.sci.utah.edu/2027/": {
+"status": "ok",
+"url": "https://hpdc.sci.utah.edu/2027/assets/images/carousel/photo1.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://hscc.acm.org/2027/": {
+"status": "ok",
+"url": "https://hscc-iccps2027.taylortjohnson.com/assets/branding/hscc-iccps-2027-banner.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://icaif2026.org/index.html": {
+"status": "ok",
+"url": "https://icaif2026.org/img/hero/icaif-waves-hero-v1.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://icalp.uj.edu.pl/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icalppodcspaa2026.cs.rhul.ac.uk/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icaps26.icaps-conference.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icaps27.icaps-conference.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icc2026.ieee-icc.org": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icc2027.ieee-icc.org": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://iccad.com/2026": {
+"status": "ok",
+"url": "https://confcats-siteplex.s3.amazonaws.com/iccad/glide-cache/containers/contacts/vaughnbetz-%281%29.jpg/9efc6e5d1056220a42c86f06a69049f5/vaughnbetz-%281%29.webp",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://iccv.thecvf.com/Conferences/2027": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icdar2026.org/": {
+"status": "ok",
+"url": "https://icdar2026.org/wp-content/uploads/slider2/panorama2-web.jpeg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://icdar2027.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icdcs2027.icdcs.org/": {
+"status": "ok",
+"url": "https://icdcs2027.icdcs.org/wp-content/uploads/2026/11/icdcs2027-supporters-v1_2-20261118-3x.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://icde2026.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icde2027.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icdf2c.eai-conferences.org/2026/": {
+"status": "ok",
+"url": "https://template3.eai-conferences.org/wp-content/uploads/sites/921/2024/08/eai-posters6.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://icdf2c.eai-conferences.org/2027/": {
+"status": "ok",
+"url": "https://icdf2c.eai-conferences.org/2027/wp-content/uploads/sites/1063/2024/08/eai-posters6.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://icdm2027-website.onrender.com/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icfem2026.github.io/": {
+"status": "ok",
+"url": "https://icfem2026.github.io/img/venue/yuquan.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://icfp26.sigplan.org/": {
+"status": "ok",
+"url": "https://icfp26.sigplan.org/getImage/carousel/skyline-daytime.jpg?1783982274000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://icfp27.sigplan.org/": {
+"status": "ok",
+"url": "https://icfp27.sigplan.org/getImage/carousel/carousel-sunset.jpg?1787376561000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://iclr.cc/Conferences/2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://iclr.cc/Conferences/2027": {
+"status": "ok",
+"url": "https://media.iclr.cc/Conferences/ICLR2027/venue-hero.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://icmi.acm.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icml.cc/Conferences/2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icml.cc/Conferences/2027": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icmr2026.org/calls.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icnp26.cs.ucr.edu/": {
+"status": "ok",
+"url": "https://icnp26.cs.ucr.edu/assets/img/Reykjavík_city.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://icpp2026.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icpr2026.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icsoc2025.hit.edu.cn/main.htm": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://icsoc2026.it.p.lodz.pl/": {
+"status": "ok",
+"url": "https://icsoc2026.it.p.lodz.pl/assets/img/heading/icsoc2026-heading.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://ictai.computer.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://icvrv2025.aconf.org/": {
+"status": "ok",
+"url": "https://file.aconf.org/conf/hk/2025/04/218635/images/icvrvh5.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://icvrv2026.aconf.org/": {
+"status": "ok",
+"url": "https://file.aconf.org/conf/hk/2026/07/314631/images/pc-banner5.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://idc.acm.org/2027/": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://ieee-ai-for-science.org/2026/ispa/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ieee-hyper-intelligence.org/2026/hpcc/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ieee-iscc.computer.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ieee-msn.org/2025": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ieee-msn.org/2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ieeebibm.org/BIBM2025/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ieeebibm.org/BIBM2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ieeecec.org/2027": {
+"status": "ok",
+"url": "https://confcats-siteplex.s3.amazonaws.com/ieeecec/glide-cache/containers/contacts/szathmary_photo_2023.jpeg/5c9c1e40129cfc7d4184f015bdfd6aff/szathmary_photo_2023.webp",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://ieeecompsac.computer.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ieeecompsac.computer.org/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ieeevis.org/year/2026/welcome": {
+"status": "ok",
+"url": "https://ieeevis.org/year/2026/assets/vis2026_social_card.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://ieeevr.org/2026/": {
+"status": "ok",
+"url": "https://ieeevr.org/2026/assets/images/IEEEVR_2026_OGImage.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://ieeevr.org/2027/": {
+"status": "ok",
+"url": "https://ieeevr.org/2027/assets/images/backgrounds/backgroundImage.webp",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://ifipsec.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ifipsec.org/index.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://iiswc.org/iiswc2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ijcb2026.ieee-biometrics.org/": {
+"status": "ok",
+"url": "https://ijcb2026.ieee-biometrics.org/wp-content/uploads/sites/780/2025/09/Rome_home-scaled.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://ijcb2027.ieee-biometrics.org/": {
+"status": "ok",
+"url": "https://ijcb2027.ieee-biometrics.org/wp-content/uploads/sites/848/2026/06/image_1.1-scaled.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://ijcnn.org/2027": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://indocrypt2026.cdacb.in/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://infocom2026.ieee-infocom.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://infocom2027.ieee-infocom.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://inscrypt2026.comp.polyu.edu.hk": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://interact2027.org/": {
+"status": "ok",
+"url": "https://interact2027.org/wp-content/uploads/2026/11/Interact-2027-1920-x-1080-px-5.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://interspeech2026.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://interspeech2027.org/": {
+"status": "ok",
+"url": "https://interspeech2027.org/assets/images/luz_fullhd.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://isaac2025.csie.ncku.edu.tw/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://isbra2026.scimeeting.cn/": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://isc2026.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://iscaconf.org/isca2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://iscaconf.org/isca2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ispass.org/2027/": {
+"status": "ok",
+"url": "https://ispass.org/images/og-default.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://ispass.org/ispass2026/": {
+"status": "ok",
+"url": "https://ispass.org/ispass2026/logos/resize_ispass2.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://ispd.cc/ispd2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://iss.acm.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://iswc2026.semanticweb.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://iswc2027.semanticweb.org/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://iui.hosting.acm.org/2026/": {
+"status": "ok",
+"url": "https://iui.acm.org/2026/wp-content/uploads/2026/03/IUI2026-web-cover-photo.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://iui.hosting.acm.org/2027/": {
+"status": "ok",
+"url": "https://iui.acm.org/2027-private/wp-content/uploads/2026/02/helsinki-cover-image.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://iwqos2026.ieee-iwqos.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://jointcloud.cloud": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://kdd2026.kdd.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://kdd2027.kdd.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://klab-ai3.github.io/ics2027/": {
+"status": "ok",
+"url": "https://klab-ai3.github.io/ics2027/assets/images/slideshow/banner.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://kr.org/KR2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://kr.org/KR2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ksem2026.rosc.org.cn/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://ksiresearch.org/seke/seke26.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://learningtheory.org/colt2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://learningtheory.org/colt2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://lics.siglog.org/lics26/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://lics.siglog.org/lics27/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://log2025.logconference.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://logconference.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://mdm-2026.github.io/index.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://mdm2027.github.io/index.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://microarch.org/micro59/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://middleware-conf.github.io/2025/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://middleware-conf.github.io/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://middleware-conf.github.io/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://mlsys.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://mlsys.org/Conferences/2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://mmasia2025.org/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://mmm2026.cz/": {
+"status": "ok",
+"url": "https://www.example.com/image.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://mobilehci.acm.org/2026/": {
+"status": "ok",
+"url": "https://mobilehci.acm.org/2026/?1788427427455941527",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://mobilehci.acm.org/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://msstconference.org/2026/index.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://mswimconf.com/2026/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://networking.ifip.org/2026/": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://networking.ifip.org/2027/": {
+"status": "ok",
+"url": "https://networking.ifip.org/2027/images/ifip2027/ifip-hero.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://netys.net/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://neurips.cc/Conferences/2025": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://neurips.cc/Conferences/2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://noms2026.ieee-noms.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://noms2027.ieee-noms.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://nossdav.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://pacificgraphics2026.github.io/": {
+"status": "ok",
+"url": "https://pacificgraphics2026.github.io/pg26_files/pg26_bg3.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://pacificvis2026.github.io/": {
+"status": "ok",
+"url": "https://pacificvis2026.github.io/images/pacificvis-2026-banner.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://pacificvis2027.github.io/": {
+"status": "ok",
+"url": "https://pacificvis2027.github.io/images/main-banner-busan.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://pact2026.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://pam2026.at/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://percom.org/": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://percom.org/2026/": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://performance2026.github.io/call/": {
+"status": "ok",
+"url": "https://performance2026.github.io/icons/performance-512x152.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://petsymposium.org/cfp26.php": {
+"status": "ok",
+"url": "https://petsymposium.org/images/banner/banner_popets.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://petsymposium.org/cfp27.php": {
+"status": "ok",
+"url": "https://petsymposium.org/images/banner/banner_popets.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://pkc.iacr.org/2026/": {
+"status": "ok",
+"url": "https://iacr.org/img/logo/iacr_wordmark_twitter.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://pkc.iacr.org/2027/": {
+"status": "ok",
+"url": "https://iacr.org/img/logo/iacr_wordmark_twitter.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://pldi26.sigplan.org/": {
+"status": "ok",
+"url": "https://pldi26.sigplan.org/getImage/carousel/Warm+Boulder+Arial.jpg?1783983611000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://pldi26.sigplan.org/home/LCTES-2026": {
+"status": "ok",
+"url": "https://pldi26.sigplan.org/getImage/carousel/Warm+Boulder+Arial.jpg?1783983611000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://pldi27.sigplan.org/": {
+"status": "ok",
+"url": "https://pldi27.sigplan.org/getImage/carousel/pldi-2027-atlanta-header.jpg?1784600236000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://popl26.sigplan.org/": {
+"status": "ok",
+"url": "https://popl26.sigplan.org/getImage/carousel/Hotel-de-Ville.jpg?1783982004000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://popl26.sigplan.org/home/pepm-2026": {
+"status": "ok",
+"url": "https://popl26.sigplan.org/getImage/carousel/Hotel-de-Ville.jpg?1783982004000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://popl27.sigplan.org/": {
+"status": "ok",
+"url": "https://popl27.sigplan.org/getImage/carousel/20181202_144224.jpg?1783984238000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://popl27.sigplan.org/home/pepm-2027": {
+"status": "ok",
+"url": "https://popl27.sigplan.org/getImage/carousel/20181202_144224.jpg?1783984238000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://ppopp26.sigplan.org/": {
+"status": "ok",
+"url": "https://ppopp26.sigplan.org/getImage/carousel/Sydney_Opera_House_and_Harbour_Bridge_Dusk_%282%29_2019-06-21-2.jpg?1783984816000",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://ppopp27.sigplan.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://ppsn2026.disi.unitn.it/": {
+"status": "ok",
+"url": "https://ppsn2026.disi.unitn.it/imgs/main_black.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://probml.cc": {
+"status": "ok",
+"url": "https://approximateinference.github.io/images/bdl.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://qrs26.techconf.org/": {
+"status": "ok",
+"url": "https://qrs26.techconf.org/assets/images/Header.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://raid2026.org": {
+"status": "ok",
+"url": "https://raid2026.org/images/index_slider1.webp",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://recomb.org/recomb2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://recomb.org/recomb2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://recsys.acm.org/recsys26": {
+"status": "ok",
+"url": "https://recsys.acm.org/wp-content/uploads/2020/07/Recsys-OG.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://recsys.acm.org/recsys27/": {
+"status": "ok",
+"url": "https://recsys.acm.org/wp-content/uploads/2020/07/Recsys-OG.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://roboticsconference.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://roboticsconference.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://rv2026.smithengineering.queensu.ca/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://s2026.siggraph.org/": {
+"status": "ok",
+"url": "https://s2026.siggraph.org/wp-content/uploads/2025/08/s2026-site-image.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://s2027.siggraph.org/": {
+"status": "ok",
+"url": "https://s2027.siggraph.org/wp-content/uploads/2026/09/s2027-site-image.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://sacworkshop.org/SAC26/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://saiconference.com/CVC": {
+"status": "ok",
+"url": "https://saiconference.com/images/CVC/venue.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://saiconference.com/Computing": {
+"status": "ok",
+"url": "https://saiconference.com/images/Computing/venue.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://saiconference.com/Conferences/CVC2026": {
+"status": "ok",
+"url": "https://i.ytimg.com/vi/t4UvzZ64aRw/maxresdefault.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://saiconference.com/Conferences/Computing2026": {
+"status": "ok",
+"url": "https://i.ytimg.com/vi/t4UvzZ64aRw/maxresdefault.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://saiconference.com/IntelliSys": {
+"status": "ok",
+"url": "https://saiconference.com/images/IntelliSys/venue.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://sanjeevkhanna.org/FOCS2026_CFP.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://satisfiability.org/SAT26/": {
+"status": "ok",
+"url": "https://satisfiability.org/SAT26/assets/images/praca-do-comercio.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://satml.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://sc26.supercomputing.org/": {
+"status": "ok",
+"url": "https://sc26.supercomputing.org/wp-content/uploads/2025/11/sc26_1200x750.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://secon2026.ieee-secon.org/important-dates": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://secon2027.ieee-secon.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://securecomm.eai-conferences.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://securecomm.eai-conferences.org/2027/": {
+"status": "ok",
+"url": "https://securecomm.eai-conferences.org/2027/wp-content/uploads/sites/1059/2024/08/eai-posters6.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://sensys.acm.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://sensys.acm.org/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://services.conferences.computer.org/2026/cloud/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://services.conferences.computer.org/2026/icws-2026/": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://services.conferences.computer.org/2026/sse/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://sgp2027.github.io/": {
+"status": "ok",
+"url": "https://sgp2027.github.io/sgp2027-bunny-fountain-v4.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://sgp26.org/": {
+"status": "ok",
+"url": "https://sgp26.org/images/banner.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://sigchi.org/events/ubicomp-2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://sigcse2026.sigcse.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://sigir-ictir.github.io/ictir2026/": {
+"status": "ok",
+"url": "https://sigir-ictir.github.io/ictir2026/assets/banner0.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://sigir2026.org/en-AU": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://sigir2027.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://sigmobile.org/mobicom/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://sigops.org/s/conferences/atc/2026/index.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://sigops.org/s/conferences/hotos/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://sigops.org/s/conferences/sosp/2026/index.html": {
+"status": "ok",
+"url": "https://sigops.org/s/conferences/sosp/2026/assets/img/venue-gallery/1.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://sigspatial2026.sigspatial.org/": {
+"status": "ok",
+"url": "https://sigspatial2026.sigspatial.org/theme/hero1.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://sites.google.com/di.uniroma1.it/esorics2026/home": {
+"status": "ok",
+"url": "https://sites.google.com/sitesv-images-rt/APXyLQfYOb-Q-B2fdUH07E9lLt3_Dh6LZ1giZoFjsklYPJ8zGrXaG2LVXnQ3GZicCPwd-Q2k8G7hn2wvtWS5uvBrx5rwVJMgrBdZNRuCjiMjVZMTItZ6PR0lMmxJUMohKN0RngwWVbv8ei20P9ZRQ6nskpZpJCVuTaySJT-tpdYtb0MngqO_oLmxcYQRU2ZjwZ8=w16383",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://sites.google.com/view/cccg-2026/home": {
+"status": "ok",
+"url": "https://sites.google.com/sitesv-images-rt/APXyLQfgrbcwHlFVVgSBzdUtKWKtrui_3JrLqWeIv-jgxWvgvupLKSoo4ERTincYwfFfOnApj-AhClIMgHkbJXFKiMJfRVImU1wth9FDCwJ_fI4DxCa84ClJoRBeLO9M9Kw-04o7JpGuW3--CCqr-Pmpcb6rJTUmbTUYa4F84xyo1Q0AZmYScQotLiRUWyqj=w16383",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://smiconf.github.io/2026/": {
+"status": "ok",
+"url": "https://smiconf.github.io/2026/images/slider/bg4.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://smiconf.github.io/2027/": {
+"status": "ok",
+"url": "https://smiconf.github.io/2027/images/slider/bg4.webp",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://soups.page/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://sp2027.ieee-security.org/index.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://spaa.acm.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://spaa.acm.org/spaa-2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://spmconf2026.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://spmconf2027.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://srds-conference.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://sulab-sever.u-aizu.ac.jp/icics2026/cfp.html": {
+"status": "ok",
+"url": "https://sulab-sever.u-aizu.ac.jp/icics2026/img/cover-sensors.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://swc-ieee-2026.github.io/uic/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://tase2026.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://tcc.iacr.org/2025/": {
+"status": "ok",
+"url": "https://iacr.org/img/logo/iacr_wordmark_twitter.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://tcc.iacr.org/2026/": {
+"status": "ok",
+"url": "https://iacr.org/img/logo/iacr_wordmark_twitter.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://uist.acm.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://uist.acm.org/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://vinci-symp.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://vinci2025.games.cg.jku.at": {
+"status": "ok",
+"url": "https://vinci2025.games.cg.jku.at/wp-content/uploads/2024/12/linz-5233960_1280.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://virtual.aistats.org/Conferences/2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://virtual.aistats.org/Conferences/2027": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://wacv.thecvf.com/": {
+"status": "ok",
+"url": "https://media.eventhosts.cc/Conferences/WACV2027/wacv27-hero.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://wacv.thecvf.com/Conferences/2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://warwick.ac.uk/fac/sci/dcs/aamas2027/": {
+"status": "ok",
+"url": "https://d36jn9qou1tztq.cloudfront.net/static_war/render/images/og_image-lavender.webp.300207447509",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://wcnc2026.ieee-wcnc.org/group/21": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://wcnc2027.ieee-wcnc.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://web.archive.org/web/20260225192034/https://ispd.cc/ispd2026/index.php": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://wicon.eai-conferences.org/2025/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://wicon.eai-conferences.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://wine2025.cs.rutgers.edu/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://wine2026conf.github.io/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://wisec26.events.cispa.de/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://wowmom2027.dii.unipi.it/index.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://wsdm-conference.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://wsdm-conference.org/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.acml-conf.org/2025/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.acml-conf.org/2026/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://www.acmturc.com/2026/en/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.acsac.org/2025/": {
+"status": "ok",
+"url": "https://www.acsac.org/2025/ACSACcard2025.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.acsac.org/2026/": {
+"status": "ok",
+"url": "https://www.acsac.org/2026/ACSACcard2026.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.adai.ai/dai/2026/index.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.afnlp.org/conferences/ijcnlp2025/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.algo-door.com/isaac2026/index.html": {
+"status": "ok",
+"url": "https://www.algo-door.com/isaac2026/assets/images/hero-bg.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.apbc2026.com/home": {
+"status": "ok",
+"url": "https://lh7-us.googleusercontent.com/sitesv-images-rt/APXyLQdWGLU496kRi37PF6TSX0OvTN2fS2UHRfzcDovYZVZEwbbDg0bD2McgCefrcxi4peRra7Bhxa5IL1q_1YwNQzmnf2D7kgC1saLCaOoVHuN7mhUB5cQ4Ok0OO1Z0A6Pp2Xyx_sOUS5Jf2KNlaslDQah1khUVz5v8sHBhCafwkRs6BNqbYEuGciY7LF1BrLI=w16383",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.appt-conference.com/2026": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://www.aspdac.com/aspdac2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.aspdac.com/aspdac2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.asplos-conference.org/asplos2026/cfp/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.asplos-conference.org/asplos2027/cfp/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.ats2026.tw/": {
+"status": "ok",
+"url": "https://www.ats2026.tw/build/assets/banner-Fr73qXH5.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.auai.org/uai2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.castest.com.cn/itcasia_2026": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://www.ccgrid2026.org/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://www.cgs-network.org/casaxr27/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.cgs-network.org/cgi26/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.cidrdb.org/cidr2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.cidrdb.org/cidr2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.cloud-conf.net/cscloud/2026/cscloud/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.cloud-conf.net/icpads2026": {
+"status": "ok",
+"url": "https://www.cloud-conf.net/icpads2026/images/banner.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.codaspy.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.codaspy.org/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.computingfrontiers.org/2026/": {
+"status": "ok",
+"url": "https://computingfrontiers.org/2026/img/cf26.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.computingfrontiers.org/2027/": {
+"status": "ok",
+"url": "https://www.computingfrontiers.org/2027/assets/cf27-social.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.conll.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.corl.org/": {
+"status": "ok",
+"url": "https://lh7-us.googleusercontent.com/sitesv-images-rt/APXyLQfFeaEWaLuXN9CqMjGv-oa2c6qIGM2syaUI7-ZDdgys7_KlZ8Id3i0fIiFUjSd5Pq55rA8BeUG7rkc2DvPA2cM71jiPnjG07582UNrIl-MgDsVouPJiJcBYu-8yG6Z4MFi4qFrZP53VAqv9KkVnNVabwYB9g56w7h4B1bm7CyJ1Ytl5wjeCT8rJFlDA3AY=w1280",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.cs.unibo.it/wowmom2026/": {
+"status": "ok",
+"url": "https://www.cs.unibo.it/wowmom2026/include/banner-bologna.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.cs.vu.nl/~wanf/profactivities.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.date-conference.com/call-for-papers": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.dexa.org/2026/dexa2026.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.dimva.org/dimva2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.discotec.org/2026/forte": {
+"status": "ok",
+"url": "https://www.discotec.org/2026/banner2026.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.egsr2027.usi.ch/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.er2026.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.esann.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.esat.kuleuven.be/cosic/events/ct-rsa-2027/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://www.ets2027.co.uk/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.eurovis.org.uk/": {
+"status": "ok",
+"url": "https://eurovis.org.uk/wp-content/uploads/2025/01/welcome1.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.evostar.org/2026/eurogp/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.evostar.org/2026/evoapps/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.evostar.org/2026/evocop/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.evostar.org/2026/evomusart/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.evostar.org/2027/eurogp/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.evostar.org/2027/evoapps/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.evostar.org/2027/evocop/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.evostar.org/2027/evomusart/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.fccm.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.fccm.org/past/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.ficloud.org/wise2025/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.floc26.org/ijcar": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.fmeurope.org/feature/upcoming_conferences/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.glsvlsi.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.hipeac.net/2027/glasgow/#/call-for-papers/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.hotchips.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.hotstorage.org/2026/": {
+"status": "ok",
+"url": "https://www.hotstorage.org/2026/pics/hotstorage-banner.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.iccd-conf.com/2026/home.html": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.icmla-conference.org/icmla25/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.icmla-conference.org/icmla26/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.icmla-conference.org/icmla27/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.icmr2027.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.iconip2026.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.icpr2027.com/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.icwsm.org/2026/index.html": {
+"status": "ok",
+"url": "https://www.icwsm.org/2026/images/los-angeles/city-near-mountain-golden-hour.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.ieee-security.org/TC/CSF2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.ieee-security.org/TC/SP2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.ieeeismar.net/2026/": {
+"status": "ok",
+"url": "https://www.ieeeismar.net/assets/2026/img/hero/hero-1920.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.ieeelcn.org/": {
+"status": "ok",
+"url": "https://www.ieeelcn.org/images/2026_banner.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.ieeesmc2026.org/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://www.ifip119.org/Conferences/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://www.ihmmsec.org/cms/home/home2026.html": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://www.indocrypt2025.in/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.ipdps.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.iscb.org/ismb2026/": {
+"status": "ok",
+"url": "https://www.iscb.org/images/banners/banner.ConferenceBanner.ISMB.2026.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.iscb.org/ismbeccb2027/": {
+"status": "ok",
+"url": "https://www.iscb.org/images/banners/banner.ConferenceBanner.ISMBECCB.2027.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.isfpga.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.isis.vanderbilt.edu/events/hscciccps-2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.itc-asia.info.hiroshima-cu.ac.jp/2025/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://www.itctestweek.org/": {
+"status": "ok",
+"url": "https://www.itctestweek.org/wp-content/uploads/2026/09/whova-squiggle.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.mmasia2026.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.mmm2027.net/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.msstconference.org/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.ncmmsc.org.cn/": {
+"status": "error",
+"error": "URLError",
+"checked": "2026-11-28"
+},
+"https://www.ndss-symposium.org/ndss2026/": {
+"status": "ok",
+"url": "https://www.ndss-symposium.org/wp-content/uploads/WJH_7428.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.ndss-symposium.org/ndss2027/": {
+"status": "ok",
+"url": "https://www.ndss-symposium.org/wp-content/uploads/WJH_7428.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.nspw.org/2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.pakdd2026.org/": {
+"status": "ok",
+"url": "https://www.pakdd2026.org/images/convention-exhibition-center.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.pakdd2027.org/": {
+"status": "ok",
+"url": "https://pakdd2027.org/assets/img/hero/oriental-bay.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.pd-cat.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.podc.org/podc2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.prcv.cn/web/#/home": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.sacmat.org/2026/index.php": {
+"status": "ok",
+"url": "https://www.sacmat.org/resource/sacmat25.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.sacmat.org/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.satml.org": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.setta2026.sg/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.siam.org/conferences-events/siam-conferences/sdm26/": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://www.siam.org/conferences-events/siam-conferences/soda26/": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://www.siam.org/conferences-events/siam-conferences/soda27/": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://www.sigir-ap.org/sigir-ap-2025/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.sigir-ap.org/sigir-ap-2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.sigmetrics.org/sigmetrics2026/": {
+"status": "ok",
+"url": "https://www.sigmetrics.org/sigmetrics2026/images/university-of-michigan-campus.webp",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.sigmetrics.org/sigmetrics2027/": {
+"status": "ok",
+"url": "https://www.sigmetrics.org/sigmetrics2027/images/georgia_banner.jpg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.sigmobile.org/mobicom/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.sigmobile.org/mobihoc/2026/": {
+"status": "ok",
+"url": "https://localhost:4000/mobihoc/2026/assets/mobihoc-2019-0c3c8950bfca5acf1448d845f007622a3d0ec12011ce2dfd926156a45ab0c268.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.sigmobile.org/mobisys/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.sigmobile.org/mobisys/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.sigsac.org/ccs/CCS2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.sigsac.org/ccs/CCS2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.systor.org/2026/": {
+"status": "ok",
+"url": "https://www.systor.org/2026/wp-content/plugins/revslider/public/assets/assets/dummy.png",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www.ubicomp.org/ubicomp-iswc-2026": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.usenix.net/conference/fast26": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-11-28"
+},
+"https://www.usenix.org/conference/fast27": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.usenix.org/conference/fast28": {
+"status": "ok",
+"url": "https://files.usenix.org/s3fs-public/fast28_banner_social-media_1200x630.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.usenix.org/conference/nsdi26": {
+"status": "ok",
+"url": "https://files.usenix.org/s3fs-public/nsdi26_banner_social_media_1200x630.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.usenix.org/conference/nsdi27": {
+"status": "ok",
+"url": "https://files.usenix.org/s3fs-public/nsdi27_banner_social_media_1200x630.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.usenix.org/conference/osdi26": {
+"status": "ok",
+"url": "https://files.usenix.org/s3fs-public/osdi26_banner_sigops_social_share_1200x630.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.usenix.org/conference/osdi27": {
+"status": "ok",
+"url": "https://files.usenix.org/s3fs-public/osdi27_social_share_banner_1200x630.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.usenix.org/conference/sais27": {
+"status": "ok",
+"url": "https://files.usenix.org/s3fs-public/sais27_banner_social_share_1200x630.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.usenix.org/conference/soups2027": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.usenix.org/conference/usenixsecurity26": {
+"status": "ok",
+"url": "https://files.usenix.org/s3fs-public/sec26_banner_social_share_1200x630.png",
+"kind": "og",
+"checked": "2026-11-28"
+},
+"https://www.usenix.org/conference/usenixsecurity27": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.usenix.org/conferences/byname/178": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.vldb.org/2026/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www.vldb.org/2027/": {
+"status": "none",
+"checked": "2026-11-28"
+},
+"https://www2026.thewebconf.org/": {
+"status": "ok",
+"url": "https://www2026.thewebconf.org/images/dubai-skyline-day.jpeg",
+"kind": "banner",
+"checked": "2026-11-28"
+},
+"https://www2027.thewebconf.org/": {
+"status": "ok",
+"url": "https://www2027.thewebconf.org/wp-content/uploads/2026/09/WebBanner-1-scaled.jpg",
+"kind": "og",
+"checked": "2026-11-28"
+}
+}

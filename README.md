@@ -1,61 +1,94 @@
 # 会议此刻 ConfNow
 
-一个为学者做的全球学术会议查询网站：此时此刻世界上有哪些学术会议正在召开、即将召开，哪些还来得及投稿。
+为学者做的平台：查全球学术会议，看哪些学者也会去，约上研究方向相近的人一起出发。
 
-- **按国家 / 地区**筛选（按大洲分组，带会议数）
-- **按研究领域**筛选（13 个学科大类，计算机科学再细分 10 个方向）
-- **按月份**浏览：顶部的月份柱状图既是统计也是导航，点一下只看当月开幕的会议
-- **投稿截止**：自动换算成你的本地时间，14 天内截止的高亮；可只看“仍可投稿”并按截止时间排序
-- **评级**：CCF、CORE、清华 TH-CPL
-- 中英文切换、深色模式、手机适配；筛选条件写进网址，可直接分享
-- 一键把会议和截止日期加入日历（.ics）
+## 功能
 
-纯静态网站，无需后端、无外部字体和 CDN，国内访问也快。
+**会议**
+- 全球会议墙：每场会议配宣传图（自动从会议官网读取分享图），没有图的会议显示按会议生成的封面
+- 按国家 / 地区、研究领域、月份、评级（CCF / CORE / TH-CPL）、是否还能投稿筛选
+- 会议卡片显示“最有影响力的参会学者”和报名人数，可按参会学者影响力排序
+- 会议详情：投稿截止倒计时（本地时间）、参会学者（按被引排序并显示与你的相似度）、结伴小组、讨论区、现场相册、加入日历
+
+**学者**
+- 注册登录；个人资料包含头像、真实姓名、职位、任职学校、国家城市、工作邮箱（可验证，验证后公开显示“已验证 @学校域名”）
+- 关联 Google Scholar、ORCID、ResearchGate、个人主页、LinkedIn、X、Facebook、Instagram、微信号；主页可一键分享到 Facebook / X / LinkedIn
+- 一键从 OpenAlex 导入论文、被引次数、h 指数、i10 指数和研究主题
+- **排行榜**：按总被引 / h 指数 / i10 指数 / 论文数，可按领域、国家筛选。只统计导入的数据，自己填的数字不计入
+- **研究相似度**：根据研究主题、研究兴趣、领域和论文标题计算两位学者的相似度，并列出共同方向；在学者页、主页、参会名单和私信顶部都会显示。“和我方向相近”页面按相似度推荐学者
+
+**交流**
+- 私信、结伴小组群聊、会议讨论区，消息实时送达（Server-Sent Events），未读提醒
+
+## 关于几个外部平台的说明
+
+- **Google Scholar** 没有开放接口，也禁止抓取。所以学者填写 Scholar 链接用于展示，学术指标从 [OpenAlex](https://openalex.org)（收录 2.5 亿篇论文，数据开放）导入
+- **Facebook / Instagram**：Facebook 只向应用提供“也授权了同一应用”的好友，Instagram 已于 2024 年底关闭个人账号接口，因此无法导入好友列表。目前支持关联主页链接和一键分享，以后可以加“用 Facebook 登录”（需要在 Meta 开发者后台申请应用）
+- **影响因子**是期刊指标，不是个人指标；个人影响力用总被引、h 指数、i10 指数衡量
+
+## 本地运行
+
+需要 Node.js 22.13 或更高版本（使用内置 SQLite，无需安装任何依赖）。
+
+```bash
+npm start            # http://localhost:3000
+npm run demo         # 先写入示例数据（8 位虚构的示例学者，密码 demo12345）再启动
+npm test             # 运行接口测试
+```
+
+示例学者和学校都是虚构的，页面上带“示例账号”标记。**不要在正式环境运行 `npm run demo`。**
+
+## 更新会议数据
+
+```bash
+pip install pyyaml
+python3 scripts/build_data.py      # 从 CCF Deadlines 和 data/manual.yml 生成 data/conferences.json
+python3 scripts/fetch_images.py    # 读取各会议官网的宣传图
+python3 scripts/build_data.py      # 把图片写进会议数据
+```
+
+GitHub Actions 每周一自动执行以上步骤并提交。其他学科的会议加在 `data/manual.yml`，格式见文件开头；网站上的“提交会议”按钮会打开 GitHub Issue 表单。
+
+## 部署
+
+这是一个带后端的网站（账号、聊天需要服务器），不能放在 GitHub Pages 上。任何能跑 Node 22 的服务器都可以：
+
+```bash
+docker build -t confnow .
+docker run -d -p 3000:3000 -v confnow-data:/data \
+  -e PUBLIC_URL=https://你的域名 -e COOKIE_SECURE=1 confnow
+```
+
+| 环境变量 | 作用 |
+| --- | --- |
+| `PORT` | 端口，默认 3000 |
+| `DATA_DIR` | 数据库和上传文件目录，默认 `./var`，务必持久化并备份 |
+| `PUBLIC_URL` | 网站地址，用于验证邮件里的链接 |
+| `COOKIE_SECURE=1` | 使用 HTTPS 时开启 |
+| `MAIL_WEBHOOK_URL` / `MAIL_WEBHOOK_TOKEN` | 发送验证邮件的接口（见 `server/mailer.js`）。正式环境未配置时无法验证工作邮箱 |
+| `IMAGE_PROXY=0` | 关闭图片代理（默认开启：由服务器转发并缓存会议宣传图，国内访问更稳定） |
+
+前面放一个 HTTPS 反向代理（如 Nginx、Caddy）。如果用 Nginx，`/api/stream` 需要关闭缓冲（服务器已发送 `X-Accel-Buffering: no`）。
+
+**在中国大陆上线**还需要：服务器备案（ICP），以及有聊天、用户发布内容功能的网站需要办理相关许可、实名认证和内容审核。建议上线前咨询专业人士。
 
 ## 目录
 
 ```
-index.html                 页面
-assets/style.css           样式
-assets/app.js              搜索与筛选逻辑（原生 JS，无依赖）
-data/conferences.json      生成的数据（不要手改）
-data/manual.yml            手工收录的会议（任何学科）
-scripts/build_data.py      数据构建脚本
-.github/workflows/update.yml  每周一自动更新数据并部署到 GitHub Pages
-.github/ISSUE_TEMPLATE/add-conference.yml  “提交会议”表单
+server/index.js         接口、实时消息、静态文件、图片代理
+server/db.js            数据库结构（SQLite）
+server/similarity.js    研究相似度
+server/mailer.js        邮件发送
+assets/                 前端（原生 JS，无需构建）：core / home / pages / app / style
+data/conferences.json   生成的会议数据（不要手改）
+data/images.json        会议宣传图
+data/manual.yml         手工收录的会议
+scripts/                数据脚本和示例数据
+tests/                  接口测试
 ```
-
-## 本地运行
-
-```bash
-pip install pyyaml
-python3 scripts/build_data.py     # 拉取最新数据，生成 data/conferences.json
-python3 -m http.server 8000       # 打开 http://localhost:8000
-```
-
-## 部署
-
-在 GitHub 仓库 Settings → Pages 中把 Source 设为 **GitHub Actions**。之后每次推送到 `main`、以及每周一，工作流会重新生成数据并发布网站。
 
 ## 数据来源
 
-| 来源 | 覆盖 | 协议 |
-| --- | --- | --- |
-| [CCF Deadlines](https://github.com/ccfddl/ccf-deadlines) | 计算机科学，约 390 个会议系列，含日期、地点、截止时间和评级 | MIT |
-| `data/manual.yml` | 任何学科，由维护者或社区提交并核实 | — |
-
-目前数据以计算机科学为主。其他学科是这个项目最需要补的部分，见下文“路线图”。
-
-### 添加一场会议
-
-1. 网站上的“提交一场会议”按钮会打开 GitHub Issue 表单，任何人都可以提交；
-2. 维护者核实后，按 `data/manual.yml` 顶部的格式加入；
-3. 运行 `python3 scripts/build_data.py`，或等待每周自动更新。
-
-## 路线图
-
-- **扩展学科覆盖**：医学、物理、化学、经管、人文社科等。优先寻找可合法使用的开放数据（学会官方日历、开放 API），避免抓取有版权限制的网站
-- **会议方自助发布**：让主办方直接提交并认领自己的会议
-- **地图视图**：按城市在世界地图上展示
-- **订阅提醒**：关注的领域有新会议或截止临近时邮件 / 微信提醒
-- **会议评价**：参会学者的反馈（规模、质量、签证难度等）
+- 会议：[CCF Deadlines](https://github.com/ccfddl/ccf-deadlines)（MIT 协议），目前以计算机科学为主；其他学科由社区提交
+- 学术指标：[OpenAlex](https://openalex.org)（CC0）
+- 宣传图：各会议官网公开的分享图，图片链接回官网

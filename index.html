@@ -3,109 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- page:start -->
 <title>会议此刻 ConfNow</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="汇总全球学术会议：按国家、研究领域和月份查找正在召开和即将召开的会议与投稿截止日期。">
+<meta name="description" content="全球学术会议一站查看：找到值得去的会议，看看哪些学者也会去，约上研究方向相近的人一起出发。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23f5b014'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-
-<header class="masthead">
-  <div class="wrap masthead-row">
-    <a class="brand" href="./" aria-label="ConfNow">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.2"/>
-        <ellipse cx="16" cy="16" rx="5.5" ry="13" fill="none" stroke="currentColor" stroke-width="1.6"/>
-        <path d="M3.5 12h25M3.5 20h25" stroke="currentColor" stroke-width="1.6" fill="none"/>
-        <circle cx="23.5" cy="9" r="3.4" fill="var(--live)"/>
-      </svg>
-      <span class="brand-name" data-i18n="brand">会议此刻</span>
-      <span class="brand-sub">ConfNow</span>
-    </a>
-    <div class="masthead-tools">
-      <span class="clock" id="clock" aria-live="off"></span>
-      <button class="lang" id="lang" type="button">EN</button>
-    </div>
-  </div>
-</header>
-
-<section class="now">
-  <div class="wrap">
-    <h1 data-i18n="headline">此时此刻，全球的学术会议</h1>
-    <p class="lede" data-i18n="lede">按国家、研究领域和月份查找正在召开和即将召开的学术会议，以及还来得及投稿的截止日期。</p>
-    <div class="pulse" id="pulse"></div>
-  </div>
-</section>
-
-<section class="controls" aria-label="Filters">
-  <div class="wrap">
-    <div class="filters">
-      <label class="f f-search">
-        <span data-i18n="search">搜索</span>
-        <input id="q" type="search" autocomplete="off" data-i18n-ph="searchPh" placeholder="会议简称、全称或城市">
-      </label>
-      <label class="f">
-        <span data-i18n="country">国家 / 地区</span>
-        <select id="country"></select>
-      </label>
-      <label class="f">
-        <span data-i18n="field">研究领域</span>
-        <select id="field"></select>
-      </label>
-      <label class="f">
-        <span data-i18n="status">状态</span>
-        <select id="status"></select>
-      </label>
-      <label class="f">
-        <span data-i18n="rank">评级</span>
-        <select id="rank"></select>
-      </label>
-      <label class="f f-check">
-        <input id="open" type="checkbox">
-        <span data-i18n="openOnly">仅看可投稿</span>
-      </label>
-    </div>
-    <div class="months-head">
-      <span class="label" data-i18n="byMonth">按月份</span>
-      <button type="button" class="link" id="month-clear" hidden data-i18n="allMonths">全部月份</button>
-    </div>
-    <div class="months-scroll">
-      <div class="months" id="months" role="group"></div>
-    </div>
-  </div>
-</section>
-
-<main class="wrap layout">
-  <div class="results">
-    <div class="results-bar">
-      <p id="summary" class="summary" aria-live="polite"></p>
-      <label class="sort">
-        <span data-i18n="sort">排序</span>
-        <select id="sort"></select>
-      </label>
-    </div>
-    <div id="list"></div>
-  </div>
-
-  <aside class="side">
-    <section class="panel">
-      <h2 data-i18n="where">会议在哪里</h2>
-      <ol class="bars" id="bars"></ol>
-    </section>
-    <section class="panel">
-      <h2 data-i18n="aboutData">关于数据</h2>
-      <div id="about"></div>
-      <a class="submit" id="submit-link" target="_blank" rel="noopener" data-i18n="submit">提交一场会议</a>
-    </section>
-  </aside>
-</main>
-
-<footer class="foot">
-  <div class="wrap" id="foot"></div>
-</footer>
-
+<header class="nav" id="nav"></header>
+<main id="view"><div class="boot"><span class="boot-sun"></span></div></main>
+<footer class="foot" id="foot"></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/core.js"></script>
+<script src="assets/home.js"></script>
+<script src="assets/pages.js"></script>
 <script src="assets/app.js"></script>
-<!-- page:end -->
 </body>
 </html>

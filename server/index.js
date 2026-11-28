@@ -1,0 +1,804 @@
+"use strict";
+/*
+ * ConfNow server: static site + JSON API + live chat (Server-Sent Events).
+ * No dependencies beyond Node >= 22.13 (uses the built-in node:sqlite).
+ *
+ *   PORT=3000 DATA_DIR=./var node server/index.js
+ */
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const { open } = require("./db");
+const sim = require("./similarity");
+const { sendMail } = require("./mailer");
+
+const ROOT = path.join(__dirname, "..");
+const SESSION_DAYS = 30;
+const COOKIE = "cn_session";
+const MAX_JSON = 64 * 1024;
+const MAX_IMAGE = 6 * 1024 * 1024;
+
+const PUBLIC_FIELDS = ["id", "name", "institution", "title", "field", "sub", "country", "city", "bio",
+  "interests", "scholar_url", "orcid", "openalex_id", "homepage", "avatar", "citations", "h_index", "i10_index", "works",
+  "is_demo", "facebook", "instagram", "twitter", "linkedin", "researchgate", "wechat", "metrics_updated"];
+// Read with every user row; work_email and show_email never leave the server through publicUser().
+const USER_COLS = PUBLIC_FIELDS.concat(["topics", "work_email", "work_email_verified", "show_email"]).map((f) => "u." + f).join(", ");
+const SOCIAL_HOSTS = {
+  facebook: /(^|\.)(facebook\.com|fb\.com)$/, instagram: /(^|\.)instagram\.com$/, twitter: /(^|\.)(x\.com|twitter\.com)$/,
+  linkedin: /(^|\.)linkedin\.com$/, researchgate: /(^|\.)researchgate\.net$/,
+};
+
+const MIME = {
+  ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp",
+  ".gif": "image/gif", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8",
+};
+
+class HttpError extends Error {
+  constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
+}
+
+function createApp(opts = {}) {
+  const dataDir = opts.dataDir || process.env.DATA_DIR || path.join(ROOT, "var");
+  const secureCookie = opts.secureCookie ?? process.env.COOKIE_SECURE === "1";
+  const imageProxy = opts.imageProxy ?? process.env.IMAGE_PROXY !== "0";
+  fs.mkdirSync(path.join(dataDir, "uploads"), { recursive: true });
+  fs.mkdirSync(path.join(dataDir, "imgcache"), { recursive: true });
+  const db = opts.db || open(path.join(dataDir, "confnow.db"));
+
+  /* ---------------- conference data (reloaded when the file changes) ---------------- */
+  const confPath = path.join(ROOT, "data", "conferences.json");
+  let confCache = { mtime: 0, byId: new Map(), images: new Set() };
+  function conferences() {
+    const st = fs.statSync(confPath);
+    if (st.mtimeMs !== confCache.mtime) {
+      const data = JSON.parse(fs.readFileSync(confPath, "utf8"));
+      const byId = new Map(), images = new Set();
+      for (const c of data.conferences) { byId.set(c.id, c); if (c.image) images.add(c.image); }
+      confCache = { mtime: st.mtimeMs, byId, images };
+    }
+    return confCache;
+  }
+  function conf(id) {
+    const c = conferences().byId.get(id);
+    if (!c) throw new HttpError(404, "conference_not_found");
+    return c;
+  }
+
+  /* ---------------- helpers ---------------- */
+  const q = (sql) => db.prepare(sql);
+  const now = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
+
+  function str(v, max, name) {
+    if (v == null) return "";
+    if (typeof v !== "string" && typeof v !== "number") throw new HttpError(400, "invalid_" + name);
+    const s = String(v).trim();
+    if (s.length > max) throw new HttpError(400, "too_long_" + name);
+    return s;
+  }
+  function url(v, name, pattern) {
+    const s = str(v, 500, name);
+    if (!s) return "";
+    let u;
+    try { u = new URL(s); } catch { throw new HttpError(400, "invalid_" + name); }
+    if (!/^https?:$/.test(u.protocol) || (pattern && !pattern.test(u.hostname))) throw new HttpError(400, "invalid_" + name);
+    return u.toString();
+  }
+
+  function hashPassword(pw) {
+    const salt = crypto.randomBytes(16);
+    const key = crypto.scryptSync(pw, salt, 32);
+    return "scrypt$" + salt.toString("hex") + "$" + key.toString("hex");
+  }
+  function checkPassword(pw, stored) {
+    const [, salt, key] = stored.split("$");
+    const got = crypto.scryptSync(pw, Buffer.from(salt, "hex"), 32);
+    return crypto.timingSafeEqual(got, Buffer.from(key, "hex"));
+  }
+
+  function publicUser(row) {
+    if (!row) return null;
+    const out = {};
+    for (const f of PUBLIC_FIELDS) out[f] = row[f];
+    out.is_demo = !!row.is_demo;
+    out.topics = sim.parseTopics(row.topics).slice(0, 8).map((t) => (typeof t === "string" ? t : t.name));
+    // Verified institution: only the domain of a confirmed work email is public.
+    out.work_domain = row.work_email_verified && row.work_email ? row.work_email.split("@")[1] : "";
+    out.metrics_verified = !!row.openalex_id;
+    return out;
+  }
+  // Signed-in viewers see a scholar's work email when the scholar allows it.
+  function contactFor(row, viewer) {
+    if (!viewer || !row.show_email || !row.work_email) return null;
+    return { work_email: row.work_email, verified: !!row.work_email_verified };
+  }
+  const termsCache = new Map();
+  function termsOf(userId) {
+    const row = q("SELECT topics, interests, field, sub FROM users WHERE id = ?").get(userId);
+    if (!row) return null;
+    const pubs = q("SELECT title FROM publications WHERE user_id = ? ORDER BY citations DESC LIMIT 60").all(userId);
+    return sim.profileTerms(row, pubs);
+  }
+  function similarity(viewer, otherId) {
+    if (!viewer || viewer.id === otherId) return null;
+    const key = viewer.id;
+    let mine = termsCache.get(key);
+    if (!mine || mine.at < Date.now() - 5000) { mine = { at: Date.now(), t: termsOf(viewer.id) }; termsCache.set(key, mine); }
+    const other = termsOf(otherId);
+    if (!mine.t || !other || !sim.hasSignal(mine.t) || !sim.hasSignal(other)) return null;
+    return sim.compare(mine.t, other);
+  }
+  function userById(id) { return publicUser(q(`SELECT ${USER_COLS} FROM users u WHERE id = ?`).get(id)); }
+
+  function cookies(req) {
+    const out = {};
+    (req.headers.cookie || "").split(";").forEach((p) => {
+      const i = p.indexOf("=");
+      if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
+    });
+    return out;
+  }
+  function sessionUser(req) {
+    const tok = cookies(req)[COOKIE];
+    if (!tok) return null;
+    const row = q(`SELECT ${USER_COLS}, u.email FROM sessions s JOIN users u ON u.id = s.user_id
+                   WHERE s.token_hash = ? AND s.expires_at > ?`).get(sha(tok), Date.now());
+    if (!row) return null;
+    const u = publicUser(row);
+    u.email = row.email;
+    u.work_email = row.work_email;
+    u.work_email_verified = !!row.work_email_verified;
+    u.show_email = !!row.show_email;
+    return u;
+  }
+  function selfUser(id) { return sessionUserById(id); }
+  function sessionUserById(id) {
+    const row = q(`SELECT ${USER_COLS}, u.email FROM users u WHERE u.id = ?`).get(id);
+    const u = publicUser(row);
+    Object.assign(u, { email: row.email, work_email: row.work_email, work_email_verified: !!row.work_email_verified, show_email: !!row.show_email });
+    return u;
+  }
+  function startSession(res, userId) {
+    const tok = crypto.randomBytes(32).toString("base64url");
+    q("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
+      .run(sha(tok), userId, Date.now() + SESSION_DAYS * 864e5);
+    res.setHeader("Set-Cookie", `${COOKIE}=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}` +
+      (secureCookie ? "; Secure" : ""));
+  }
+
+  const buckets = new Map();
+  function limit(req, key, max, windowMs) {
+    const ip = req.socket.remoteAddress || "?";
+    const k = key + "|" + ip;
+    const t = Date.now();
+    let b = buckets.get(k);
+    if (!b || b.reset < t) { b = { n: 0, reset: t + windowMs }; buckets.set(k, b); }
+    if (++b.n > max) throw new HttpError(429, "too_many_requests");
+    if (buckets.size > 50000) for (const [kk, v] of buckets) if (v.reset < t) buckets.delete(kk);
+  }
+
+  function readBody(req, max) {
+    return new Promise((resolve, reject) => {
+      const chunks = [];
+      let size = 0;
+      req.on("data", (c) => {
+        size += c.length;
+        if (size > max) { reject(new HttpError(413, "too_large")); req.destroy(); return; }
+        chunks.push(c);
+      });
+      req.on("end", () => resolve(Buffer.concat(chunks)));
+      req.on("error", reject);
+    });
+  }
+  async function json(req) {
+    const buf = await readBody(req, MAX_JSON);
+    if (!buf.length) return {};
+    try { return JSON.parse(buf.toString("utf8")); } catch { throw new HttpError(400, "invalid_json"); }
+  }
+
+  function imageExt(buf) {
+    if (buf.length > 8 && buf[0] === 0x89 && buf.toString("ascii", 1, 4) === "PNG") return ".png";
+    if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return ".jpg";
+    if (buf.length > 12 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP") return ".webp";
+    if (buf.length > 6 && buf.toString("ascii", 0, 4) === "GIF8") return ".gif";
+    return null;
+  }
+  async function saveUpload(req) {
+    const buf = await readBody(req, MAX_IMAGE);
+    const ext = imageExt(buf);
+    if (!ext) throw new HttpError(400, "not_an_image");
+    const name = crypto.randomBytes(12).toString("hex") + ext;
+    fs.writeFileSync(path.join(dataDir, "uploads", name), buf);
+    return "/uploads/" + name;
+  }
+
+  /* ---------------- rooms & live updates ---------------- */
+  function dmRoom(a, b) { return "dm:" + Math.min(a, b) + ":" + Math.max(a, b); }
+  function parseRoom(room) {
+    let m;
+    if ((m = /^conf:(.+)$/.exec(room))) return { kind: "conf", confId: m[1] };
+    if ((m = /^group:(\d+)$/.exec(room))) return { kind: "group", groupId: +m[1] };
+    if ((m = /^dm:(\d+):(\d+)$/.exec(room))) return { kind: "dm", a: +m[1], b: +m[2] };
+    throw new HttpError(404, "room_not_found");
+  }
+  function isMember(room, userId) { return !!q("SELECT 1 FROM room_members WHERE room = ? AND user_id = ?").get(room, userId); }
+  function join(room, userId) { q("INSERT OR IGNORE INTO room_members (room, user_id) VALUES (?, ?)").run(room, userId); }
+
+  // Who may read and write a room.
+  function access(room, user) {
+    const r = parseRoom(room);
+    if (r.kind === "conf") { conf(r.confId); return { read: true, write: !!user }; }
+    if (!user) return { read: false, write: false };
+    if (r.kind === "group") {
+      if (!q("SELECT 1 FROM groups WHERE id = ?").get(r.groupId)) throw new HttpError(404, "room_not_found");
+      const m = isMember(room, user.id);
+      return { read: m, write: m };
+    }
+    const m = user.id === r.a || user.id === r.b;
+    if (m && r.a === r.b) return { read: false, write: false };
+    if (m && !q("SELECT 1 FROM users WHERE id = ?").get(r.a === user.id ? r.b : r.a)) throw new HttpError(404, "room_not_found");
+    return { read: m, write: m };
+  }
+  function roomTitle(room, user) {
+    const r = parseRoom(room);
+    if (r.kind === "conf") {
+      const c = conferences().byId.get(r.confId);
+      return { title: c ? c.acronym + " " + c.year : room, confId: r.confId, image: c && c.image };
+    }
+    if (r.kind === "group") {
+      const g = q("SELECT id, title, conf_id FROM groups WHERE id = ?").get(r.groupId);
+      const c = g && conferences().byId.get(g.conf_id);
+      return { title: g ? g.title : room, confId: g && g.conf_id, sub: c ? c.acronym + " " + c.year : "" };
+    }
+    const other = userById(r.a === user.id ? r.b : r.a);
+    return { title: other ? other.name : "?", user: other, similarity: other ? similarity(user, other.id) : null };
+  }
+
+  const streams = new Map(); // userId or "anon" -> Set<{res, rooms:Set}>
+  function push(room, event, payload) {
+    const r = parseRoom(room);
+    let targets;
+    if (r.kind === "dm") targets = [r.a, r.b];
+    else targets = q("SELECT user_id FROM room_members WHERE room = ?").all(room).map((x) => x.user_id);
+    const data = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
+    const sent = new Set();
+    for (const id of targets) for (const s of streams.get(id) || []) { s.res.write(data); sent.add(s); }
+    if (r.kind === "conf") {
+      for (const set of streams.values()) for (const s of set) if (!sent.has(s) && s.rooms.has(room)) s.res.write(data);
+    }
+  }
+
+  function messageOut(m) {
+    return { id: m.id, room: m.room, body: m.body, created_at: m.created_at, user: userById(m.user_id) };
+  }
+
+  /* ---------------- routes ---------------- */
+  const routes = [];
+  const route = (method, pattern, handler, auth) => routes.push({ method, re: new RegExp("^" + pattern + "$"), handler, auth });
+
+  route("GET", "/api/config", () => ({ imageProxy }));
+
+  route("POST", "/api/register", async (req, res) => {
+    limit(req, "register", 10, 3600e3);
+    const b = await json(req);
+    const email = str(b.email, 200, "email").toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "invalid_email");
+    const password = typeof b.password === "string" ? b.password : "";
+    if (password.length < 8 || password.length > 200) throw new HttpError(400, "weak_password");
+    const name = str(b.name, 80, "name");
+    if (!name) throw new HttpError(400, "missing_name");
+    if (q("SELECT 1 FROM users WHERE email = ?").get(email)) throw new HttpError(409, "email_taken");
+    const r = q("INSERT INTO users (email, pass_hash, name, institution, field, sub, country) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(email, hashPassword(password), name, str(b.institution, 120, "institution"), str(b.field, 20, "field"),
+        str(b.sub, 20, "sub"), str(b.country, 2, "country").toUpperCase());
+    startSession(res, Number(r.lastInsertRowid));
+    return { user: selfUser(Number(r.lastInsertRowid)) };
+  });
+
+  route("POST", "/api/login", async (req, res) => {
+    limit(req, "login", 20, 900e3);
+    const b = await json(req);
+    const row = q("SELECT id, pass_hash, email FROM users WHERE email = ?").get(str(b.email, 200, "email"));
+    if (!row || typeof b.password !== "string" || !checkPassword(b.password, row.pass_hash)) throw new HttpError(401, "wrong_credentials");
+    startSession(res, row.id);
+    return { user: selfUser(row.id) };
+  });
+
+  route("POST", "/api/logout", (req, res) => {
+    const tok = cookies(req)[COOKIE];
+    if (tok) q("DELETE FROM sessions WHERE token_hash = ?").run(sha(tok));
+    res.setHeader("Set-Cookie", `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+    return { ok: true };
+  });
+
+  route("GET", "/api/me", (req, res, ctx) => {
+    if (!ctx.user) return { user: null };
+    const unread = q(`SELECT COUNT(*) n FROM room_members rm JOIN messages m ON m.room = rm.room
+                      WHERE rm.user_id = ? AND m.id > rm.last_read AND m.user_id != ? AND rm.room NOT LIKE 'conf:%'`).get(ctx.user.id, ctx.user.id).n;
+    const going = q("SELECT conf_id, status FROM attendance WHERE user_id = ?").all(ctx.user.id);
+    return { user: ctx.user, unread, attendance: Object.fromEntries(going.map((g) => [g.conf_id, g.status])) };
+  });
+
+  route("PUT", "/api/me", async (req, res, ctx) => {
+    const b = await json(req);
+    // Only the fields present in the request are changed.
+    const clean = {
+      name: (v) => { const s = str(v, 80, "name"); if (!s) throw new HttpError(400, "missing_name"); return s; },
+      institution: (v) => str(v, 120, "institution"), title: (v) => str(v, 60, "title"),
+      field: (v) => str(v, 20, "field"), sub: (v) => str(v, 20, "sub"),
+      country: (v) => str(v, 2, "country").toUpperCase(), city: (v) => str(v, 60, "city"),
+      bio: (v) => str(v, 600, "bio"), interests: (v) => str(v, 200, "interests"),
+      scholar_url: (v) => url(v, "scholar_url", /(^|\.)scholar\.google\.[a-z.]+$/),
+      homepage: (v) => url(v, "homepage"),
+      facebook: (v) => url(v, "facebook", SOCIAL_HOSTS.facebook), instagram: (v) => url(v, "instagram", SOCIAL_HOSTS.instagram),
+      twitter: (v) => url(v, "twitter", SOCIAL_HOSTS.twitter), linkedin: (v) => url(v, "linkedin", SOCIAL_HOSTS.linkedin),
+      researchgate: (v) => url(v, "researchgate", SOCIAL_HOSTS.researchgate), wechat: (v) => str(v, 40, "wechat"),
+      show_email: (v) => (v ? 1 : 0),
+      work_email: (v) => {
+        const e = str(v, 200, "work_email").toLowerCase();
+        if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new HttpError(400, "invalid_work_email");
+        return e;
+      },
+      orcid: (v) => {
+        const s = str(v, 60, "orcid").replace(/^https?:\/\/orcid\.org\//, "");
+        if (s && !/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(s)) throw new HttpError(400, "invalid_orcid");
+        return s;
+      },
+    };
+    const sets = [], args = [];
+    for (const k of Object.keys(clean)) if (k in b) { sets.push(k + " = ?"); args.push(clean[k](b[k])); }
+    if ("work_email" in b && clean.work_email(b.work_email) !== ctx.user.work_email) sets.push("work_email_verified = 0");
+    if (sets.length) q(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`).run(...args, ctx.user.id);
+    return { user: selfUser(ctx.user.id) };
+  }, true);
+
+  route("POST", "/api/me/avatar", async (req, res, ctx) => {
+    limit(req, "upload", 30, 3600e3);
+    const file = await saveUpload(req);
+    q("UPDATE users SET avatar = ? WHERE id = ?").run(file, ctx.user.id);
+    return { avatar: file };
+  }, true);
+
+  route("POST", "/api/me/verify-email", async (req, res, ctx) => {
+    limit(req, "verify", 5, 3600e3);
+    if (!ctx.user.work_email) throw new HttpError(400, "missing_work_email");
+    const tok = crypto.randomBytes(24).toString("base64url");
+    q("DELETE FROM email_tokens WHERE user_id = ?").run(ctx.user.id);
+    q("INSERT INTO email_tokens (token_hash, user_id, email, expires_at) VALUES (?, ?, ?, ?)")
+      .run(sha(tok), ctx.user.id, ctx.user.work_email, Date.now() + 2 * 864e5);
+    const origin = process.env.PUBLIC_URL || `http://${req.headers.host}`;
+    const link = `${origin}/api/verify-email?token=${tok}`;
+    const sent = await sendMail({
+      to: ctx.user.work_email,
+      subject: "ConfNow: confirm your work email / 确认你的工作邮箱",
+      text: `${ctx.user.name}，你好：\n\n点击下面的链接确认这是你的工作邮箱（48 小时内有效）：\n${link}\n\nHi ${ctx.user.name}, confirm your work email within 48 hours:\n${link}\n`,
+    });
+    if (sent) return { sent: true };
+    // Local development without a mail service: hand the link back so it can be opened directly.
+    if (process.env.NODE_ENV !== "production") return { sent: false, devLink: link };
+    throw new HttpError(503, "mail_not_configured");
+  }, true);
+
+  route("GET", "/api/verify-email", (req, res, ctx, m, query) => {
+    const row = q("SELECT * FROM email_tokens WHERE token_hash = ? AND expires_at > ?").get(sha(query.get("token") || ""), Date.now());
+    let ok = false;
+    if (row) {
+      const u = q("SELECT work_email FROM users WHERE id = ?").get(row.user_id);
+      if (u && u.work_email === row.email) { q("UPDATE users SET work_email_verified = 1 WHERE id = ?").run(row.user_id); ok = true; }
+      q("DELETE FROM email_tokens WHERE token_hash = ?").run(row.token_hash);
+    }
+    res.writeHead(302, { Location: "/#/me?verified=" + (ok ? "1" : "0") });
+    res.end();
+    return undefined;
+  });
+
+  route("POST", "/api/me/publications", async (req, res, ctx) => {
+    const b = await json(req);
+    const title = str(b.title, 300, "title");
+    if (!title) throw new HttpError(400, "missing_title");
+    const year = b.year ? parseInt(b.year, 10) : null;
+    if (year != null && (isNaN(year) || year < 1900 || year > 2100)) throw new HttpError(400, "invalid_year");
+    const r = q("INSERT INTO publications (user_id, title, venue, year, url) VALUES (?, ?, ?, ?, ?)")
+      .run(ctx.user.id, title, str(b.venue, 200, "venue"), year, url(b.url, "url"));
+    return { id: Number(r.lastInsertRowid) };
+  }, true);
+
+  route("DELETE", "/api/me/publications/(\\d+)", (req, res, ctx, m) => {
+    q("DELETE FROM publications WHERE id = ? AND user_id = ?").run(+m[1], ctx.user.id);
+    return { ok: true };
+  }, true);
+
+  // OpenAlex (open scholarly data, CC0) stands in for Google Scholar, which has no API.
+  async function openalex(pathAndQuery) {
+    const r = await fetch("https://api.openalex.org" + pathAndQuery, {
+      headers: { "User-Agent": "ConfNow/1.0" }, signal: AbortSignal.timeout(12000),
+    });
+    if (r.status === 404) throw new HttpError(404, "openalex_not_found");
+    if (!r.ok) throw new HttpError(502, "openalex_unavailable");
+    return r.json();
+  }
+  const shortId = (id) => String(id || "").replace("https://openalex.org/", "");
+
+  route("GET", "/api/openalex/authors", async (req, res, ctx, m, query) => {
+    limit(req, "openalex", 60, 3600e3);
+    const name = str(query.get("q"), 100, "q");
+    if (!name) return { results: [] };
+    const j = await openalex("/authors?per-page=8&search=" + encodeURIComponent(name));
+    return {
+      results: j.results.map((a) => ({
+        id: shortId(a.id), name: a.display_name, orcid: (a.orcid || "").replace("https://orcid.org/", ""),
+        institution: (a.last_known_institutions && a.last_known_institutions[0] || {}).display_name || "",
+        works: a.works_count, citations: a.cited_by_count, h_index: (a.summary_stats || {}).h_index || 0,
+        topics: (a.topics || []).slice(0, 3).map((t) => t.display_name),
+      })),
+    };
+  }, true);
+
+  route("POST", "/api/me/openalex", async (req, res, ctx) => {
+    limit(req, "openalex", 60, 3600e3);
+    const b = await json(req);
+    let key = str(b.id, 60, "id");
+    const orcid = str(b.orcid, 40, "orcid");
+    if (!key && orcid) key = "orcid:" + orcid;
+    if (!/^(A\d+|orcid:\d{4}-\d{4}-\d{4}-\d{3}[\dX])$/.test(key)) throw new HttpError(400, "invalid_id");
+    const a = await openalex("/authors/" + key);
+    const works = await openalex("/works?per-page=20&sort=cited_by_count:desc&filter=author.id:" + shortId(a.id));
+    db.exec("BEGIN");
+    try {
+      q("DELETE FROM publications WHERE user_id = ? AND source = 'openalex'").run(ctx.user.id);
+      const ins = q("INSERT INTO publications (user_id, title, venue, year, url, citations, source) VALUES (?, ?, ?, ?, ?, ?, 'openalex')");
+      for (const w of works.results) {
+        if (!w.title) continue;
+        const venue = ((w.primary_location || {}).source || {}).display_name || "";
+        ins.run(ctx.user.id, w.title.slice(0, 300), venue.slice(0, 200), w.publication_year || null,
+          w.doi || (w.primary_location || {}).landing_page_url || "", w.cited_by_count || 0);
+      }
+      const total = (a.topics || []).reduce((n, t) => n + (t.count || 0), 0) || 1;
+      const topics = (a.topics || []).slice(0, 12).map((t) => ({ name: t.display_name, share: +(t.count / total).toFixed(3) }));
+      q(`UPDATE users SET openalex_id = ?, citations = ?, h_index = ?, i10_index = ?, works = ?, topics = ?, metrics_updated = ?,
+           orcid = CASE WHEN orcid = '' THEN ? ELSE orcid END WHERE id = ?`)
+        .run(shortId(a.id), a.cited_by_count || 0, (a.summary_stats || {}).h_index || 0, (a.summary_stats || {}).i10_index || 0,
+          a.works_count || 0, JSON.stringify(topics), now(), (a.orcid || "").replace("https://orcid.org/", ""), ctx.user.id);
+      db.exec("COMMIT");
+    } catch (e) { db.exec("ROLLBACK"); throw e; }
+    return { user: selfUser(ctx.user.id), imported: works.results.length };
+  }, true);
+
+  route("GET", "/api/users", (req, res, ctx, m, query) => {
+    const where = [], args = [];
+    const text = str(query.get("q"), 100, "q");
+    if (text) {
+      where.push("(u.name LIKE ? OR u.institution LIKE ? OR u.interests LIKE ? OR u.bio LIKE ?)");
+      const like = "%" + text.replace(/[%_]/g, "") + "%";
+      args.push(like, like, like, like);
+    }
+    if (query.get("field")) { where.push("u.field = ?"); args.push(query.get("field")); }
+    if (query.get("country")) { where.push("u.country = ?"); args.push(query.get("country")); }
+    if (query.get("conf")) { where.push("u.id IN (SELECT user_id FROM attendance WHERE conf_id = ?)"); args.push(query.get("conf")); }
+    const rows = q(`SELECT ${USER_COLS} FROM users u ${where.length ? "WHERE " + where.join(" AND ") : ""}
+                    ORDER BY u.citations DESC, u.id DESC LIMIT 200`).all(...args);
+    const going = q("SELECT conf_id FROM attendance WHERE user_id = ? AND status = 'going'");
+    let users = rows.map((r) => Object.assign(publicUser(r), {
+      going: going.all(r.id).map((g) => g.conf_id), similarity: similarity(ctx.user, r.id),
+    }));
+    if (query.get("sort") === "similar" && ctx.user) {
+      users = users.filter((u) => u.id !== ctx.user.id && u.similarity && u.similarity.score > 0)
+        .sort((a, b) => b.similarity.score - a.similarity.score);
+    }
+    return { users: users.slice(0, 120) };
+  });
+
+  route("GET", "/api/users/(\\d+)", (req, res, ctx, m) => {
+    const row = q(`SELECT ${USER_COLS} FROM users u WHERE id = ?`).get(+m[1]);
+    const u = publicUser(row);
+    if (!u) throw new HttpError(404, "user_not_found");
+    u.contact = contactFor(row, ctx.user);
+    u.similarity = similarity(ctx.user, u.id);
+    const rank = u.openalex_id ? q("SELECT COUNT(*) n FROM users WHERE openalex_id != '' AND citations > ?").get(u.citations).n + 1 : null;
+    const fieldRank = u.openalex_id && u.field ? q("SELECT COUNT(*) n FROM users WHERE openalex_id != '' AND field = ? AND citations > ?").get(u.field, u.citations).n + 1 : null;
+    u.rank = { overall: rank, field: fieldRank };
+    const pubs = q("SELECT id, title, venue, year, url, citations, source FROM publications WHERE user_id = ? ORDER BY citations DESC, year DESC").all(u.id);
+    const att = q("SELECT conf_id, status FROM attendance WHERE user_id = ?").all(u.id);
+    return { user: u, publications: pubs, attendance: att };
+  });
+
+  // Ranked only by metrics imported from OpenAlex, so nobody can type in their own numbers.
+  route("GET", "/api/leaderboard", (req, res, ctx, m, query) => {
+    const metric = { citations: "citations", h_index: "h_index", i10_index: "i10_index", works: "works" }[query.get("metric")] || "citations";
+    const where = ["u.openalex_id != ''"], args = [];
+    if (query.get("field")) { where.push("u.field = ?"); args.push(query.get("field")); }
+    if (query.get("sub")) { where.push("u.sub = ?"); args.push(query.get("sub")); }
+    if (query.get("country")) { where.push("u.country = ?"); args.push(query.get("country")); }
+    const rows = q(`SELECT ${USER_COLS} FROM users u WHERE ${where.join(" AND ")} ORDER BY u.${metric} DESC, u.citations DESC LIMIT 100`).all(...args);
+    const going = q("SELECT conf_id FROM attendance WHERE user_id = ? AND status = 'going' ORDER BY created_at DESC");
+    return { metric, users: rows.map((r, i) => Object.assign(publicUser(r), { rank: i + 1, going: going.all(r.id).map((g) => g.conf_id) })) };
+  });
+
+  route("GET", "/api/stats", () => {
+    const out = {};
+    const bump = (id, k, n) => { (out[id] = out[id] || { going: 0, interested: 0, groups: 0, photos: 0 })[k] = n; };
+    for (const r of q("SELECT conf_id, status, COUNT(*) n FROM attendance GROUP BY conf_id, status").all()) bump(r.conf_id, r.status, r.n);
+    for (const r of q("SELECT conf_id, COUNT(*) n FROM groups GROUP BY conf_id").all()) bump(r.conf_id, "groups", r.n);
+    for (const r of q("SELECT conf_id, COUNT(*) n FROM photos GROUP BY conf_id").all()) bump(r.conf_id, "photos", r.n);
+    for (const r of q("SELECT conf_id, file FROM photos p WHERE id = (SELECT MIN(id) FROM photos WHERE conf_id = p.conf_id)").all()) out[r.conf_id].cover = r.file;
+    // Prestige of who is going: combined citations and the most-cited attendee.
+    for (const r of q(`SELECT a.conf_id, SUM(u.citations) impact FROM attendance a JOIN users u ON u.id = a.user_id
+                       WHERE a.status = 'going' AND u.openalex_id != '' GROUP BY a.conf_id`).all()) out[r.conf_id].impact = r.impact;
+    for (const r of q(`SELECT a.conf_id, u.id, u.name, u.avatar, u.citations, u.h_index, u.institution FROM attendance a JOIN users u ON u.id = a.user_id
+                       WHERE a.status = 'going' AND u.openalex_id != ''
+                       AND u.citations = (SELECT MAX(u2.citations) FROM attendance a2 JOIN users u2 ON u2.id = a2.user_id
+                                          WHERE a2.conf_id = a.conf_id AND a2.status = 'going' AND u2.openalex_id != '')
+                       GROUP BY a.conf_id`).all()) {
+      out[r.conf_id].top = { id: r.id, name: r.name, avatar: r.avatar, citations: r.citations, h_index: r.h_index, institution: r.institution };
+    }
+    return { conferences: out, scholars: q("SELECT COUNT(*) n FROM users").get().n };
+  });
+
+  route("GET", "/api/conferences/([^/]+)", (req, res, ctx, m) => {
+    const id = decodeURIComponent(m[1]);
+    conf(id);
+    const people = q(`SELECT ${USER_COLS}, a.status FROM attendance a JOIN users u ON u.id = a.user_id WHERE a.conf_id = ?
+                      ORDER BY u.citations DESC, a.created_at`).all(id)
+      .map((p) => Object.assign(p, { _sim: similarity(ctx.user, p.id) }));
+    const groups = q("SELECT * FROM groups WHERE conf_id = ? ORDER BY depart_date, id").all(id).map((g) => {
+      const members = q(`SELECT ${USER_COLS} FROM room_members rm JOIN users u ON u.id = rm.user_id WHERE rm.room = ? ORDER BY rm.joined_at`)
+        .all("group:" + g.id).map(publicUser);
+      return { id: g.id, title: g.title, from_city: g.from_city, depart_date: g.depart_date, capacity: g.capacity,
+        note: g.note, owner_id: g.owner_id, members, joined: !!ctx.user && members.some((x) => x.id === ctx.user.id) };
+    });
+    const photos = q(`SELECT p.id, p.file, p.caption, p.created_at, ${USER_COLS} FROM photos p JOIN users u ON u.id = p.user_id
+                      WHERE p.conf_id = ? ORDER BY p.id DESC`).all(id)
+      .map((p) => ({ id: p.id, file: p.file, caption: p.caption, created_at: p.created_at, user: publicUser(p) }));
+    const mine = ctx.user && q("SELECT status FROM attendance WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id);
+    return {
+      going: people.filter((p) => p.status === "going").map((p) => Object.assign(publicUser(p), { similarity: p._sim })),
+      interested: people.filter((p) => p.status === "interested").map((p) => Object.assign(publicUser(p), { similarity: p._sim })),
+      groups, photos, status: mine ? mine.status : null,
+    };
+  });
+
+  route("POST", "/api/conferences/([^/]+)/attend", async (req, res, ctx, m) => {
+    const id = decodeURIComponent(m[1]);
+    conf(id);
+    const b = await json(req);
+    if (b.status === "going" || b.status === "interested") {
+      q("INSERT INTO attendance (user_id, conf_id, status) VALUES (?, ?, ?) ON CONFLICT(user_id, conf_id) DO UPDATE SET status = excluded.status")
+        .run(ctx.user.id, id, b.status);
+      join("conf:" + id, ctx.user.id);
+    } else {
+      q("DELETE FROM attendance WHERE user_id = ? AND conf_id = ?").run(ctx.user.id, id);
+    }
+    return { status: b.status === "going" || b.status === "interested" ? b.status : null };
+  }, true);
+
+  route("POST", "/api/conferences/([^/]+)/groups", async (req, res, ctx, m) => {
+    limit(req, "group", 20, 3600e3);
+    const id = decodeURIComponent(m[1]);
+    conf(id);
+    const b = await json(req);
+    const title = str(b.title, 80, "title");
+    if (!title) throw new HttpError(400, "missing_title");
+    const depart = str(b.depart_date, 10, "depart_date");
+    if (depart && !/^\d{4}-\d{2}-\d{2}$/.test(depart)) throw new HttpError(400, "invalid_depart_date");
+    const capacity = Math.min(50, Math.max(2, parseInt(b.capacity, 10) || 6));
+    const r = q("INSERT INTO groups (conf_id, owner_id, title, from_city, depart_date, capacity, note) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(id, ctx.user.id, title, str(b.from_city, 60, "from_city"), depart, capacity, str(b.note, 400, "note"));
+    const gid = Number(r.lastInsertRowid);
+    join("group:" + gid, ctx.user.id);
+    q("INSERT OR IGNORE INTO attendance (user_id, conf_id, status) VALUES (?, ?, 'going')").run(ctx.user.id, id);
+    join("conf:" + id, ctx.user.id);
+    return { id: gid, room: "group:" + gid };
+  }, true);
+
+  route("POST", "/api/groups/(\\d+)/(join|leave)", (req, res, ctx, m) => {
+    const g = q("SELECT * FROM groups WHERE id = ?").get(+m[1]);
+    if (!g) throw new HttpError(404, "group_not_found");
+    const room = "group:" + g.id;
+    if (m[2] === "join") {
+      const n = q("SELECT COUNT(*) n FROM room_members WHERE room = ?").get(room).n;
+      if (!isMember(room, ctx.user.id)) {
+        if (n >= g.capacity) throw new HttpError(409, "group_full");
+        join(room, ctx.user.id);
+        q("INSERT OR IGNORE INTO attendance (user_id, conf_id, status) VALUES (?, ?, 'going')").run(ctx.user.id, g.conf_id);
+        join("conf:" + g.conf_id, ctx.user.id);
+        postMessage(room, ctx.user.id, "👋 " + ctx.user.name + " joined", true);
+      }
+      return { room };
+    }
+    if (g.owner_id === ctx.user.id) {
+      const next = q("SELECT user_id FROM room_members WHERE room = ? AND user_id != ? ORDER BY joined_at LIMIT 1").get(room, ctx.user.id);
+      if (!next) { q("DELETE FROM groups WHERE id = ?").run(g.id); q("DELETE FROM room_members WHERE room = ?").run(room); q("DELETE FROM messages WHERE room = ?").run(room); return { deleted: true }; }
+      q("UPDATE groups SET owner_id = ? WHERE id = ?").run(next.user_id, g.id);
+    }
+    q("DELETE FROM room_members WHERE room = ? AND user_id = ?").run(room, ctx.user.id);
+    return { left: true };
+  }, true);
+
+  route("POST", "/api/conferences/([^/]+)/photos", async (req, res, ctx, m, query) => {
+    limit(req, "upload", 30, 3600e3);
+    const id = decodeURIComponent(m[1]);
+    conf(id);
+    const caption = str(query.get("caption"), 140, "caption");
+    const file = await saveUpload(req);
+    const r = q("INSERT INTO photos (conf_id, user_id, file, caption) VALUES (?, ?, ?, ?)").run(id, ctx.user.id, file, caption);
+    return { id: Number(r.lastInsertRowid), file };
+  }, true);
+
+  route("DELETE", "/api/photos/(\\d+)", (req, res, ctx, m) => {
+    const p = q("SELECT * FROM photos WHERE id = ? AND user_id = ?").get(+m[1], ctx.user.id);
+    if (!p) throw new HttpError(404, "photo_not_found");
+    q("DELETE FROM photos WHERE id = ?").run(p.id);
+    fs.rm(path.join(dataDir, p.file), () => {});
+    return { ok: true };
+  }, true);
+
+  route("GET", "/api/photos", (req, res, ctx, m, query) => {
+    const rows = q(`SELECT p.id, p.conf_id, p.file, p.caption, p.created_at, ${USER_COLS} FROM photos p JOIN users u ON u.id = p.user_id
+                    ORDER BY p.id DESC LIMIT ?`).all(Math.min(60, parseInt(query.get("limit"), 10) || 24));
+    return { photos: rows.map((p) => ({ id: p.id, conf_id: p.conf_id, file: p.file, caption: p.caption, created_at: p.created_at, user: publicUser(p) })) };
+  });
+
+  function postMessage(room, userId, body, system) {
+    const r = q("INSERT INTO messages (room, user_id, body) VALUES (?, ?, ?)").run(room, userId, body);
+    const msg = messageOut(q("SELECT * FROM messages WHERE id = ?").get(Number(r.lastInsertRowid)));
+    if (system) msg.system = true;
+    push(room, "message", msg);
+    return msg;
+  }
+
+  route("GET", "/api/rooms/([^/]+)/messages", (req, res, ctx, m, query) => {
+    const room = decodeURIComponent(m[1]);
+    if (!access(room, ctx.user).read) throw new HttpError(403, "forbidden");
+    const before = parseInt(query.get("before"), 10) || 2 ** 53;
+    const rows = q("SELECT * FROM messages WHERE room = ? AND id < ? ORDER BY id DESC LIMIT 50").all(room, before).reverse();
+    if (ctx.user && rows.length && isMember(room, ctx.user.id)) {
+      q("UPDATE room_members SET last_read = MAX(last_read, ?) WHERE room = ? AND user_id = ?").run(rows[rows.length - 1].id, room, ctx.user.id);
+    }
+    return { room, info: roomTitle(room, ctx.user), messages: rows.map(messageOut), member: !!ctx.user && isMember(room, ctx.user.id) };
+  });
+
+  route("POST", "/api/rooms/([^/]+)/messages", async (req, res, ctx, m) => {
+    limit(req, "message", 120, 60e3);
+    const room = decodeURIComponent(m[1]);
+    if (!access(room, ctx.user).write) throw new HttpError(403, "forbidden");
+    const b = await json(req);
+    const body = str(b.body, 2000, "body");
+    if (!body) throw new HttpError(400, "empty_message");
+    const r = parseRoom(room);
+    if (r.kind === "dm") { join(room, r.a); join(room, r.b); } else join(room, ctx.user.id);
+    const msg = postMessage(room, ctx.user.id, body);
+    q("UPDATE room_members SET last_read = ? WHERE room = ? AND user_id = ?").run(msg.id, room, ctx.user.id);
+    return { message: msg };
+  }, true);
+
+  route("POST", "/api/rooms/([^/]+)/read", (req, res, ctx, m) => {
+    const room = decodeURIComponent(m[1]);
+    const last = q("SELECT MAX(id) id FROM messages WHERE room = ?").get(room).id || 0;
+    q("UPDATE room_members SET last_read = ? WHERE room = ? AND user_id = ?").run(last, room, ctx.user.id);
+    return { ok: true };
+  }, true);
+
+  route("POST", "/api/dm/(\\d+)", (req, res, ctx, m) => {
+    const other = +m[1];
+    if (other === ctx.user.id || !userById(other)) throw new HttpError(400, "invalid_user");
+    return { room: dmRoom(ctx.user.id, other) };
+  }, true);
+
+  route("GET", "/api/inbox", (req, res, ctx) => {
+    const rows = q(`SELECT rm.room, rm.last_read,
+                      (SELECT MAX(id) FROM messages WHERE room = rm.room) last_id,
+                      (SELECT COUNT(*) FROM messages WHERE room = rm.room AND id > rm.last_read AND user_id != ?) unread
+                    FROM room_members rm WHERE rm.user_id = ?`).all(ctx.user.id, ctx.user.id);
+    const items = rows.map((r) => {
+      const last = r.last_id ? messageOut(q("SELECT * FROM messages WHERE id = ?").get(r.last_id)) : null;
+      return Object.assign({ room: r.room, unread: r.room.startsWith("conf:") ? 0 : r.unread, last }, roomTitle(r.room, ctx.user));
+    }).filter((x) => x.last || !x.room.startsWith("conf:"));
+    items.sort((a, b) => (b.last ? b.last.id : 0) - (a.last ? a.last.id : 0));
+    return { rooms: items };
+  }, true);
+
+  route("GET", "/api/stream", (req, res, ctx, m, query) => {
+    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+    res.write("retry: 3000\n\n");
+    const rooms = new Set((query.get("rooms") || "").split(",").filter((r) => /^conf:[^,]+$/.test(r)).slice(0, 5));
+    const key = ctx.user ? ctx.user.id : "anon";
+    const s = { res, rooms };
+    if (!streams.has(key)) streams.set(key, new Set());
+    streams.get(key).add(s);
+    const beat = setInterval(() => res.write(": ping\n\n"), 25000);
+    req.on("close", () => { clearInterval(beat); const set = streams.get(key); set.delete(s); if (!set.size) streams.delete(key); });
+    return undefined; // keep the response open
+  });
+
+  /* ---------------- static files & image proxy ---------------- */
+  function sendFile(res, file, cache) {
+    fs.stat(file, (err, st) => {
+      if (err || !st.isFile()) { res.writeHead(404, { "Content-Type": "text/plain" }); res.end("Not found"); return; }
+      res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream",
+        "Content-Length": st.size, "Cache-Control": cache });
+      fs.createReadStream(file).pipe(res);
+    });
+  }
+
+  async function imageProxyHandler(res, target) {
+    if (!imageProxy || !conferences().images.has(target)) { res.writeHead(404); res.end(); return; }
+    const key = path.join(dataDir, "imgcache", sha(target));
+    if (fs.existsSync(key) && fs.existsSync(key + ".type")) {
+      res.writeHead(200, { "Content-Type": fs.readFileSync(key + ".type", "utf8"), "Cache-Control": "public, max-age=604800" });
+      fs.createReadStream(key).pipe(res);
+      return;
+    }
+    try {
+      const r = await fetch(target, { headers: { "User-Agent": "Mozilla/5.0 (compatible; ConfNow/1.0)" }, signal: AbortSignal.timeout(15000) });
+      const type = (r.headers.get("content-type") || "").split(";")[0].trim();
+      if (!r.ok || !/^image\/(png|jpeg|webp|gif|avif)$/.test(type)) throw new Error("bad image");
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (buf.length > 8 * 1024 * 1024) throw new Error("too big");
+      fs.writeFileSync(key, buf);
+      fs.writeFileSync(key + ".type", type);
+      res.writeHead(200, { "Content-Type": type, "Cache-Control": "public, max-age=604800" });
+      res.end(buf);
+    } catch {
+      res.writeHead(404, { "Cache-Control": "public, max-age=3600" });
+      res.end();
+    }
+  }
+
+  function serveStatic(req, res, pathname) {
+    if (pathname === "/" || pathname === "/index.html") return sendFile(res, path.join(ROOT, "index.html"), "no-cache");
+    if (pathname === "/data/conferences.json") return sendFile(res, confPath, "public, max-age=600");
+    let base, rel;
+    if (pathname.startsWith("/assets/")) { base = path.join(ROOT, "assets"); rel = pathname.slice(8); }
+    else if (pathname.startsWith("/uploads/")) { base = path.join(dataDir, "uploads"); rel = pathname.slice(9); }
+    else { res.writeHead(404, { "Content-Type": "text/plain" }); res.end("Not found"); return; }
+    const file = path.join(base, path.normalize("/" + decodeURIComponent(rel)));
+    if (!file.startsWith(base + path.sep)) { res.writeHead(400); res.end(); return; }
+    sendFile(res, file, pathname.startsWith("/uploads/") ? "public, max-age=31536000, immutable" : "no-cache");
+  }
+
+  /* ---------------- request handler ---------------- */
+  async function handle(req, res) {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("Content-Security-Policy",
+      "default-src 'self'; img-src 'self' data: blob: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'");
+    const u = new URL(req.url, "http://x");
+    try {
+      if (u.pathname === "/img") return await imageProxyHandler(res, u.searchParams.get("u") || "");
+      if (!u.pathname.startsWith("/api/")) {
+        if (req.method !== "GET" && req.method !== "HEAD") throw new HttpError(405, "method_not_allowed");
+        return serveStatic(req, res, u.pathname);
+      }
+      // Mutating requests must carry this header; browsers refuse to add it cross-site without CORS.
+      if (req.method !== "GET" && req.headers["x-confnow"] !== "1") throw new HttpError(403, "missing_header");
+      const r = routes.find((x) => x.method === req.method && x.re.test(u.pathname));
+      if (!r) throw new HttpError(404, "not_found");
+      const ctx = { user: sessionUser(req) };
+      if (r.auth && !ctx.user) throw new HttpError(401, "login_required");
+      const out = await r.handler(req, res, ctx, r.re.exec(u.pathname), u.searchParams);
+      if (out === undefined) return;
+      const body = JSON.stringify(out);
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(body);
+    } catch (e) {
+      const status = e instanceof HttpError ? e.status : 500;
+      if (status === 500) console.error(e);
+      if (!res.headersSent) res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: e instanceof HttpError ? e.code : "server_error" }));
+    }
+  }
+
+  const server = http.createServer((req, res) => { handle(req, res); });
+  return { server, db, hashPassword, dmRoom, postMessage, join };
+}
+
+module.exports = { createApp };
+
+if (require.main === module) {
+  const port = parseInt(process.env.PORT, 10) || 3000;
+  const { server } = createApp();
+  server.listen(port, () => console.log(`ConfNow running at http://localhost:${port}`));
+}
