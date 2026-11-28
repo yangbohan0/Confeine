@@ -1,0 +1,413 @@
+- acronym: ESMO Asia 2026
+  name: ESMO Asia Congress 2026
+  organizer: European Society for Medical Oncology
+  field: med
+  sub: ONC
+  start: 2026-12-04
+  end: 2026-12-06
+  city: Singapore
+  country: SG
+  mode: in-person
+  link: https://www.esmo.org/meeting-calendar/esmo-asia-congress-2026
+  source: https://www.esmo.org/meeting-calendar/esmo-asia-congress-2026
+
+- acronym: SABCS 2026
+  name: San Antonio Breast Cancer Symposium 2026
+  organizer: American Association for Cancer Research / UT Health San Antonio
+  field: med
+  sub: ONC
+  start: 2026-12-08
+  end: 2026-12-11
+  city: San Antonio
+  country: US
+  mode: in-person
+  link: https://www.aacr.org/meeting/san-antonio-breast-cancer-symposium-2026/
+  source: https://www.aacr.org/meeting/san-antonio-breast-cancer-symposium-2026/
+
+- acronym: AACR 2027
+  name: AACR Annual Meeting 2027
+  organizer: American Association for Cancer Research
+  field: med
+  sub: ONC
+  start: 2027-04-02
+  end: 2027-04-07
+  city: Orlando
+  country: US
+  mode: in-person
+  link: https://www.aacr.org/meeting/aacr-annual-meeting-2027/
+  source: https://www.aacr.org/meeting/aacr-annual-meeting-2027/key-dates/
+  deadlines:
+    - {type: abstract, date: "2026-11-10 23:59:00", timezone: UTC-5}
+    - {type: late-breaking abstract, date: "2027-01-06 23:59:59", timezone: UTC-5}
+
+- acronym: ASCO 2027
+  name: ASCO Annual Meeting 2027
+  organizer: American Society of Clinical Oncology
+  field: med
+  sub: ONC
+  start: 2027-06-04
+  end: 2027-06-09
+  city: Chicago
+  country: US
+  mode: in-person
+  link: https://conferences.asco.org/am
+  source: https://www.asco.org/
+  deadlines:
+    - {type: abstract, date: "2027-01-26 23:59:59", timezone: UTC-5}
+
+- acronym: ESMO 2027
+  name: ESMO Congress 2027
+  organizer: European Society for Medical Oncology
+  field: med
+  sub: ONC
+  start: 2027-09-17
+  end: 2027-09-21
+  city: Barcelona
+  country: ES
+  mode: hybrid
+  link: https://www.esmo.org/meeting-calendar/esmo-congress-2027
+  source: https://www.esmo.org/meeting-calendar/esmo-congress-2027
+  deadlines:
+    - {type: abstract, date: "2027-05-11 14:00:00", timezone: UTC}
+    - {type: late-breaking abstract, date: "2027-08-03 14:00:00", timezone: UTC}
+
+- acronym: ESC 2027
+  name: ESC Congress 2027
+  organizer: European Society of Cardiology
+  field: med
+  sub: CARD
+  start: 2027-08-27
+  end: 2027-08-30
+  city: Milan
+  country: IT
+  mode: hybrid
+  link: https://www.escardio.org/events/congresses/esc-congress
+  source: https://www.escardio.org/events/congresses/esc-congress
+  deadlines:
+    - {type: abstract, date: "2027-03-01 23:59:59", timezone: UTC+1}
+    - {type: clinical case, date: "2027-03-08 23:59:59", timezone: UTC+1}
+    - {type: late-breaking science, date: "2027-06-01 23:59:59", timezone: UTC+2}
+
+- acronym: ACC
+  name: ACC.27 Annual Scientific Session & Expo Together With World Congress of Cardiology
+  organizer: American College of Cardiology / World Heart Federation
+  field: med
+  sub: CARD
+  start: 2027-04-10
+  end: 2027-04-12
+  city: Houston
+  country: US
+  mode: in-person
+  link: https://accscientificsession.acc.org/
+  source: https://accscientificsession.acc.org/Registration-and-Hotels
+
+- acronym: APSC 2027
+  name: Asian Pacific Society of Cardiology Congress 2027 (with the 91st Annual Scientific Meeting of the Japanese Circulation Society)
+  organizer: Asian Pacific Society of Cardiology / Japanese Circulation Society
+  field: med
+  sub: CARD
+  start: 2027-03-26
+  end: 2027-03-28
+  city: Yokohama
+  country: JP
+  mode: in-person
+  link: https://www.apscardio.org/about-apsc.html
+  source: https://www.apscardio.org/about-apsc.html
+
+- acronym: ACC Asia 2027
+  name: ACC Asia 2027 Together With HKCC 35th Annual Scientific Congress
+  organizer: American College of Cardiology / Hong Kong College of Cardiology
+  field: med
+  sub: CARD
+  start: 2027-06-11
+  end: 2027-06-13
+  city: Hong Kong
+  country: HK
+  mode: in-person
+  link: https://www.acc.org/Education-and-Meetings/Meetings/Meeting-Items/2026/07/03/2027-Asia
+  source: https://www.acc.org/Education-and-Meetings/Meetings/Meeting-Items/2026/07/03/2027-Asia
+
+- acronym: NHAM 2027
+  name: National Heart Association of Malaysia Congress 2027 (NHAM 2027)
+  organizer: National Heart Association of Malaysia
+  field: med
+  sub: CARD
+  start: 2027-04-15
+  end: 2027-04-18
+  city: Kuala Lumpur
+  country: MY
+  mode: in-person
+  link: https://www.malaysianheart.org/news-updates/events/p/nham-congress-2027
+  source: https://nhamconferences.com/
+
+- acronym: EAN 2027
+  name: 13th Congress of the European Academy of Neurology
+  organizer: European Academy of Neurology
+  field: med
+  sub: NEURO
+  start: 2027-06-12
+  end: 2027-06-15
+  city: Gothenburg
+  country: SE
+  mode: hybrid
+  link: https://www.ean.org/congress2027
+  source: https://www.ean.org/meet/congresses/about-the-congress
+  deadlines:
+    - {type: abstract, date: "2027-01-14 23:59:59", timezone: UTC+1}
+
+- acronym: AAN 2027
+  name: 2027 AAN Annual Meeting
+  organizer: American Academy of Neurology
+  field: med
+  sub: NEURO
+  start: 2027-05-01
+  end: 2027-05-05
+  city: Washington, DC
+  country: US
+  mode: hybrid
+  link: https://www.aan.com/conferences-community/annual-meeting/
+  source: https://www.aan.com/conferences-community/annual-meeting/
+
+- acronym: WCN 2027
+  name: XXVIII World Congress of Neurology
+  organizer: World Federation of Neurology
+  field: med
+  sub: NEURO
+  start: 2027-10-23
+  end: 2027-10-25
+  city: Cape Town
+  country: ZA
+  mode: in-person
+  link: https://wcn-neurology.com/
+  source: https://wcn-neurology.com/
+  deadlines:
+    - {type: abstract, date: "2027-04-06 23:59:59", timezone: UTC+1}
+
+- acronym: APA 2027
+  name: APA 2027 Annual Meeting
+  organizer: American Psychiatric Association
+  field: med
+  sub: PSYC
+  start: 2027-05-01
+  end: 2027-05-05
+  city: New York
+  country: US
+  mode: in-person
+  link: https://www.psychiatry.org/psychiatrists/meetings/annual-meeting
+  source: https://www.psychiatry.org/psychiatrists/meetings/annual-meeting
+
+- acronym: EPA 2027
+  name: 35th European Congress of Psychiatry
+  organizer: European Psychiatric Association
+  field: med
+  sub: PSYC
+  start: 2027-04-03
+  end: 2027-04-06
+  city: Florence
+  country: IT
+  mode: in-person
+  link: https://epa-congress.org/
+  source: https://epa-congress.org/
+
+- acronym: WCP 2027
+  name: 27th World Congress of Psychiatry
+  organizer: World Psychiatric Association
+  field: med
+  sub: PSYC
+  start: 2027-11-04
+  end: 2027-11-07
+  city: Cartagena
+  country: CO
+  mode: in-person
+  link: https://wcp-congress.com/
+  source: https://wcp-congress.com/
+
+- acronym: IADR 2027
+  name: 2027 IADR/APR General Session & Exhibition (105th General Session of the IADR)
+  organizer: International Association for Dental, Oral, and Craniofacial Research
+  field: med
+  sub: DENT
+  start: 2027-06-23
+  end: 2027-06-26
+  city: Melbourne
+  country: AU
+  mode: in-person
+  link: https://www.iadr.org/events/2027iags
+  source: https://www.iadr.org/events/2027iags
+  deadlines:
+    - {type: abstract, date: "2027-01-26 23:59:59", timezone: UTC-5}
+
+- acronym: FDI WDC 2027
+  name: FDI World Dental Congress 2027
+  organizer: FDI World Dental Federation / Indian Dental Association
+  field: med
+  sub: DENT
+  start: 2027-10-21
+  end: 2027-10-24
+  city: Mumbai
+  country: IN
+  mode: in-person
+  link: https://2027.world-dental-congress.org/FDI
+  source: https://2027.world-dental-congress.org/FDI/congress-info
+
+- acronym: FIP 2027
+  name: 85th FIP World Congress of Pharmacy and Pharmaceutical Sciences
+  organizer: International Pharmaceutical Federation (FIP) / Malaysian Pharmacists Society
+  field: med
+  sub: PHARM
+  start: 2027-09-12
+  end: 2027-09-15
+  city: Kuala Lumpur
+  country: MY
+  mode: in-person
+  link: https://kualalumpur2027.fip.org/
+  source: https://kualalumpur2027.fip.org/
+
+- acronym: ICN 2027
+  name: 31st ICN Congress
+  organizer: International Council of Nurses / Taiwan Nurses Association
+  field: med
+  sub: NUR
+  start: 2027-07-08
+  end: 2027-07-11
+  city: Taipei
+  country: TW
+  mode: in-person
+  link: https://icn.ch/events/icn-congress-2027-worlds-largest-international-gathering-nurses
+  source: https://icn.ch/events/icn-congress-2027-worlds-largest-international-gathering-nurses
+
+- acronym: Sigma INRC 2027
+  name: Sigma 38th International Nursing Research Congress
+  organizer: Sigma Theta Tau International Honor Society of Nursing
+  field: med
+  sub: NUR
+  start: 2027-07-16
+  end: 2027-07-18
+  city: Dublin
+  country: IE
+  mode: in-person
+  link: https://www.sigmanursing.org/events
+  source: https://www.sigmanursing.org/events
+
+- acronym: PAS 2027
+  name: Pediatric Academic Societies Meeting 2027
+  organizer: Pediatric Academic Societies (APA, AAP, APS, SPR)
+  field: med
+  sub: PED
+  start: 2027-04-30
+  end: 2027-05-03
+  city: Minneapolis
+  country: US
+  mode: in-person
+  link: https://www.pas-meeting.org/
+  source: https://www.pas-meeting.org/pediatric-meetings/
+
+- acronym: IPA 2027
+  name: 32nd IPA Congress
+  organizer: International Pediatric Association
+  field: med
+  sub: PED
+  start: 2027-09-11
+  end: 2027-09-13
+  city: Kigali
+  country: RW
+  mode: in-person
+  link: https://ipacongress.org/kigali/index.php
+  source: https://www.ipa-world.org/
+
+- acronym: ACS CC 2027
+  name: American College of Surgeons Clinical Congress 2027
+  organizer: American College of Surgeons
+  field: med
+  sub: SURG
+  start: 2027-10-16
+  end: 2027-10-19
+  city: San Diego
+  country: US
+  mode: hybrid
+  link: https://www.facs.org/for-medical-professionals/conferences-and-meetings/clinical-congress-2027/
+  source: https://www.facs.org/for-medical-professionals/conferences-and-meetings/clinical-congress-2027/
+
+- acronym: APHA 2027
+  name: APHA 2027 Annual Meeting and Expo
+  organizer: American Public Health Association
+  field: med
+  sub: PH
+  start: 2027-11-07
+  end: 2027-11-10
+  city: Philadelphia
+  country: US
+  mode: in-person
+  link: https://www.apha.org/events-and-meetings/annual
+  source: https://www.apha.org/events-and-meetings/annual/past-and-future-annual-meetings
+
+- acronym: SER 2027
+  name: 2027 SER Annual Meeting
+  organizer: Society for Epidemiologic Research
+  field: med
+  sub: PH
+  start: 2027-06-15
+  end: 2027-06-18
+  city: Detroit
+  country: US
+  mode: in-person
+  link: https://epiresearch.org/annual-meeting/
+  source: https://epiresearch.org/annual-meeting/
+
+- acronym: WCE 2027
+  name: World Congress of Epidemiology 2027
+  organizer: International Epidemiological Association
+  field: med
+  sub: PH
+  start: 2027-08-31
+  end: 2027-09-03
+  city: Medellín
+  country: CO
+  mode: in-person
+  link: https://wcepidemiology.org/
+  source: https://wcepidemiology.org/
+  deadlines:
+    - {type: abstract, date: "2027-01-18 23:59:59", timezone: UTC-5}
+
+- acronym: ACP IM 2027
+  name: ACP Internal Medicine Meeting 2027
+  organizer: American College of Physicians
+  field: med
+  sub: GEN
+  start: 2027-04-15
+  end: 2027-04-17
+  city: Los Angeles
+  country: US
+  mode: in-person
+  link: https://annualmeeting.acponline.org/
+  source: https://annualmeeting.acponline.org/about/future-meetings
+
+- acronym: ASH 2026
+  name: 68th ASH Annual Meeting and Exposition
+  organizer: American Society of Hematology
+  field: med
+  sub: GEN
+  start: 2026-12-12
+  end: 2026-12-15
+  city: New Orleans
+  country: US
+  mode: hybrid
+  link: https://www.hematology.org/meetings/annual-meeting
+  source: https://www.hematology.org/meetings/annual-meeting
+  deadlines:
+    - {type: abstract, date: "2026-08-04 23:59:00", timezone: UTC-7}
+
+- acronym: ISN WCN 2027
+  name: ISN World Congress of Nephrology 2027
+  organizer: International Society of Nephrology
+  field: med
+  sub: GEN
+  start: 2027-04-01
+  end: 2027-04-04
+  city: Kuala Lumpur
+  country: MY
+  mode: in-person
+  link: https://www.theisn.org/wcn/
+  source: https://www.theisn.org/wcn/
+  deadlines:
+    - {type: abstract, date: "2026-11-04 23:59:00", timezone: UTC+1}
