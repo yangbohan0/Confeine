@@ -12,6 +12,7 @@ const crypto = require("node:crypto");
 const { open } = require("./db");
 const sim = require("./similarity");
 const { sendMail } = require("./mailer");
+const registry = require("./registry");
 
 const ROOT = path.join(__dirname, "..");
 const SESSION_DAYS = 30;
@@ -48,37 +49,40 @@ function createApp(opts = {}) {
   fs.mkdirSync(path.join(dataDir, "uploads"), { recursive: true });
   fs.mkdirSync(path.join(dataDir, "imgcache"), { recursive: true });
   const db = opts.db || open(path.join(dataDir, "confeine.db"));
+  registry.ensure(db);
 
   /* ---------------- conference data ----------------
      The built file (data/conferences.json) plus conferences submitted on the
      site and approved by an admin. Rebuilt when either changes. */
   const confPath = path.join(ROOT, "data", "conferences.json");
   let confCache = { key: "", byId: new Map(), images: new Set(), json: "" };
-  let submissionsVersion = 0;
-  function conferences() {
+  let registryVersion = 0;
+  const touchRegistry = () => { registryVersion++; };
+  // Import a new build of data/conferences.json into the registry once.
+  function syncBuild() {
     const st = fs.statSync(confPath);
-    const key = st.mtimeMs + ":" + submissionsVersion;
-    if (key !== confCache.key) {
-      const data = JSON.parse(fs.readFileSync(confPath, "utf8"));
-      const approved = db.prepare("SELECT id, data FROM submissions WHERE status = 'approved'").all().map((r) => submissionToConf(r.id, JSON.parse(r.data)));
+    if (registry.getMeta(db, "build_mtime") === String(st.mtimeMs)) return;
+    const counts = registry.importBuild(db, JSON.parse(fs.readFileSync(confPath, "utf8")));
+    registry.setMeta(db, "build_mtime", st.mtimeMs);
+    registryVersion++;
+    if (counts.series || counts.editions) console.log("[registry] imported build:", JSON.stringify(counts));
+  }
+  function conferences() {
+    syncBuild();
+    if (confCache.key !== String(registryVersion)) {
+      const build = JSON.parse(fs.readFileSync(confPath, "utf8"));
       const cutoff = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
-      data.conferences = data.conferences.concat(approved.filter((c) => c.end >= cutoff))
-        .sort((a, b) => a.start.localeCompare(b.start) || a.acronym.localeCompare(b.acronym));
-      data.sources = (data.sources || []).concat([{ id: "community", name: "Submitted by scholars and organizers, reviewed by Confeine", url: null, license: null }]);
+      const data = {
+        generated: build.generated, fields: build.fields, continents: build.continents, countries: build.countries,
+        sources: (build.sources || []).concat([{ id: "community", name: "Submitted by scholars and organizers, reviewed by Confeine", url: null, license: null },
+          { id: "tracker", name: "Confeine tracker: checked on official websites", url: null, license: null }]),
+        conferences: registry.listConferences(db, cutoff),
+      };
       const byId = new Map(), images = new Set();
       for (const c of data.conferences) { byId.set(c.id, c); if (c.image) images.add(c.image); }
-      confCache = { key, byId, images, json: JSON.stringify(data) };
+      confCache = { key: String(registryVersion), byId, images, json: JSON.stringify(data) };
     }
     return confCache;
-  }
-  function submissionToConf(id, d) {
-    return {
-      id: "sub" + id, acronym: d.acronym, name: d.name, organizer: d.organizer || null, year: +d.start.slice(0, 4),
-      field: d.field, sub: d.sub || null, start: d.start, end: d.end, dateText: "",
-      placeText: [d.city, d.country].filter(Boolean).join(", "), city: d.city || null, country: d.country || null,
-      mode: d.mode || "in-person", link: d.link, image: d.image || null, rank: {}, source: "community",
-      deadlines: d.deadline ? [{ type: "paper", utc: aoe(d.deadline), note: "" }] : [],
-    };
   }
   // A date-only deadline means the end of that day Anywhere on Earth (UTC-12).
   function aoe(day) { return new Date(Date.parse(day + "T23:59:59Z") + 12 * 3600e3).toISOString().replace(/\.\d+Z$/, "Z"); }
@@ -573,6 +577,16 @@ function createApp(opts = {}) {
     return { id: r.id, status: r.status, data: d, review_note: r.review_note, created_at: r.created_at, reviewed_at: r.reviewed_at,
       conf_id: r.status === "approved" ? "sub" + r.id : null, user: r.user_id ? userById(r.user_id) : null };
   }
+  // An approved submission becomes a series (or a new edition of a known one) in the registry.
+  function publishSubmission(id, d) {
+    const key = registry.slug(d.acronym) + "-" + d.field;
+    const existing = q("SELECT id FROM series WHERE key = ?").get(key);
+    const seriesId = existing ? existing.id : registry.createSeries(db, { key, acronym: d.acronym, name: d.name, organizer: d.organizer,
+      website: d.link, field: d.field, sub: d.sub, origin: "submission" });
+    registry.saveEdition(db, seriesId, { id: "sub" + id, start: d.start, end: d.end, city: d.city, country: d.country, mode: d.mode,
+      link: d.link, image: d.image, deadlines: d.deadline ? [{ type: "paper", utc: aoe(d.deadline), note: "" }] : [] }, "submission");
+    touchRegistry();
+  }
   function requireAdmin(ctx) { if (!ctx.user || !ctx.user.is_admin) throw new HttpError(403, "forbidden"); }
 
   route("POST", "/api/submissions", async (req, res, ctx) => {
@@ -583,8 +597,9 @@ function createApp(opts = {}) {
     const status = ctx.user.is_admin ? "approved" : "pending";
     const r = q("INSERT INTO submissions (user_id, status, data, reviewed_at, reviewer_id) VALUES (?, ?, ?, ?, ?)")
       .run(ctx.user.id, status, JSON.stringify(d), status === "approved" ? now() : null, status === "approved" ? ctx.user.id : null);
-    if (status === "approved") submissionsVersion++;
-    return submissionOut(q("SELECT * FROM submissions WHERE id = ?").get(Number(r.lastInsertRowid)));
+    const sid = Number(r.lastInsertRowid);
+    if (status === "approved") publishSubmission(sid, d);
+    return submissionOut(q("SELECT * FROM submissions WHERE id = ?").get(sid));
   }, true);
 
   route("POST", "/api/submissions/(\\d+)/poster", async (req, res, ctx, m) => {
@@ -596,7 +611,7 @@ function createApp(opts = {}) {
     const d = JSON.parse(row.data);
     d.image = file;
     q("UPDATE submissions SET data = ? WHERE id = ?").run(JSON.stringify(d), row.id);
-    if (row.status === "approved") submissionsVersion++;
+    if (row.status === "approved") { q("UPDATE editions SET image = ? WHERE id = ?").run(file, "sub" + row.id); touchRegistry(); }
     return { image: file };
   }, true);
 
@@ -623,7 +638,8 @@ function createApp(opts = {}) {
     if (b.data && b.action === "approve") data = JSON.stringify(Object.assign(cleanSubmission(b.data, false), { image: JSON.parse(row.data).image || undefined }));
     q("UPDATE submissions SET status = ?, review_note = ?, reviewer_id = ?, reviewed_at = ?, data = ? WHERE id = ?")
       .run(b.action === "approve" ? "approved" : "rejected", str(b.note, 300, "note"), ctx.user.id, now(), data, row.id);
-    submissionsVersion++;
+    if (b.action === "approve") publishSubmission(row.id, JSON.parse(data));
+    else { q("UPDATE editions SET status = 'cancelled' WHERE id = ?").run("sub" + row.id); touchRegistry(); }
     return submissionOut(q("SELECT * FROM submissions WHERE id = ?").get(row.id));
   }, true);
 
