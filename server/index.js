@@ -13,6 +13,7 @@ const { open } = require("./db");
 const sim = require("./similarity");
 const { sendMail } = require("./mailer");
 const registry = require("./registry");
+const tracker = require("./tracker");
 
 const ROOT = path.join(__dirname, "..");
 const SESSION_DAYS = 30;
@@ -204,13 +205,14 @@ function createApp(opts = {}) {
   }
 
   const buckets = new Map();
+  const limitFactor = opts.limitFactor || 1; // tests raise this
   function limit(req, key, max, windowMs) {
     const ip = req.socket.remoteAddress || "?";
     const k = key + "|" + ip;
     const t = Date.now();
     let b = buckets.get(k);
     if (!b || b.reset < t) { b = { n: 0, reset: t + windowMs }; buckets.set(k, b); }
-    if (++b.n > max) throw new HttpError(429, "too_many_requests");
+    if (++b.n > max * limitFactor) throw new HttpError(429, "too_many_requests");
     if (buckets.size > 50000) for (const [kk, v] of buckets) if (v.reset < t) buckets.delete(kk);
   }
 
@@ -307,6 +309,24 @@ function createApp(opts = {}) {
 
   function messageOut(m) {
     return { id: m.id, room: m.room, body: m.body, created_at: m.created_at, user: userById(m.user_id) };
+  }
+
+  /* ---------------- tracker schedule ---------------- */
+  const trackerState = { running: false, lastRun: null };
+  async function runTracker(limit) {
+    if (trackerState.running) return;
+    trackerState.running = true;
+    try {
+      const results = await tracker.runDue(db, { limit });
+      trackerState.lastRun = { at: now(), checked: results.length };
+      if (results.length) { touchRegistry(); console.log(`[tracker] checked ${results.length} series`); }
+    } catch (e) { console.error("[tracker]", e); } finally { trackerState.running = false; }
+  }
+  // On by default in production, off in development and tests unless TRACKER=1.
+  const trackerOn = opts.tracker ?? (process.env.TRACKER ? process.env.TRACKER === "1" : process.env.NODE_ENV === "production");
+  if (trackerOn) {
+    setTimeout(() => runTracker(40), 60e3).unref();
+    setInterval(() => runTracker(40), 3600e3).unref();
   }
 
   /* ---------------- routes ---------------- */
@@ -587,6 +607,154 @@ function createApp(opts = {}) {
       link: d.link, image: d.image, deadlines: d.deadline ? [{ type: "paper", utc: aoe(d.deadline), note: "" }] : [] }, "submission");
     touchRegistry();
   }
+  /* ---------------- admin: registry, tracker, review ---------------- */
+  route("GET", "/api/admin/overview", (req, res, ctx) => {
+    requireAdmin(ctx);
+    const one = (sql, ...a) => q(sql).get(...a);
+    return {
+      series: one("SELECT COUNT(*) n FROM series").n,
+      tracked: one("SELECT COUNT(*) n FROM series WHERE tracking = 1").n,
+      editions: one("SELECT COUNT(*) n FROM editions WHERE status != 'cancelled'").n,
+      upcoming: one("SELECT COUNT(*) n FROM editions WHERE end >= ? AND status != 'cancelled'", new Date().toISOString().slice(0, 10)).n,
+      verified30: one("SELECT COUNT(*) n FROM editions WHERE verified_at >= ?", new Date(Date.now() - 30 * 864e5).toISOString()).n,
+      reviews: one("SELECT COUNT(*) n FROM review_items WHERE status = 'pending'").n,
+      submissions: one("SELECT COUNT(*) n FROM submissions WHERE status = 'pending'").n,
+      checks24h: one("SELECT COUNT(*) n FROM tracker_checks WHERE fetched_at >= ?", new Date(Date.now() - 864e5).toISOString()).n,
+      byField: q("SELECT s.field, COUNT(DISTINCT s.id) series, COUNT(e.id) editions FROM series s LEFT JOIN editions e ON e.series_id = s.id AND e.end >= ? GROUP BY s.field")
+        .all(new Date().toISOString().slice(0, 10)),
+      trackerRunning: trackerState.running, trackerLastRun: trackerState.lastRun,
+    };
+  }, true);
+
+  route("GET", "/api/admin/review", (req, res, ctx, m, query) => {
+    requireAdmin(ctx);
+    const status = ["pending", "approved", "rejected"].includes(query.get("status")) ? query.get("status") : "pending";
+    const rows = q(`SELECT r.*, s.key, s.acronym, s.name, s.field, s.sub FROM review_items r LEFT JOIN series s ON s.id = r.series_id
+                    WHERE r.status = ? ORDER BY r.confidence DESC, r.id DESC LIMIT 200`).all(status);
+    return { items: rows.map((r) => ({
+      id: r.id, kind: r.kind, status: r.status, confidence: r.confidence, created_at: r.created_at, note: r.note,
+      series: { id: r.series_id, key: r.key, acronym: r.acronym, name: r.name, field: r.field, sub: r.sub },
+      proposal: registry.parseJson(r.proposal, {}), evidence: registry.parseJson(r.evidence, {}),
+      current: r.edition_id ? q("SELECT id, start, end, city, country, link FROM editions WHERE id = ?").get(r.edition_id) : null,
+    })) };
+  }, true);
+
+  route("POST", "/api/admin/review/(\\d+)", async (req, res, ctx, m) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    const item = q("SELECT * FROM review_items WHERE id = ?").get(+m[1]);
+    if (!item) throw new HttpError(404, "not_found");
+    if (b.action === "approve") {
+      const p = Object.assign(registry.parseJson(item.proposal, {}), cleanEdition(b.edits || {}, true));
+      registry.saveEdition(db, item.series_id, { id: item.edition_id || undefined, start: p.start, end: p.end, city: p.city, country: p.country,
+        mode: p.mode, link: p.link, verified_source: registry.parseJson(item.evidence, {}).url || p.link }, b.edits ? "admin" : "tracker");
+      touchRegistry();
+    } else if (b.action !== "reject") throw new HttpError(400, "invalid_action");
+    q("UPDATE review_items SET status = ?, note = ?, reviewer_id = ?, reviewed_at = ? WHERE id = ?")
+      .run(b.action === "approve" ? "approved" : "rejected", str(b.note, 300, "note"), ctx.user.id, now(), item.id);
+    return { ok: true };
+  }, true);
+
+  function cleanEdition(b, partial) {
+    const out = {};
+    const isDay = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x));
+    if ("start" in b || !partial) { out.start = str(b.start, 10, "start"); if (!isDay(out.start)) throw new HttpError(400, "invalid_dates"); }
+    if ("end" in b || !partial) { out.end = str(b.end || b.start, 10, "end"); if (!isDay(out.end) || (out.start && out.end < out.start)) throw new HttpError(400, "invalid_dates"); }
+    if ("city" in b) out.city = str(b.city, 80, "city") || null;
+    if ("country" in b) out.country = str(b.country, 2, "country").toUpperCase() || null;
+    if ("mode" in b) out.mode = ["in-person", "hybrid", "online"].includes(b.mode) ? b.mode : "in-person";
+    if ("link" in b) out.link = url(b.link, "link") || null;
+    if ("deadline" in b) out.deadlines = b.deadline ? [{ type: "paper", utc: aoe(str(b.deadline, 10, "deadline")), note: "" }] : [];
+    return out;
+  }
+
+  route("GET", "/api/admin/series", (req, res, ctx, m, query) => {
+    requireAdmin(ctx);
+    const where = [], args = [new Date().toISOString().slice(0, 10)];
+    const text = str(query.get("q"), 100, "q");
+    if (text) { where.push("(s.acronym LIKE ? OR s.name LIKE ? OR s.organizer LIKE ?)"); const l = "%" + text + "%"; args.push(l, l, l); }
+    if (query.get("field")) { where.push("s.field = ?"); args.push(query.get("field")); }
+    const rows = q(`SELECT s.*, (SELECT COUNT(*) FROM editions e WHERE e.series_id = s.id) editions,
+                      (SELECT MIN(start) FROM editions e WHERE e.series_id = s.id AND e.end >= ? AND e.status != 'cancelled') next_start
+                    FROM series s ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY s.field, s.acronym LIMIT 500`).all(...args);
+    return { series: rows.map((r) => Object.assign(r, { tags: registry.parseJson(r.tags, []), rank: registry.parseJson(r.rank, {}) })) };
+  }, true);
+
+  route("GET", "/api/admin/series/(\\d+)", (req, res, ctx, m) => {
+    requireAdmin(ctx);
+    const s = q("SELECT * FROM series WHERE id = ?").get(+m[1]);
+    if (!s) throw new HttpError(404, "not_found");
+    return {
+      series: Object.assign(s, { tags: registry.parseJson(s.tags, []) }),
+      editions: q("SELECT * FROM editions WHERE series_id = ? ORDER BY start DESC").all(s.id).map((e) => Object.assign(e, { deadlines: registry.parseJson(e.deadlines, []) })),
+      checks: q("SELECT url, fetched_at, http_status, outcome FROM tracker_checks WHERE series_id = ? ORDER BY id DESC LIMIT 20").all(s.id),
+    };
+  }, true);
+
+  function cleanSeries(b) {
+    const out = {};
+    if ("acronym" in b) { out.acronym = str(b.acronym, 30, "acronym"); if (!out.acronym) throw new HttpError(400, "missing_name"); }
+    if ("name" in b) { out.name = str(b.name, 200, "name"); if (!out.name) throw new HttpError(400, "missing_name"); }
+    if ("organizer" in b) out.organizer = str(b.organizer, 160, "organizer");
+    if ("website" in b) out.website = url(b.website, "website");
+    if ("field" in b) { out.field = str(b.field, 10, "field"); if (!FIELD_SUBS[out.field]) throw new HttpError(400, "invalid_field"); }
+    if ("sub" in b) out.sub = str(b.sub, 10, "sub");
+    if ("tags" in b) out.tags = (Array.isArray(b.tags) ? b.tags : String(b.tags || "").split(",")).map((t) => str(t, 40, "tags")).filter(Boolean).slice(0, 12);
+    if ("frequency" in b) out.frequency = ["annual", "biennial", "irregular"].includes(b.frequency) ? b.frequency : "annual";
+    if ("tier" in b) out.tier = ["flagship", "major", "regional"].includes(b.tier) ? b.tier : "major";
+    if ("tracking" in b) out.tracking = b.tracking ? 1 : 0;
+    if (out.website && isBlocked(out.website, out.organizer, out.name)) throw new HttpError(400, "blocked_organizer");
+    return out;
+  }
+
+  route("POST", "/api/admin/series", async (req, res, ctx) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    const s = cleanSeries(Object.assign({ acronym: "", name: "", field: "" }, b));
+    const id = registry.createSeries(db, Object.assign(s, { origin: "manual" }));
+    if (b.edition) registry.saveEdition(db, id, Object.assign(cleanEdition(b.edition), { verified_source: b.edition.link || null }), "admin");
+    touchRegistry();
+    return { id };
+  }, true);
+
+  route("PUT", "/api/admin/series/(\\d+)", async (req, res, ctx, m) => {
+    requireAdmin(ctx);
+    const s = cleanSeries(await json(req));
+    const sets = Object.keys(s).map((k) => k + " = ?");
+    if (!sets.length) return { ok: true };
+    q(`UPDATE series SET ${sets.join(", ")}, locked = 1, updated_at = ? WHERE id = ?`)
+      .run(...Object.values(s).map((v) => (Array.isArray(v) ? JSON.stringify(v) : v)), now(), +m[1]);
+    touchRegistry();
+    return { ok: true };
+  }, true);
+
+  route("POST", "/api/admin/series/(\\d+)/editions", async (req, res, ctx, m) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    if (!q("SELECT 1 FROM series WHERE id = ?").get(+m[1])) throw new HttpError(404, "not_found");
+    const e = cleanEdition(b);
+    if (b.id) e.id = str(b.id, 60, "id");
+    if (b.status) e.status = ["confirmed", "tentative", "cancelled"].includes(b.status) ? b.status : "confirmed";
+    const id = registry.saveEdition(db, +m[1], Object.assign(e, { verified_source: e.link || null }), "admin");
+    touchRegistry();
+    return { id };
+  }, true);
+
+  route("POST", "/api/admin/series/(\\d+)/check", async (req, res, ctx, m) => {
+    requireAdmin(ctx);
+    const s = q("SELECT * FROM series WHERE id = ?").get(+m[1]);
+    if (!s) throw new HttpError(404, "not_found");
+    const r = await tracker.checkSeries(db, s, {});
+    touchRegistry();
+    return { outcome: r.outcome, actions: r.actions || [], pages: r.pages || [] };
+  }, true);
+
+  route("POST", "/api/admin/tracker/run", async (req, res, ctx) => {
+    requireAdmin(ctx);
+    runTracker(40);
+    return { started: !trackerState.running || true };
+  }, true);
+
   function requireAdmin(ctx) { if (!ctx.user || !ctx.user.is_admin) throw new HttpError(403, "forbidden"); }
 
   route("POST", "/api/submissions", async (req, res, ctx) => {

@@ -32,7 +32,7 @@ async function register(who, extra = {}) {
 }
 
 before(async () => {
-  app = createApp({ dataDir, imageProxy: false });
+  app = createApp({ dataDir, imageProxy: false, tracker: false, adminEmails: "boss@test.org", limitFactor: 100 });
   server = app.server;
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = "http://127.0.0.1:" + server.address().port;
@@ -131,4 +131,31 @@ test("uploads accept only images; static files can't escape their folders", asyn
   assert.ok([400, 404].includes((await fetch(base + "/uploads/..%2fconfeine.db")).status));
   assert.equal((await fetch(base + "/server/index.js")).status, 404);
   assert.equal((await fetch(base + "/img?u=https://example.com/a.png")).status, 404, "proxy only serves known conference images");
+});
+
+test("admin: add a series by hand, review a submission, normal users are kept out", async () => {
+  await register("boss");
+  await register("zoe");
+  assert.equal((await call("zoe", "GET", "/api/admin/overview")).status, 403);
+  // Manual series with its first edition appears on the site.
+  let r = await call("boss", "POST", "/api/admin/series", { acronym: "MyConf", name: "Malaysian Conference on Examples", field: "agri", sub: "CROP",
+    organizer: "Example Society", website: "https://example-society.my/", tags: "food security, rice",
+    edition: { start: "2027-09-01", end: "2027-09-03", city: "Serdang", country: "MY", link: "https://example-society.my/2027" } });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  let list = (await call("anon", "GET", "/data/conferences.json")).json.conferences;
+  const mine = list.find((c) => c.acronym === "MyConf");
+  assert.ok(mine && mine.country === "MY" && mine.tags.includes("rice"));
+  // A scholar submits; it is hidden until approved.
+  r = await call("zoe", "POST", "/api/submissions", { acronym: "TestCon", name: "Test Conference on Soil", field: "agri", start: "2027-10-01",
+    end: "2027-10-02", city: "Kuala Lumpur", country: "MY", link: "https://testcon.example.org/2027" });
+  assert.equal(r.json.status, "pending");
+  assert.ok(!(await call("anon", "GET", "/data/conferences.json")).json.conferences.some((c) => c.acronym === "TestCon"));
+  assert.equal((await call("zoe", "POST", "/api/submissions", { acronym: "Bad", name: "Bad", field: "eng", start: "2027-10-01",
+    link: "https://waset.org/x-2027" })).json.error, "blocked_organizer");
+  r = await call("boss", "POST", `/api/admin/submissions/${r.json.id}/review`, { action: "approve" });
+  assert.equal(r.json.status, "approved");
+  list = (await call("anon", "GET", "/data/conferences.json")).json.conferences;
+  assert.ok(list.some((c) => c.acronym === "TestCon" && c.source === "submission"));
+  const ov = (await call("boss", "GET", "/api/admin/overview")).json;
+  assert.ok(ov.series >= 2 && ov.submissions === 0);
 });
