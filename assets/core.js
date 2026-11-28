@@ -124,6 +124,14 @@
     openalex_unavailable: ["学术数据库暂时连不上，请稍后再试", "The publication database is unreachable. Try again later."],
     too_many_requests: ["操作太频繁，请稍后再试", "Too many requests. Wait a moment and try again."],
     forbidden: ["你没有权限查看这里", "You don't have access to this"],
+    blocked_organizer: ["这个主办方在掠夺性会议名单上，不能收录", "This organizer is on our predatory-conference list and can't be listed"],
+    already_listed: ["这场会议已经收录了", "This conference is already listed"],
+    already_submitted: ["这场会议已经有人提交，正在审核", "Someone already submitted this conference; it's under review"],
+    invalid_dates: ["日期不对：请填写今天以后、三年以内的日期，结束不早于开始", "Check the dates: they must be in the next three years and end on or after the start"],
+    missing_link: ["请填写会议官网", "Please add the official website"],
+    invalid_link: ["官网链接需以 http:// 或 https:// 开头", "The website must start with http:// or https://"],
+    invalid_website: ["官网链接需以 http:// 或 https:// 开头", "The website must start with http:// or https://"],
+    invalid_field: ["请选择研究领域", "Please choose a field"],
   };
   CN.errText = function (e) {
     var m = e && ERRORS[e.code];
@@ -256,4 +264,4 @@
 /* Registry filled by home.js and pages.js; app.js routes to these. */
 window.CN.views = {};
 window.CN.cleanup = [];
-window.CN.SUBMIT_URL = "https://github.com/yangbohan0/WeChat/issues/new?template=add-conference.yml";
+window.CN.SUBMIT_URL = "#/submit";

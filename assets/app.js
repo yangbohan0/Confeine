@@ -25,7 +25,8 @@
       '<span class="brand-name">Confeine</span></a>' +
       '<nav class="nav-links">' + link("#/", "home", L("会议", "Conferences")) + link("#/scholars", "scholars", L("学者", "Scholars")) +
       link("#/rank", "rank", L("排行榜", "Leaderboard")) +
-      (CN.me ? link("#/messages", "messages", L("消息", "Messages"), '<span class="badge" id="nav-unread" hidden></span>') : "") + "</nav>" +
+      (CN.me ? link("#/messages", "messages", L("消息", "Messages"), '<span class="badge" id="nav-unread" hidden></span>') : "") +
+      (CN.me && CN.me.is_admin ? link("#/admin", "admin", L("数据中心", "Data center")) : "") + "</nav>" +
       '<div class="nav-right"><button type="button" class="lang" id="lang">' + (CN.lang === "zh" ? "EN" : "中文") + "</button>" +
       (CN.me ? '<a class="me-link" href="#/u/' + CN.me.id + '" title="' + esc(L("我的主页", "My profile")) + '">' + CN.avatar(CN.me, 34) + "</a>" +
         '<button type="button" class="linkbtn small" id="logout">' + esc(L("退出", "Sign out")) + "</button>" :
@@ -48,7 +49,7 @@
     $("#foot").innerHTML = '<div class="wrap foot-row"><p><b>Confeine</b> · ' + esc(L("每天一剂学术连接。查会议、找同行、结伴出发。", "Your daily dose of academic connection. Find conferences, meet peers, travel together.")) + "</p>" +
       "<p>" + esc(L("会议数据：", "Conference data: ")) + '<a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener">CCF Deadlines</a> (MIT)' +
       esc(L("，每周更新" + (gen ? "，最近 " + gen : ""), ", updated weekly" + (gen ? ", last " + gen : ""))) + " · " + esc(L("学术指标：", "Metrics: ")) +
-      '<a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> · <a href="' + CN.SUBMIT_URL + '" target="_blank" rel="noopener">' + esc(L("提交会议", "Submit a conference")) + "</a></p></div>";
+      '<a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> · <a href="' + CN.SUBMIT_URL + '">' + esc(L("提交会议", "Submit a conference")) + "</a></p></div>";
   }
 
   function currentRoute() {
@@ -58,7 +59,7 @@
     var query = new URLSearchParams(qs.split("#")[0]);
     var parts = path.split("/").filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
     var name = parts[0] || "home", arg = parts.slice(1).join("/");
-    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register" };
+    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", admin: "admin" };
     return { name: map[name] || "missing", arg: arg, query: query, path: path };
   }
 
@@ -87,6 +88,15 @@
     CN.unread++; renderBadge();
     CN.toast(L(m.user.name + "：", m.user.name + ": ") + m.body.slice(0, 60));
   });
+
+  // Fetch the conference list again (after an admin change or a new submission).
+  CN.reloadData = function () {
+    return fetch("data/conferences.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+      CN.data = d; CN.confs = d.conferences; CN.byId = {};
+      CN.confs.forEach(function (c) { CN.byId[c.id] = c; });
+      CN.prepare();
+    }).catch(function () {});
+  };
 
   CN.boot = function () {
     return Promise.all([

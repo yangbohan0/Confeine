@@ -99,6 +99,17 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
 const slug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 
+// "2027 MRS Spring Meeting", "65th IEEE Conference on …", "ICMAT (ICMAT 2027)" describe one edition;
+// the series keeps the name without year or edition number.
+function seriesName(name) {
+  return String(name || "")
+    .replace(/\(([^()]*)\)/g, (m, inner) => (/\b(19|20)\d\d\b/.test(inner) && inner.replace(/\b(19|20)\d\d\b/, "").trim().split(/\s+/).length <= 2 ? "" : m))
+    .replace(/[''’]?\b(19|20)\d\d\b/g, "")
+    .replace(/\b\d{1,3}(st|nd|rd|th)\b\s*/gi, "")
+    .replace(/\s+([,:;)])/g, "$1").replace(/\(\s*\)/g, "").replace(/\s{2,}/g, " ")
+    .replace(/^[\s,:;–-]+|[\s,:;–-]+$/g, "").trim() || String(name || "");
+}
+
 function seriesKeyFor(c) {
   if (c.source === "ccfddl") return "ccf-" + slug(c.acronym);
   return slug(c.acronym) + "-" + c.field;
@@ -136,12 +147,12 @@ function importBuild(db, data) {
       let s = getSeries.get(key);
       const rank = JSON.stringify(c.rank || {});
       if (!s) {
-        insSeries.run(key, c.acronym, c.name, c.organizer || "", websiteFromLink(c.link), c.field, c.sub || "", rank,
+        insSeries.run(key, c.acronym, seriesName(c.name), c.organizer || "", websiteFromLink(c.link), c.field, c.sub || "", rank,
           c.source === "ccfddl" ? "ccfddl" : "curated", now());
         s = getSeries.get(key);
         counts.series++;
       } else {
-        updSeries.run(c.acronym, c.name, c.organizer || "", websiteFromLink(c.link), c.field, c.sub || "", rank, now(), s.id);
+        updSeries.run(c.acronym, seriesName(c.name), c.organizer || "", websiteFromLink(c.link), c.field, c.sub || "", rank, now(), s.id);
       }
       const e = getEdition.get(c.id);
       const args = [c.start, c.end, c.dateText || "", c.placeText || "", c.city || null, c.country || null, c.mode || "in-person",
@@ -224,4 +235,4 @@ function saveEdition(db, seriesId, e, origin) {
 function getMeta(db, key) { const r = db.prepare("SELECT value FROM meta WHERE key = ?").get(key); return r ? r.value : null; }
 function setMeta(db, key, value) { db.prepare("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, String(value)); }
 
-module.exports = { ensure, importBuild, listConferences, createSeries, saveEdition, uniqueEditionId, getMeta, setMeta, seriesKeyFor, slug, now, parseJson };
+module.exports = { seriesName, ensure, importBuild, listConferences, createSeries, saveEdition, uniqueEditionId, getMeta, setMeta, seriesKeyFor, slug, now, parseJson };

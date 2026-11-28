@@ -171,7 +171,7 @@
       $("#wall").innerHTML = '<div class="empty"><h3>' + esc(fieldEmpty ? L("这个领域的会议正在收录中", "Conferences in this field are being added") : L("没有符合条件的会议", "No conferences match")) +
         "</h3><p>" + esc(L("放宽筛选条件试试；如果你知道这个领域的会议，欢迎提交。", "Try loosening the filters, or submit a conference you know.")) +
         '</p><div class="row-actions"><button type="button" class="btn ghost" data-reset="1">' + esc(L("清除筛选", "Clear filters")) +
-        '</button><a class="btn" target="_blank" rel="noopener" href="' + CN.SUBMIT_URL + '">' + esc(L("提交会议", "Submit a conference")) + "</a></div></div>";
+        '</button><a class="btn" href="' + CN.SUBMIT_URL + '">' + esc(L("提交会议", "Submit a conference")) + "</a></div></div>";
       return;
     }
     $("#wall").innerHTML = list.slice(0, shown).map(card).join("") +

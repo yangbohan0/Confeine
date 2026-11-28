@@ -1,0 +1,274 @@
+/* Admin console (#/admin) and the conference submission page (#/submit). */
+(function () {
+  "use strict";
+  var CN = window.CN, L = CN.L, esc = CN.esc, $ = CN.$;
+
+  function fieldSubLabel(f, s) { return CN.fieldName(f, s) || f; }
+  function dateRange(p) { return p.start + (p.end && p.end !== p.start ? " → " + p.end : ""); }
+  function placeOf(p) { return [p.city, CN.countryName(p.country)].filter(Boolean).join(" · "); }
+  function pct(x) { return Math.round((x || 0) * 100) + "%"; }
+
+  /* ============================================================ submit */
+  CN.views.submit = function (view) {
+    if (!CN.me) { location.hash = "#/login?next=" + encodeURIComponent("/submit"); return; }
+    view.innerHTML = '<div class="wrap page narrow"><div class="page-head"><h1>' + esc(L("提交一场会议", "Submit a conference")) + '</h1><p class="muted">' +
+      esc(L("知道一场值得去的学术会议还没收录？填写下面的信息，审核通过后会出现在会议墙上。主办方也欢迎提交自己的会议。",
+        "Know a worthwhile conference that's missing? Fill this in and it appears on the wall once reviewed. Organizers are welcome to submit their own.")) + "</p></div>" +
+      '<form id="sub-form" class="panel form-grid">' +
+      f("acronym", L("简称", "Acronym"), 'required maxlength="30" placeholder="ICAFS"') +
+      f("name", L("会议全称", "Full name"), 'required maxlength="200"') +
+      f("organizer", L("主办学会 / 大学", "Organizing society or university"), 'maxlength="160"', true) +
+      '<label class="f"><span>' + esc(L("研究领域", "Field")) + '</span><select name="fieldsub" required><option value="">—</option>' + CN.fieldOptions("", true) + "</select></label>" +
+      '<label class="f"><span>' + esc(L("形式", "Format")) + '</span><select name="mode"><option value="in-person">' + esc(L("线下", "In person")) + '</option><option value="hybrid">' +
+      esc(L("线上线下", "Hybrid")) + '</option><option value="online">' + esc(L("线上", "Online")) + "</option></select></label>" +
+      f("start", L("开始日期", "Start date"), 'type="date" required') + f("end", L("结束日期", "End date"), 'type="date" required') +
+      f("city", L("城市", "City"), 'maxlength="80"') +
+      '<label class="f"><span>' + esc(L("国家 / 地区", "Country / region")) + '</span><select name="country"><option value="">—</option>' + CN.countryOptions("") + "</select></label>" +
+      f("link", L("会议官网", "Official website"), 'type="url" required placeholder="https://"', true) +
+      f("deadline", L("投稿截止日期（可选）", "Paper deadline (optional)"), 'type="date"') +
+      '<label class="f"><span>' + esc(L("宣传海报（可选）", "Poster (optional)")) + '</span><input type="file" name="poster" accept="image/png,image/jpeg,image/webp"></label>' +
+      '<p class="muted small wide">' + esc(L("我们只收录学会、大学和正规学术机构主办的会议，商业办会公司和掠夺性会议不会通过。", "We list meetings run by learned societies, universities and academic institutions. Commercial conference mills are not accepted.")) + "</p>" +
+      '<div class="row-actions wide"><button class="btn sun" type="submit">' + esc(L("提交审核", "Submit for review")) + "</button></div></form>" +
+      '<section class="panel"><h2>' + esc(L("我提交的会议", "My submissions")) + '</h2><ul class="admin-list" id="my-subs"><li class="muted">…</li></ul></section></div>';
+
+    function f(name, label, attrs, wide) { return '<label class="f' + (wide ? " wide" : "") + '"><span>' + esc(label) + '</span><input name="' + name + '" ' + attrs + "></label>"; }
+    function loadMine() {
+      CN.api("GET", "/api/submissions/mine").then(function (j) {
+        var STATUS = { pending: L("审核中", "In review"), approved: L("已上线", "Live"), rejected: L("未通过", "Not accepted") };
+        $("#my-subs").innerHTML = j.submissions.length ? j.submissions.map(function (s) {
+          return '<li><span><b>' + esc(s.data.acronym + " " + s.data.start.slice(0, 4)) + "</b><small>" + esc(s.data.name) + " · " + esc(dateRange(s.data)) + "</small>" +
+            (s.review_note ? "<small>" + esc(L("审核意见：", "Note: ") + s.review_note) + "</small>" : "") + '</span><span class="chip st-' + s.status + '">' + esc(STATUS[s.status]) + "</span>" +
+            (s.conf_id ? ' <a class="linkbtn" href="#/c/' + encodeURIComponent(s.conf_id) + '">' + esc(L("查看", "View")) + "</a>" : "") + "</li>";
+        }).join("") : '<li class="muted">' + esc(L("还没有提交过", "Nothing submitted yet")) + "</li>";
+      });
+    }
+    loadMine();
+    $("#sub-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var fm = e.target, fs = fm.fieldsub.value.split(":"), poster = fm.poster.files[0];
+      var body = { acronym: fm.acronym.value, name: fm.name.value, organizer: fm.organizer.value, field: fs[0], sub: fs[1] || "", mode: fm.mode.value,
+        start: fm.start.value, end: fm.end.value || fm.start.value, city: fm.city.value, country: fm.country.value, link: fm.link.value, deadline: fm.deadline.value };
+      CN.api("POST", "/api/submissions", body).then(function (s) {
+        return poster ? CN.api("POST", "/api/submissions/" + s.id + "/poster", undefined, poster).then(function () { return s; }) : s;
+      }).then(function (s) {
+        fm.reset();
+        CN.toast(s.status === "approved" ? L("已上线", "Published") : L("已提交，审核通过后会出现在会议墙上", "Submitted. It will appear once reviewed."));
+        if (s.status === "approved") CN.reloadData();
+        loadMine();
+      }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
+  };
+
+  /* ============================================================= admin */
+  CN.views.admin = function (view, query) {
+    if (!CN.me || !CN.me.is_admin) {
+      view.innerHTML = '<div class="wrap page"><div class="empty"><h3>' + esc(L("只有管理员可以进入数据中心", "Only admins can open the data center")) + "</h3></div></div>";
+      return;
+    }
+    var tab = query.get("tab") || "review";
+    var TABS = [["review", L("审核队列", "Review queue")], ["submissions", L("学者投稿", "Submissions")], ["series", L("会议系列", "Series")],
+      ["new", L("新建系列", "New series")], ["coverage", L("学科覆盖", "Coverage")]];
+    view.innerHTML = '<div class="wrap page"><div class="page-head admin-head"><div><p class="eyebrow">Confeine</p><h1>' + esc(L("数据中心", "Data center")) +
+      '</h1><p class="muted">' + esc(L("核心会议数据库：追踪程序的发现、学者投稿和会议系列都在这里管理。", "The core conference database: tracker findings, submissions and series.")) + "</p></div>" +
+      '<button class="btn sun" id="run-tracker">' + esc(L("立即运行一轮追踪", "Run the tracker now")) + "</button></div>" +
+      '<div class="stat-row" id="ov"></div>' +
+      '<div class="tabs">' + TABS.map(function (t) { return '<a class="' + (tab === t[0] ? "on" : "") + '" href="#/admin?tab=' + t[0] + '">' + esc(t[1]) + "</a>"; }).join("") + "</div>" +
+      '<div id="admin-body"><p class="muted">…</p></div></div>';
+
+    function overview() {
+      CN.api("GET", "/api/admin/overview").then(function (o) {
+        function st(n, label, warn) { return '<div class="ov' + (warn && n ? " warn" : "") + '"><b>' + n + "</b><span>" + esc(label) + "</span></div>"; }
+        $("#ov").innerHTML = st(o.series, L("会议系列", "series")) + st(o.tracked, L("自动追踪中", "tracked")) + st(o.upcoming, L("即将举办的届次", "upcoming editions")) +
+          st(o.verified30, L("30 天内官网核实", "verified in 30 days")) + st(o.reviews, L("待审核发现", "findings to review"), true) +
+          st(o.submissions, L("待审投稿", "submissions to review"), true) + st(o.checks24h, L("24 小时内检查网页", "pages checked in 24h"));
+        if (tab === "coverage") coverage(o);
+      });
+    }
+    overview();
+    $("#run-tracker").addEventListener("click", function () {
+      CN.api("POST", "/api/admin/tracker/run").then(function () { CN.toast(L("追踪已开始，几分钟后刷新查看结果", "Tracker started. Refresh in a few minutes.")); });
+    });
+
+    var body = $("#admin-body");
+    if (tab === "review") review();
+    else if (tab === "submissions") submissions();
+    else if (tab === "series") seriesList(query.get("id"));
+    else if (tab === "new") newSeries();
+
+    /* ---------------- review queue ---------------- */
+    function review() {
+      CN.api("GET", "/api/admin/review").then(function (j) {
+        if (!j.items.length) { body.innerHTML = '<div class="empty"><h3>' + esc(L("没有待审核的发现", "Nothing to review")) + "</h3><p>" + esc(L("追踪程序发现新届次或日期变动时，会出现在这里。", "New editions and date changes found by the tracker appear here.")) + "</p></div>"; return; }
+        body.innerHTML = '<div class="review-list">' + j.items.map(function (it) {
+          var p = it.proposal, cur = it.current;
+          var kind = it.kind === "new_edition" ? L("发现新届次", "New edition") : L("日期可能变了", "Dates may have changed");
+          return '<article class="review" data-id="' + it.id + '"><div class="review-top"><span class="chip ' + (it.kind === "new_edition" ? "chip-top" : "warn-chip") + '">' + esc(kind) +
+            '</span><b>' + esc(it.series.acronym + " " + (p.year || "")) + '</b><span class="muted small">' + esc(it.series.name + " · " + fieldSubLabel(it.series.field, it.series.sub)) +
+            '</span><span class="conf-meter" title="' + esc(L("识别可信度", "Confidence")) + '">' + pct(it.confidence) + "</span></div>" +
+            '<div class="review-body">' + (cur ? '<div><small class="muted">' + esc(L("现在", "Now")) + "</small><p>" + esc(dateRange(cur) + " · " + placeOf(cur)) + "</p></div>" : "") +
+            '<div><small class="muted">' + esc(cur ? L("官网显示", "Website says") : L("识别结果", "Found")) + "</small><p><b>" + esc(dateRange(p)) + "</b> · " + esc(placeOf(p) || L("城市未识别", "city not found")) + "</p></div>" +
+            '<blockquote>“…' + esc(it.evidence.snippet || "") + '…”</blockquote><a href="' + esc(CN.safeUrl(it.evidence.url) || "#") + '" target="_blank" rel="noopener" class="small">' + esc(L("打开官网核对 ↗", "Check the official page ↗")) + "</a></div>" +
+            '<form class="review-edit" hidden><input name="start" type="date" value="' + esc(p.start) + '"><input name="end" type="date" value="' + esc(p.end) + '">' +
+            '<input name="city" value="' + esc(p.city || "") + '" placeholder="' + esc(L("城市", "City")) + '"><select name="country"><option value="">—</option>' + CN.countryOptions(p.country || "") + "</select>" +
+            '<input name="link" value="' + esc(p.link || "") + '"></form>' +
+            '<div class="row-actions"><button class="btn small" data-act="approve">' + esc(L("通过", "Approve")) + '</button><button class="btn ghost small" data-act="edit">' + esc(L("修改", "Edit")) +
+            '</button><button class="btn ghost small" data-act="reject">' + esc(L("拒绝", "Reject")) + "</button></div></article>";
+        }).join("") + "</div>";
+      });
+      body.onclick = function (e) {
+        var b = e.target.closest("[data-act]"); if (!b) return;
+        var card = b.closest(".review"), id = card.dataset.id, form = $(".review-edit", card), act = b.dataset.act;
+        if (act === "edit") { form.hidden = !form.hidden; b.textContent = form.hidden ? L("修改", "Edit") : L("收起", "Close"); return; }
+        var payload = { action: act };
+        if (act === "approve" && !form.hidden) payload.edits = { start: form.start.value, end: form.end.value, city: form.city.value, country: form.country.value, link: form.link.value };
+        CN.api("POST", "/api/admin/review/" + id, payload).then(function () {
+          card.remove(); CN.toast(act === "approve" ? L("已更新到数据库", "Saved to the database") : L("已拒绝", "Rejected")); overview(); CN.reloadData();
+        }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+      };
+    }
+
+    /* ---------------- submissions ---------------- */
+    function submissions() {
+      CN.api("GET", "/api/admin/submissions?status=pending").then(function (j) {
+        if (!j.submissions.length) { body.innerHTML = '<div class="empty"><h3>' + esc(L("没有待审核的投稿", "No submissions waiting")) + "</h3></div>"; return; }
+        body.innerHTML = '<div class="review-list">' + j.submissions.map(function (s) {
+          var d = s.data;
+          return '<article class="review" data-sid="' + s.id + '"><div class="review-top"><span class="chip">' + esc(L("学者投稿", "Submission")) + "</span><b>" + esc(d.acronym + " " + d.start.slice(0, 4)) +
+            '</b><span class="muted small">' + esc(d.name + " · " + fieldSubLabel(d.field, d.sub)) + "</span></div>" +
+            '<div class="review-body"><p><b>' + esc(dateRange(d)) + "</b> · " + esc(placeOf(d)) + " · " + esc(d.mode) + "</p>" +
+            "<p>" + esc(L("主办：", "Organizer: ") + (d.organizer || "—")) + " · " + esc(L("提交人：", "By: ") + (s.user ? s.user.name : "?")) + "</p>" +
+            (d.image ? '<img class="sub-poster" src="' + esc(d.image) + '" alt="">' : "") +
+            '<a href="' + esc(CN.safeUrl(d.link) || "#") + '" target="_blank" rel="noopener" class="small">' + esc(L("打开官网核对 ↗", "Check the official website ↗")) + "</a></div>" +
+            '<div class="row-actions"><input class="note" placeholder="' + esc(L("审核意见（可选，提交人可见）", "Note to submitter (optional)")) + '"><button class="btn small" data-sact="approve">' + esc(L("通过", "Approve")) +
+            '</button><button class="btn ghost small" data-sact="reject">' + esc(L("拒绝", "Reject")) + "</button></div></article>";
+        }).join("") + "</div>";
+      });
+      body.onclick = function (e) {
+        var b = e.target.closest("[data-sact]"); if (!b) return;
+        var card = b.closest(".review");
+        CN.api("POST", "/api/admin/submissions/" + card.dataset.sid + "/review", { action: b.dataset.sact, note: $(".note", card).value }).then(function () {
+          card.remove(); CN.toast(L("已处理", "Done")); overview(); CN.reloadData();
+        }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+      };
+    }
+
+    /* ---------------- series ---------------- */
+    function seriesList(openId) {
+      body.innerHTML = '<div class="toolbar"><input id="sq" type="search" placeholder="' + esc(L("搜索简称、全称或主办方", "Search acronym, name or organizer")) + '"><select id="sf"><option value="">' +
+        esc(L("全部领域", "All fields")) + "</option>" + CN.fieldOptions("") + '</select><span></span></div><div class="series-wrap"><div id="slist"></div><aside id="sdetail" class="panel" hidden></aside></div>';
+      var t;
+      function load() {
+        var p = new URLSearchParams();
+        if ($("#sq").value) p.set("q", $("#sq").value);
+        if ($("#sf").value) p.set("field", $("#sf").value);
+        CN.api("GET", "/api/admin/series?" + p).then(function (j) {
+          $("#slist").innerHTML = '<div class="table-scroll"><table class="stable"><thead><tr><th>' + esc(L("系列", "Series")) + "</th><th>" + esc(L("领域", "Field")) + "</th><th>" +
+            esc(L("下一届", "Next")) + "</th><th>" + esc(L("上次检查", "Last check")) + "</th><th>" + esc(L("追踪", "Tracking")) + "</th></tr></thead><tbody>" +
+            j.series.map(function (s) {
+              return '<tr data-sid="' + s.id + '"><td><b>' + esc(s.acronym) + "</b><small>" + esc(s.name) + "</small></td><td>" + esc(fieldSubLabel(s.field, s.sub)) + "</td><td>" + esc(s.next_start || "—") +
+                "</td><td>" + esc(s.last_checked_at ? s.last_checked_at.slice(0, 10) : L("未检查", "never")) + (s.check_failures ? ' <span class="chip warn-chip">' + esc(L("访问失败 ", "failed ") + s.check_failures) + "</span>" : "") +
+                "</td><td>" + (s.tracking ? "✓" : "—") + "</td></tr>";
+            }).join("") + "</tbody></table></div>" + (j.series.length >= 500 ? '<p class="muted small">' + esc(L("只显示前 500 个，请用搜索缩小范围", "Showing the first 500; search to narrow down")) + "</p>" : "");
+        });
+      }
+      $("#sq").addEventListener("input", function () { clearTimeout(t); t = setTimeout(load, 250); });
+      $("#sf").addEventListener("change", load);
+      $("#slist").addEventListener("click", function (e) { var tr = e.target.closest("[data-sid]"); if (tr) detail(tr.dataset.sid); });
+      load();
+      if (openId) detail(openId);
+    }
+
+    function detail(id) {
+      var box = $("#sdetail");
+      box.hidden = false;
+      box.innerHTML = '<p class="muted">…</p>';
+      CN.api("GET", "/api/admin/series/" + id).then(function (j) {
+        var s = j.series;
+        box.innerHTML = '<div class="panel-head"><h2>' + esc(s.acronym) + '</h2><button class="linkbtn" id="sclose">✕</button></div>' +
+          '<form id="sform" class="form-grid one">' +
+          inp("name", L("全称", "Name"), s.name) + inp("organizer", L("主办方", "Organizer"), s.organizer) + inp("website", L("系列官网（追踪起点）", "Series website (tracker start page)"), s.website) +
+          '<label class="f"><span>' + esc(L("主标签：领域", "Primary: field")) + '</span><select name="fieldsub">' + CN.fieldOptions(s.sub ? s.field + ":" + s.sub : s.field, true) + "</select></label>" +
+          inp("tags", L("副标签（逗号分隔：相关学科或关键词）", "Secondary tags (comma separated)"), (s.tags || []).join(", ")) +
+          '<label class="f"><span>' + esc(L("举办频率", "Frequency")) + '</span><select name="frequency">' + opt("annual", L("每年", "Annual"), s.frequency) + opt("biennial", L("两年一届", "Biennial"), s.frequency) + opt("irregular", L("不定期", "Irregular"), s.frequency) + "</select></label>" +
+          '<label class="f"><span>' + esc(L("等级", "Tier")) + '</span><select name="tier">' + opt("flagship", L("旗舰", "Flagship"), s.tier) + opt("major", L("重要", "Major"), s.tier) + opt("regional", L("区域性", "Regional"), s.tier) + "</select></label>" +
+          '<label class="f-check"><input type="checkbox" name="tracking"' + (s.tracking ? " checked" : "") + "><span>" + esc(L("自动追踪这个系列", "Track this series automatically")) + "</span></label>" +
+          '<div class="row-actions"><button class="btn small" type="submit">' + esc(L("保存", "Save")) + '</button><button class="btn ghost small" type="button" id="check-now">' + esc(L("立即检查官网", "Check website now")) + "</button></div></form>" +
+          '<div id="check-result"></div>' +
+          '<h3 class="sub-h">' + esc(L("届次", "Editions")) + '</h3><ul class="admin-list">' + j.editions.map(function (e) {
+            return "<li><span><b>" + esc(e.year) + "</b> " + esc(dateRange(e)) + "<small>" + esc(placeOf(e)) + " · " + esc(e.origin) + (e.verified_at ? " · " + L("核实于 ", "verified ") + e.verified_at.slice(0, 10) : "") + "</small></span>" +
+              (e.status === "cancelled" ? '<span class="chip">' + esc(L("已取消", "cancelled")) + "</span>" : "") + "</li>";
+          }).join("") + "</ul>" +
+          '<form id="eform" class="form-grid one"><h3 class="sub-h">' + esc(L("添加 / 修改一届", "Add or update an edition")) + "</h3>" +
+          '<div class="inline-form wrapy"><input name="start" type="date" required><input name="end" type="date" required><input name="city" placeholder="' + esc(L("城市", "City")) + '">' +
+          '<select name="country"><option value="">—</option>' + CN.countryOptions("") + '</select><input name="link" placeholder="https://"><input name="deadline" type="date" title="' + esc(L("投稿截止", "Paper deadline")) + '"></div>' +
+          '<div class="row-actions"><button class="btn small" type="submit">' + esc(L("保存这一届", "Save edition")) + "</button></div></form>" +
+          '<h3 class="sub-h">' + esc(L("最近的追踪记录", "Recent tracker checks")) + '</h3><ul class="admin-list small">' + (j.checks.length ? j.checks.map(function (c) {
+            return "<li><span>" + esc(c.fetched_at.slice(0, 16).replace("T", " ")) + " · " + esc(c.outcome) + "<small>" + esc(c.url) + "</small></span></li>";
+          }).join("") : '<li class="muted">' + esc(L("还没有检查过", "Not checked yet")) + "</li>") + "</ul>";
+        $("#sclose").onclick = function () { box.hidden = true; };
+        $("#sform").onsubmit = function (e) {
+          e.preventDefault();
+          var fm = e.target, fs = fm.fieldsub.value.split(":");
+          CN.api("PUT", "/api/admin/series/" + id, { name: fm.name.value, organizer: fm.organizer.value, website: fm.website.value, field: fs[0], sub: fs[1] || "",
+            tags: fm.tags.value, frequency: fm.frequency.value, tier: fm.tier.value, tracking: fm.tracking.checked })
+            .then(function () { CN.toast(L("已保存", "Saved")); CN.reloadData(); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        };
+        $("#eform").onsubmit = function (e) {
+          e.preventDefault();
+          var fm = e.target;
+          CN.api("POST", "/api/admin/series/" + id + "/editions", { start: fm.start.value, end: fm.end.value, city: fm.city.value, country: fm.country.value, link: fm.link.value, deadline: fm.deadline.value })
+            .then(function () { CN.toast(L("已保存这一届", "Edition saved")); CN.reloadData(); detail(id); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        };
+        $("#check-now").onclick = function () {
+          $("#check-result").innerHTML = '<p class="muted small">' + esc(L("正在访问官网…", "Reading the website…")) + "</p>";
+          CN.api("POST", "/api/admin/series/" + id + "/check").then(function (r) {
+            $("#check-result").innerHTML = '<div class="check-box"><b>' + esc(r.outcome) + "</b>" + r.actions.map(function (a) {
+              return "<p>" + esc(a.type + ": " + (a.to ? a.from.join("→") + " ⇒ " + a.to.join("→") : (a.start || "") + (a.end ? "→" + a.end : "") + " " + (a.city || ""))) + "</p>";
+            }).join("") + r.pages.map(function (p) { return '<p class="muted small">' + esc((p.ok ? "✓ " : "✗ " + (p.reason || "") + " ") + p.url) + "</p>"; }).join("") + "</div>";
+            overview();
+          }).catch(function (err) { $("#check-result").innerHTML = '<p class="muted">' + esc(CN.errText(err)) + "</p>"; });
+        };
+      });
+    }
+    function inp(name, label, val) { return '<label class="f"><span>' + esc(label) + '</span><input name="' + name + '" value="' + esc(val || "") + '"></label>'; }
+    function opt(v, label, cur) { return '<option value="' + v + '"' + (v === cur ? " selected" : "") + ">" + esc(label) + "</option>"; }
+
+    /* ---------------- new series ---------------- */
+    function newSeries() {
+      body.innerHTML = '<form id="nform" class="panel form-grid"><h2 class="wide">' + esc(L("新建会议系列", "New conference series")) + '</h2><p class="muted small wide">' +
+        esc(L("一个系列收录一次，以后每一届都由追踪程序自动跟进。系列官网填学会的会议页或会议主页。", "Add a series once; the tracker follows every future edition. Use the society's meetings page or the conference home page as the website.")) + "</p>" +
+        inp("acronym", L("简称", "Acronym"), "") + inp("name", L("全称（不含年份）", "Name (without year)"), "") + inp("organizer", L("主办学会 / 机构", "Organizer"), "") + inp("website", L("系列官网", "Series website"), "") +
+        '<label class="f"><span>' + esc(L("主标签：领域", "Primary: field")) + '</span><select name="fieldsub" required><option value="">—</option>' + CN.fieldOptions("", true) + "</select></label>" +
+        inp("tags", L("副标签（逗号分隔）", "Secondary tags (comma separated)"), "") +
+        '<label class="f"><span>' + esc(L("举办频率", "Frequency")) + '</span><select name="frequency">' + opt("annual", L("每年", "Annual"), "annual") + opt("biennial", L("两年一届", "Biennial")) + opt("irregular", L("不定期", "Irregular")) + "</select></label>" +
+        '<label class="f"><span>' + esc(L("等级", "Tier")) + '</span><select name="tier">' + opt("flagship", L("旗舰", "Flagship")) + opt("major", L("重要", "Major"), "major") + opt("regional", L("区域性", "Regional")) + "</select></label>" +
+        '<h3 class="wide sub-h">' + esc(L("最近一届（可选）", "Latest edition (optional)")) + "</h3>" +
+        '<label class="f"><span>' + esc(L("开始", "Start")) + '</span><input name="start" type="date"></label><label class="f"><span>' + esc(L("结束", "End")) + '</span><input name="end" type="date"></label>' +
+        inp("city", L("城市", "City"), "") + '<label class="f"><span>' + esc(L("国家 / 地区", "Country")) + '</span><select name="country"><option value="">—</option>' + CN.countryOptions("") + "</select></label>" +
+        inp("link", L("这一届的网页", "Edition page"), "") + '<label class="f"><span>' + esc(L("投稿截止", "Paper deadline")) + '</span><input name="deadline" type="date"></label>' +
+        '<div class="row-actions wide"><button class="btn sun" type="submit">' + esc(L("创建", "Create")) + "</button></div></form>";
+      $("#nform").onsubmit = function (e) {
+        e.preventDefault();
+        var fm = e.target, fs = fm.fieldsub.value.split(":");
+        var payload = { acronym: fm.acronym.value, name: fm.name.value, organizer: fm.organizer.value, website: fm.website.value, field: fs[0], sub: fs[1] || "",
+          tags: fm.tags.value, frequency: fm.frequency.value, tier: fm.tier.value };
+        if (fm.start.value) payload.edition = { start: fm.start.value, end: fm.end.value || fm.start.value, city: fm.city.value, country: fm.country.value, link: fm.link.value, deadline: fm.deadline.value };
+        CN.api("POST", "/api/admin/series", payload).then(function (j) {
+          CN.toast(L("系列已创建", "Series created")); CN.reloadData(); location.hash = "#/admin?tab=series&id=" + j.id;
+        }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+      };
+    }
+
+    /* ---------------- coverage ---------------- */
+    function coverage(o) {
+      var by = {};
+      o.byField.forEach(function (r) { by[r.field] = r; });
+      body.innerHTML = '<div class="table-scroll"><table class="stable"><thead><tr><th>' + esc(L("学科", "Field")) + "</th><th>" + esc(L("会议系列", "Series")) + "</th><th>" + esc(L("即将举办", "Upcoming")) +
+        "</th><th></th></tr></thead><tbody>" + CN.data.fields.map(function (f) {
+          var r = by[f.id] || { series: 0, editions: 0 };
+          var w = Math.min(100, r.series);
+          return "<tr><td><b>" + esc(CN.name(f)) + "</b></td><td>" + r.series + "</td><td>" + r.editions + '</td><td class="cov"><span style="width:' + w + '%"></span></td></tr>';
+        }).join("") + '</tbody></table></div><p class="muted small">' + esc(L("条形长度按 100 个系列为满格。系列少的学科是下一步重点补充的方向。", "Bars are full at 100 series. Fields with few series are where to add next.")) + "</p>";
+    }
+  };
+})();

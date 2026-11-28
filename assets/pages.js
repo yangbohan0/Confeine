@@ -108,6 +108,7 @@
       '<div class="chips">' + CN.rankChips(c) + '<span class="chip light">' + esc(CN.fieldName(c.field, c.sub)) + "</span>" +
       (c._status === "live" ? '<span class="live-pill">' + esc(L("正在召开", "Live now")) + "</span>" : c._status === "past" ? '<span class="chip light">' + esc(L("已结束", "Ended")) + "</span>" : "") + "</div>" +
       "<h1>" + esc(c.acronym + " " + c.year) + '</h1><p class="conf-full">' + esc(c.name) + "</p>" +
+      (c.organizer ? '<p class="conf-org">' + esc(L("主办：", "Organized by ") + c.organizer) + "</p>" : "") +
       '<p class="conf-when">' + esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) +
       (c.mode === "hybrid" ? '<span class="sep">·</span>' + esc(L("线上线下", "Hybrid")) : "") + "</p>" +
       '<div class="conf-actions" id="att-actions"></div></div></section>' +
@@ -132,7 +133,10 @@
       '<section class="panel"><h2>' + esc(L("投稿截止", "Deadlines")) + '</h2><ul class="deadlines" id="deadlines"></ul>' +
       (link ? '<a class="btn block" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(L("会议官网 ↗", "Official website ↗")) + "</a>" : "") + "</section>" +
       '<section class="panel"><div class="panel-head"><h2>' + esc(L("参会学者", "Who's going")) + '</h2><span class="muted small" id="going-count"></span></div><div id="attendees"></div></section>' +
-      '<section class="panel muted small"><p>' + esc(L("日期与截止时间请以官网为准；截止时间已换算为你的本地时间。", "Confirm dates on the official website. Deadlines are in your local time.")) + "</p>" +
+      '<section class="panel muted small">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已对照官网核实", "Dates checked on the official website")) + (c.verifiedOn ? esc(L("（" + c.verifiedOn.slice(0, 10) + "）", " (" + c.verifiedOn.slice(0, 10) + ")")) : "") +
+        ' <a href="' + esc(c.verifiedAt) + '" target="_blank" rel="noopener">' + esc(L("来源", "source")) + "</a></p>" : "") +
+      (c.source === "submission" ? "<p>" + esc(L("由学者或主办方提交，经 Confeine 审核。", "Submitted by a scholar or organizer and reviewed by Confeine.")) + "</p>" : "") +
+      "<p>" + esc(L("日期与截止时间请以官网为准；截止时间已换算为你的本地时间。", "Confirm dates on the official website. Deadlines are in your local time.")) + "</p>" +
       '<p><button type="button" class="linkbtn" id="ics">' + esc(L("加入我的日历", "Add to my calendar")) + "</button></p></section>" +
       "</aside></div>";
 
@@ -266,6 +270,9 @@
     var codes = Object.keys(CN.data.countries).sort(function (a, b) { return CN.countryName(a).localeCompare(CN.countryName(b), CN.lang === "zh" ? "zh" : "en"); });
     return codes.map(function (c) { return '<option value="' + c + '"' + (sel === c ? " selected" : "") + ">" + esc(CN.countryName(c)) + "</option>"; }).join("");
   }
+
+  CN.fieldOptions = fieldOptions;
+  CN.countryOptions = countryOptions;
 
   CN.views.scholars = function (view, query) {
     var mode = query.get("tab") === "similar" && CN.me ? "similar" : "all";
