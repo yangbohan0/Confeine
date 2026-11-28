@@ -1,0 +1,31 @@
+# Conferences outside the automatic sources (any discipline).
+# Add one entry per conference edition, then run: python3 scripts/build_data.py
+#
+# Fields
+#   acronym     short name, e.g. ASCO                      (required)
+#   name        full official name                         (required)
+#   field       one of: cs eng math phys chem bio med earth econ soc edu law hum   (required)
+#   sub         optional sub-field id (only cs has sub-fields today: AI CG CT DB DS HI MX NW SC SE)
+#   start, end  YYYY-MM-DD                                  (required; end defaults to start)
+#   city        city name
+#   country     ISO 3166-1 alpha-2 code (US, CN, DE ...) or English country name
+#   mode        in-person | hybrid | online                (default in-person)
+#   link        official website (https://...)
+#   deadlines   list of {type: abstract|paper, date: "YYYY-MM-DD HH:MM:SS", timezone: AoE|UTC+8|..., note}
+#   rank        optional, e.g. {core: A}
+#   id          optional unique id; defaults to acronym + year. Reuse an imported id to override it.
+#
+# Only add conferences whose dates you have checked on the official website.
+#
+# Example (remove the leading "# " to use):
+# - acronym: EXAMPLE
+#   name: International Conference on Examples
+#   field: med
+#   start: 2027-06-04
+#   end: 2027-06-08
+#   city: Chicago
+#   country: US
+#   link: https://example.org/2027
+#   deadlines:
+#     - {type: abstract, date: "2027-02-10 23:59:59", timezone: UTC-6}
+[]

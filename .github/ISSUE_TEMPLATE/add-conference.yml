@@ -1,0 +1,71 @@
+name: 提交会议 / Add a conference
+description: 推荐一场学术会议，维护者核实后加入网站。Suggest a conference; a maintainer checks it and adds it to the site.
+title: "[会议 Conference] "
+labels: ["new-conference"]
+body:
+  - type: input
+    id: acronym
+    attributes:
+      label: 会议简称 / Acronym
+      placeholder: ASCO 2027
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: 会议全称 / Full name
+    validations:
+      required: true
+  - type: dropdown
+    id: field
+    attributes:
+      label: 研究领域 / Field
+      options:
+        - 计算机科学 Computer Science
+        - 工程技术 Engineering
+        - 数学与统计 Mathematics & Statistics
+        - 物理学与天文学 Physics & Astronomy
+        - 化学与材料 Chemistry & Materials
+        - 生命科学 Life Sciences
+        - 医学与健康 Medicine & Health
+        - 地球与环境科学 Earth & Environmental Sciences
+        - 经济与管理 Economics & Management
+        - 社会科学 Social Sciences
+        - 教育学 Education
+        - 法学 Law
+        - 人文与艺术 Humanities & Arts
+    validations:
+      required: true
+  - type: input
+    id: dates
+    attributes:
+      label: 会议日期 / Dates
+      placeholder: 2027-06-04 至 2027-06-08
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: 城市与国家 / City and country
+      placeholder: Chicago, USA
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: 官网 / Official website
+      placeholder: https://
+    validations:
+      required: true
+  - type: textarea
+    id: deadlines
+    attributes:
+      label: 投稿截止 / Submission deadlines
+      description: 日期、时间和时区（如 AoE、UTC+8）。Date, time and time zone.
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: 确认 / Confirm
+      options:
+        - label: 以上信息已在会议官网核实 / I checked these details on the official website
+          required: true
