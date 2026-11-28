@@ -840,6 +840,19 @@ function createApp(opts = {}) {
                        GROUP BY a.conf_id`).all()) {
       out[r.conf_id].top = { id: r.id, name: r.name, avatar: r.avatar, citations: r.citations, h_index: r.h_index, institution: r.institution };
     }
+    // Heat: who is following a conference, newer interest weighing more (half-life of two weeks).
+    const nowMs = Date.now();
+    const decay = (iso) => Math.pow(0.5, Math.max(0, nowMs - Date.parse(iso)) / (14 * 864e5));
+    for (const r of q("SELECT conf_id, status, created_at FROM attendance").all()) {
+      const o = out[r.conf_id] || (out[r.conf_id] = { going: 0, interested: 0, groups: 0, photos: 0 });
+      o.hot = (o.hot || 0) + (r.status === "going" ? 3 : 1) * (0.4 + 0.6 * decay(r.created_at));
+      if (nowMs - Date.parse(r.created_at) < 7 * 864e5) o.week = (o.week || 0) + 1;
+    }
+    for (const r of q("SELECT conf_id, created_at FROM groups").all()) {
+      const o = out[r.conf_id];
+      if (o) o.hot = (o.hot || 0) + 2 * (0.4 + 0.6 * decay(r.created_at));
+    }
+    for (const o of Object.values(out)) if (o.hot) o.hot = +o.hot.toFixed(2);
     return { conferences: out, scholars: q("SELECT COUNT(*) n FROM users").get().n };
   });
 

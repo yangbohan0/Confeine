@@ -190,7 +190,7 @@
       var y = 70 + i * 9, a = 6 + ((h >> (i * 4)) % 8);
       hills += '<path d="M0 ' + y + " Q 25 " + (y - a) + " 50 " + y + " T 100 " + (y - (a >> 1)) + ' V100 H0Z" fill="#fff" opacity="' + (0.16 + i * 0.12) + '"/>';
     }
-    var label = String(c.acronym || "").slice(0, 14);
+    var label = String(c.acronym || "").slice(0, 20);
     // Fit the name inside the card: roughly 0.66em per capital letter across 88 units.
     var size = Math.min(17, Math.max(7, 88 / (label.length * 0.66)));
     return '<svg class="gen-cover" viewBox="0 0 100 62.5" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
@@ -259,6 +259,42 @@
     location.hash = "#/login?next=" + encodeURIComponent(location.hash.slice(1) || "/");
     return false;
   };
+})();
+
+/* Where the viewer is: profile country, else a choice saved in this browser, else a guess from the time zone. */
+(function () {
+  var CN = window.CN;
+  var TZ = {
+    "Asia/Kuala_Lumpur": "MY", "Asia/Kuching": "MY", "Asia/Singapore": "SG", "Asia/Jakarta": "ID", "Asia/Makassar": "ID", "Asia/Bangkok": "TH",
+    "Asia/Manila": "PH", "Asia/Ho_Chi_Minh": "VN", "Asia/Saigon": "VN", "Asia/Phnom_Penh": "KH", "Asia/Brunei": "BN", "Asia/Yangon": "MM",
+    "Asia/Shanghai": "CN", "Asia/Chongqing": "CN", "Asia/Urumqi": "CN", "Asia/Hong_Kong": "HK", "Asia/Macau": "MO", "Asia/Taipei": "TW",
+    "Asia/Tokyo": "JP", "Asia/Seoul": "KR", "Asia/Kolkata": "IN", "Asia/Calcutta": "IN", "Asia/Dhaka": "BD", "Asia/Karachi": "PK", "Asia/Colombo": "LK",
+    "Asia/Kathmandu": "NP", "Asia/Dubai": "AE", "Asia/Qatar": "QA", "Asia/Riyadh": "SA", "Asia/Tehran": "IR", "Asia/Jerusalem": "IL", "Europe/Istanbul": "TR",
+    "Europe/London": "GB", "Europe/Dublin": "IE", "Europe/Paris": "FR", "Europe/Berlin": "DE", "Europe/Madrid": "ES", "Europe/Rome": "IT",
+    "Europe/Amsterdam": "NL", "Europe/Brussels": "BE", "Europe/Zurich": "CH", "Europe/Vienna": "AT", "Europe/Stockholm": "SE", "Europe/Oslo": "NO",
+    "Europe/Copenhagen": "DK", "Europe/Helsinki": "FI", "Europe/Warsaw": "PL", "Europe/Prague": "CZ", "Europe/Budapest": "HU", "Europe/Lisbon": "PT",
+    "Europe/Athens": "GR", "Europe/Bucharest": "RO", "Europe/Kiev": "UA", "Europe/Kyiv": "UA",
+    "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US", "America/Los_Angeles": "US", "America/Phoenix": "US", "America/Anchorage": "US",
+    "Pacific/Honolulu": "US", "America/Toronto": "CA", "America/Vancouver": "CA", "America/Edmonton": "CA", "America/Montreal": "CA", "America/Halifax": "CA",
+    "America/Mexico_City": "MX", "America/Sao_Paulo": "BR", "America/Argentina/Buenos_Aires": "AR", "America/Santiago": "CL", "America/Bogota": "CO", "America/Lima": "PE",
+    "Australia/Sydney": "AU", "Australia/Melbourne": "AU", "Australia/Brisbane": "AU", "Australia/Perth": "AU", "Australia/Adelaide": "AU", "Pacific/Auckland": "NZ",
+    "Africa/Johannesburg": "ZA", "Africa/Cairo": "EG", "Africa/Nairobi": "KE", "Africa/Lagos": "NG", "Africa/Casablanca": "MA",
+  };
+  CN.location = function () {
+    if (CN.me && CN.me.country) return CN.me.country;
+    var saved = CN.store("confeine.loc");
+    if (saved !== null) return saved;
+    try { return TZ[Intl.DateTimeFormat().resolvedOptions().timeZone] || ""; } catch (e) { return ""; }
+  };
+  CN.setLocation = function (code) { CN.store("confeine.loc", code || ""); };
+  // 0 = same country, 1 = same continent, 2 = elsewhere (online and TBD last).
+  CN.distanceRank = function (c, here) {
+    if (!here || !c.country) return 3;
+    if (c.country === here) return 0;
+    var a = CN.data.countries[c.country], b = CN.data.countries[here];
+    return a && b && a.continent === b.continent ? 1 : 2;
+  };
+  CN.FLAME = '<svg class="flame" viewBox="0 0 12 14" aria-hidden="true"><path d="M6.6 0c.4 2.2-.6 3.4-1.7 4.6C3.8 5.8 2.5 7.1 2.5 9.2 2.5 11.6 4.1 14 6.4 14c2.6 0 4.4-2 4.4-4.9 0-2-1.1-3.4-2-4.4.1 1.3-.4 2.2-1.2 2.6C8 5.2 8.3 2.2 6.6 0Z"/></svg>';
 })();
 
 /* Registry filled by home.js and pages.js; app.js routes to these. */

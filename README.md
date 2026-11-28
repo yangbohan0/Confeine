@@ -22,6 +22,26 @@
 **交流**
 - 私信、结伴小组群聊、会议讨论区，消息实时送达（Server-Sent Events），未读提醒
 
+## 核心数据系统
+
+Confeine 的会议数据存在自己的**会议注册库**里（`server/registry.js`），不依赖任何第三方接口：
+
+- **会议系列库**：每个会议系列一条记录，带主标签（学科 + 细分方向）、副标签、主办方、官网、举办频率、等级
+- **届次库**：每一届的日期、地点、截稿、来源，以及何时在哪个官网核实过
+- **追踪程序**（`server/tracker/`）：定期访问各系列的官网，自动识别本届和下一届的日期与城市。
+  遵守 robots.txt，同一网站每 5 秒最多访问一次。确认过的日期会记录核实时间；
+  发现的新届次和日期变动进入审核队列，由管理员确认后上线
+- **数据中心**（`#/admin`）：审核追踪结果和学者投稿、管理会议系列、手动添加会议、查看各学科覆盖情况
+- **数据来源**：开源数据（CCF Deadlines）每周导入；`data/curated/*.yml` 是按学科人工核实过的旗舰会议；
+  学者和主办方可在 `#/submit` 投稿。所有来源都经过 `data/blocklist.json` 的掠夺性会议过滤
+
+手动运行追踪：
+
+```bash
+node --no-warnings server/tracker/cli.js --limit 50            # 检查 50 个到期的系列
+node --no-warnings server/tracker/cli.js --series egu-earth --dry-run
+```
+
 ## 关于几个外部平台的说明
 
 - **Google Scholar** 没有开放接口，也禁止抓取。所以学者填写 Scholar 链接用于展示，学术指标从 [OpenAlex](https://openalex.org)（收录 2.5 亿篇论文，数据开放）导入
@@ -68,6 +88,8 @@ docker run -d -p 3000:3000 -v confeine-data:/data \
 | `PUBLIC_URL` | 网站地址，用于验证邮件里的链接 |
 | `COOKIE_SECURE=1` | 使用 HTTPS 时开启 |
 | `MAIL_WEBHOOK_URL` / `MAIL_WEBHOOK_TOKEN` | 发送验证邮件的接口（见 `server/mailer.js`）。正式环境未配置时无法验证工作邮箱 |
+| `ADMIN_EMAILS` | 管理员的登录邮箱（逗号分隔），这些账号可以进入数据中心 |
+| `TRACKER` | `1` 开启、`0` 关闭自动追踪；正式环境（`NODE_ENV=production`）默认开启，每小时检查一批 |
 | `IMAGE_PROXY=0` | 关闭图片代理（默认开启：由服务器转发并缓存会议宣传图，国内访问更稳定） |
 
 前面放一个 HTTPS 反向代理（如 Nginx、Caddy）。如果用 Nginx，`/api/stream` 需要关闭缓冲（服务器已发送 `X-Accel-Buffering: no`）。
