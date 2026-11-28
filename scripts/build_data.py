@@ -196,6 +196,29 @@ COUNTRIES = {
     "TW": ("中国台湾", "Taiwan, China", "AS"), "UA": ("乌克兰", "Ukraine", "EU"),
     "US": ("美国", "United States", "NA"), "UY": ("乌拉圭", "Uruguay", "SA"),
     "VN": ("越南", "Vietnam", "AS"), "ZA": ("南非", "South Africa", "AF"),
+    # Africa
+    "ZM": ("赞比亚", "Zambia", "AF"), "KE": ("肯尼亚", "Kenya", "AF"), "NG": ("尼日利亚", "Nigeria", "AF"),
+    "GH": ("加纳", "Ghana", "AF"), "ET": ("埃塞俄比亚", "Ethiopia", "AF"), "TZ": ("坦桑尼亚", "Tanzania", "AF"),
+    "RW": ("卢旺达", "Rwanda", "AF"), "UG": ("乌干达", "Uganda", "AF"), "SN": ("塞内加尔", "Senegal", "AF"),
+    "TN": ("突尼斯", "Tunisia", "AF"), "DZ": ("阿尔及利亚", "Algeria", "AF"), "ZW": ("津巴布韦", "Zimbabwe", "AF"),
+    "BW": ("博茨瓦纳", "Botswana", "AF"), "NA": ("纳米比亚", "Namibia", "AF"), "MU": ("毛里求斯", "Mauritius", "AF"),
+    "CM": ("喀麦隆", "Cameroon", "AF"), "CI": ("科特迪瓦", "Côte d'Ivoire", "AF"),
+    # Asia & Middle East
+    "BD": ("孟加拉国", "Bangladesh", "AS"), "PK": ("巴基斯坦", "Pakistan", "AS"), "LK": ("斯里兰卡", "Sri Lanka", "AS"),
+    "NP": ("尼泊尔", "Nepal", "AS"), "KZ": ("哈萨克斯坦", "Kazakhstan", "AS"), "UZ": ("乌兹别克斯坦", "Uzbekistan", "AS"),
+    "MN": ("蒙古", "Mongolia", "AS"), "BN": ("文莱", "Brunei", "AS"), "MM": ("缅甸", "Myanmar", "AS"), "LA": ("老挝", "Laos", "AS"),
+    "OM": ("阿曼", "Oman", "AS"), "KW": ("科威特", "Kuwait", "AS"), "BH": ("巴林", "Bahrain", "AS"), "JO": ("约旦", "Jordan", "AS"),
+    "LB": ("黎巴嫩", "Lebanon", "AS"), "IR": ("伊朗", "Iran", "AS"), "IQ": ("伊拉克", "Iraq", "AS"), "MV": ("马尔代夫", "Maldives", "AS"),
+    "GE": ("格鲁吉亚", "Georgia", "AS"), "AM": ("亚美尼亚", "Armenia", "AS"), "AZ": ("阿塞拜疆", "Azerbaijan", "AS"),
+    # Europe
+    "BA": ("波黑", "Bosnia and Herzegovina", "EU"), "ME": ("黑山", "Montenegro", "EU"), "MK": ("北马其顿", "North Macedonia", "EU"),
+    "AL": ("阿尔巴尼亚", "Albania", "EU"), "MD": ("摩尔多瓦", "Moldova", "EU"), "MC": ("摩纳哥", "Monaco", "EU"),
+    "LI": ("列支敦士登", "Liechtenstein", "EU"),
+    # Americas & Oceania
+    "EC": ("厄瓜多尔", "Ecuador", "SA"), "BO": ("玻利维亚", "Bolivia", "SA"), "PY": ("巴拉圭", "Paraguay", "SA"),
+    "VE": ("委内瑞拉", "Venezuela", "SA"), "CU": ("古巴", "Cuba", "NA"), "DO": ("多米尼加", "Dominican Republic", "NA"),
+    "PR": ("波多黎各", "Puerto Rico", "NA"), "GT": ("危地马拉", "Guatemala", "NA"), "JM": ("牙买加", "Jamaica", "NA"),
+    "TT": ("特立尼达和多巴哥", "Trinidad and Tobago", "NA"), "FJ": ("斐济", "Fiji", "OC"), "PG": ("巴布亚新几内亚", "Papua New Guinea", "OC"),
 }
 CONTINENTS = {
     "AS": ("亚洲", "Asia"), "EU": ("欧洲", "Europe"), "NA": ("北美洲", "North America"),
@@ -525,6 +548,24 @@ def main():
     dupes = [c for c in manual if (slug(c["acronym"]), c["start"]) in known]
     manual = [c for c in manual if (slug(c["acronym"]), c["start"]) not in known]
     w2 += [f"duplicate of an imported conference, skipped: {c['acronym']} {c['start']}" for c in dupes]
+    # The same meeting listed twice (e.g. by two disciplines) is kept once; different
+    # meetings that share an acronym and year get the field added to their id.
+    seen, unique = {}, []
+    for c in manual:
+        key = (slug(c["acronym"]), c["start"], slug(c.get("city") or ""))
+        if key in seen:
+            w2.append(f"same conference listed twice, kept the first: {c['acronym']} {c['start']}")
+            continue
+        seen[key] = c
+        unique.append(c)
+    ids = {}
+    for c in unique:
+        ids.setdefault(c["id"], []).append(c)
+    for same in ids.values():
+        if len(same) > 1:
+            for c in same:
+                c["id"] = f"{c['id']}-{c['field']}"
+    manual = unique
 
     # Manual entries override imported ones with the same id.
     merged = {c["id"]: c for c in ccf}

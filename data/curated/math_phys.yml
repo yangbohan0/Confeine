@@ -1,0 +1,331 @@
+- acronym: JMM 2027
+  name: Joint Mathematics Meetings 2027
+  organizer: American Mathematical Society
+  field: math
+  sub: PURE
+  start: 2027-01-12
+  end: 2027-01-15
+  city: Chicago
+  country: US
+  mode: in-person
+  link: https://www.jointmathematicsmeetings.org/jmm
+  source: https://www.jointmathematicsmeetings.org/jmm
+  deadlines:
+    - {type: abstract, date: "2026-09-15 23:59:00", timezone: UTC-4}
+
+- acronym: SIAM CSE
+  name: SIAM Conference on Computational Science and Engineering (CSE27)
+  organizer: Society for Industrial and Applied Mathematics
+  field: math
+  sub: APPL
+  start: 2027-02-22
+  end: 2027-02-26
+  city: Pittsburgh
+  country: US
+  mode: in-person
+  link: https://www.siam.org/conferences-events/siam-conferences/cse27/
+  source: https://www.siam.org/conferences-events/siam-conferences/cse27/
+
+- acronym: ICIAM 2027
+  name: 11th International Congress on Industrial and Applied Mathematics
+  organizer: International Council for Industrial and Applied Mathematics
+  field: math
+  sub: APPL
+  start: 2027-07-12
+  end: 2027-07-16
+  city: The Hague
+  country: NL
+  mode: in-person
+  link: https://iciam2027.org/
+  source: https://iciam2027.org/
+  deadlines:
+    - {type: minisymposium, date: "2026-12-07 23:59:59", timezone: UTC+1}
+    - {type: abstract, date: "2026-12-07 23:59:59", timezone: UTC+1}
+
+- acronym: ICOSAHOM 2027
+  name: 16th International Conference on Spectral and High Order Methods
+  organizer: MOX Laboratory, Department of Mathematics, Politecnico di Milano
+  field: math
+  sub: APPL
+  start: 2027-07-05
+  end: 2027-07-09
+  city: Milan
+  country: IT
+  mode: in-person
+  link: https://icosahom2027.org/
+  source: https://icosahom2027.org/
+  deadlines:
+    - {type: minisymposium, date: "2026-09-14 23:59:59", timezone: UTC+2}
+    - {type: abstract, date: "2026-12-31 23:59:59", timezone: UTC+1}
+
+- acronym: JSM 2027
+  name: Joint Statistical Meetings 2027
+  organizer: American Statistical Association
+  field: math
+  sub: STAT
+  start: 2027-08-08
+  end: 2027-08-12
+  city: Chicago
+  country: US
+  mode: in-person
+  link: https://ww2.amstat.org/meetings/jsm/2027/
+  source: https://ww2.amstat.org/meetings/jsm/2027/submissions.cfm
+  deadlines:
+    - {type: invited session proposal, date: "2026-09-23 23:59:00", timezone: UTC-4}
+    - {type: topic-contributed session proposal, date: "2026-12-10 23:59:00", timezone: UTC-5}
+    - {type: abstract, date: "2027-02-01 23:59:00", timezone: UTC-5}
+
+- acronym: ISI WSC 2027
+  name: 66th ISI World Statistics Congress
+  organizer: International Statistical Institute
+  field: math
+  sub: STAT
+  start: 2027-07-11
+  end: 2027-07-15
+  city: Lusaka
+  country: ZM
+  mode: in-person
+  link: https://www.isi-next.org/conferences/isi-wsc2027/
+  source: https://www.isi-next.org/conferences/isi-wsc2027/key-dates/
+  deadlines:
+    - {type: contributed paper abstract, date: "2026-10-08 23:59:59", timezone: UTC+2}
+    - {type: invited paper abstract, date: "2026-10-27 23:59:59", timezone: UTC+1}
+
+- acronym: INFORMS 2027
+  name: 2027 INFORMS Annual Meeting
+  organizer: INFORMS
+  field: math
+  sub: OR
+  start: 2027-10-24
+  end: 2027-10-27
+  city: Seattle
+  country: US
+  mode: in-person
+  link: https://www.informs.org/Meetings-Conferences/INFORMS-Conference-Calendar/2027-INFORMS-Annual-Meeting
+  source: https://www.informs.org/Meetings-Conferences/INFORMS-Conference-Calendar/2027-INFORMS-Annual-Meeting
+
+- acronym: INFORMS International 2027
+  name: 2027 INFORMS International Meeting
+  organizer: INFORMS
+  field: math
+  sub: OR
+  start: 2027-07-04
+  end: 2027-07-07
+  city: Sydney
+  country: AU
+  mode: in-person
+  link: https://meetings.informs.org/wordpress/international/
+  source: https://www.informs.org/Meetings-Conferences/INFORMS-Conference-Calendar/2027-INFORMS-International-Meeting
+
+- acronym: EURO 2027
+  name: 35th European Conference on Operational Research
+  organizer: Association of European Operational Research Societies (EURO)
+  field: math
+  sub: OR
+  start: 2027-07-11
+  end: 2027-07-14
+  city: Athens
+  country: GR
+  mode: in-person
+  link: https://euro2027athens.com/
+  source: https://euro2027athens.com/
+  deadlines:
+    - {type: abstract, date: "2027-02-28 23:59:59", timezone: UTC+2}
+
+- acronym: ICoAIMS 2027
+  name: 6th International Conference on Applied & Industrial Mathematics and Statistics
+  organizer: Centre for Mathematical Sciences, Universiti Malaysia Pahang Al-Sultan Abdullah (UMPSA)
+  field: math
+  sub: APPL
+  start: 2027-08-25
+  end: 2027-08-26
+  city: Kuantan
+  country: MY
+  mode: in-person
+  link: https://icoaims.umpsa.edu.my/
+  source: https://icoaims.umpsa.edu.my/index.php/about/important-dates
+  deadlines:
+    - {type: abstract, date: "2027-02-05 23:59:59", timezone: UTC+8}
+    - {type: full paper, date: "2027-04-30 23:59:59", timezone: UTC+8}
+
+- acronym: MSJ
+  name: Mathematical Society of Japan 2027 Annual Meeting (150th Anniversary Meeting)
+  organizer: Mathematical Society of Japan
+  field: math
+  sub: PURE
+  start: 2027-03-28
+  end: 2027-03-31
+  city: Hamamatsu
+  country: JP
+  mode: in-person
+  link: https://www.mathsoc.jp/activity/meeting/shizuoka27mar/index.html
+  source: https://www.mathsoc.jp/activity/meeting/shizuoka27mar/index.html
+  deadlines:
+    - {type: talk application, date: "2026-11-27 23:59:59", timezone: UTC+9}
+
+- acronym: APS Summit 2027
+  name: APS Global Physics Summit 2027 (Joint March Meeting and April Meeting)
+  organizer: American Physical Society
+  field: phys
+  sub: COND
+  start: 2027-04-11
+  end: 2027-04-16
+  city: Atlanta
+  country: US
+  mode: hybrid
+  link: https://summit.aps.org/
+  source: https://summit.aps.org/
+
+- acronym: AAS 249
+  name: 249th Meeting of the American Astronomical Society
+  organizer: American Astronomical Society
+  field: phys
+  sub: ASTRO
+  start: 2027-01-10
+  end: 2027-01-14
+  city: Salt Lake City
+  country: US
+  mode: in-person
+  link: https://aas.org/meetings/aas249
+  source: https://aas.org/sites/default/files/2026-10/AAS249_Prospectus_October29.pdf
+
+- acronym: Photonics West 2027
+  name: SPIE Photonics West 2027
+  organizer: SPIE
+  field: phys
+  sub: OPT
+  start: 2027-01-30
+  end: 2027-02-04
+  city: San Francisco
+  country: US
+  mode: in-person
+  link: https://spie.org/conferences-and-exhibitions/photonics-west
+  source: https://spie.org/conferences-and-exhibitions/photonics-west
+
+- acronym: CLEO 2027
+  name: "CLEO 2027: Conference on Lasers and Electro-Optics"
+  organizer: Optica
+  field: phys
+  sub: OPT
+  start: 2027-05-02
+  end: 2027-05-07
+  city: Long Beach
+  country: US
+  mode: in-person
+  link: https://www.cleoconference.org/
+  source: https://cleoconference.org/2027-call-for-papers/
+  deadlines:
+    - {type: paper, date: "2026-11-30 23:59:00", timezone: UTC-8}
+
+- acronym: EPS-HEP 2027
+  name: European Physical Society Conference on High Energy Physics 2027
+  organizer: European Physical Society, High Energy and Particle Physics Division
+  field: phys
+  sub: HEP
+  start: 2027-07-25
+  end: 2027-07-30
+  city: Bucharest
+  country: RO
+  mode: in-person
+  link: https://www.eps-hep2027.eu/
+  source: https://indico.cern.ch/event/1748914/
+
+- acronym: IAU GA 2027
+  name: XXXIII General Assembly of the International Astronomical Union
+  organizer: International Astronomical Union
+  field: phys
+  sub: ASTRO
+  start: 2027-08-10
+  end: 2027-08-19
+  city: Rome
+  country: IT
+  mode: in-person
+  link: https://iaurome2027.org/
+  source: https://www.iau.org/Iau/Science/Scientific-Meetings/IAUM2027/IAUGA2027.aspx
+  deadlines:
+    - {type: abstract, date: "2027-01-15 23:59:59", timezone: UTC+1}
+
+- acronym: IAUS421
+  name: "IAU Symposium 421: Dusty Stellar Environments Shaped by Winds, Eruptions, and Explosions"
+  organizer: International Astronomical Union
+  field: phys
+  sub: ASTRO
+  start: 2027-12-06
+  end: 2027-12-11
+  city: Panaji (Goa)
+  country: IN
+  mode: in-person
+  link: https://www.iau.org/IAU/News/Ann2026/IAU-Scientific-Meetings-2027.aspx
+  source: https://www.iau.org/IAU/News/Ann2026/IAU-Scientific-Meetings-2027.aspx
+
+- acronym: IAUS414
+  name: "IAU Symposium 414: High-z Galaxies and Black Holes: The JWST/ALMA/GRAVITY Frontier"
+  organizer: International Astronomical Union
+  field: phys
+  sub: ASTRO
+  start: 2027-03-01
+  end: 2027-03-05
+  city: Puerto Natales
+  country: CL
+  mode: in-person
+  link: https://www.iau.org/IAU/News/Ann2026/IAU-Scientific-Meetings-2027.aspx
+  source: https://www.iau.org/IAU/News/Ann2026/IAU-Scientific-Meetings-2027.aspx
+
+- acronym: UHECR
+  name: 8th International Symposium on Ultra High Energy Cosmic Rays
+  organizer: Academia Sinica
+  field: phys
+  sub: HEP
+  start: 2027-01-18
+  end: 2027-01-22
+  city: Taipei
+  country: TW
+  mode: in-person
+  link: https://indico.phys.sinica.edu.tw/event/523/
+  source: https://indico.phys.sinica.edu.tw/event/523/page/388-important-dates
+  deadlines:
+    - {type: abstract, date: "2026-10-23 23:59:00", timezone: UTC+0}
+
+- acronym: ACAT 2027
+  name: 24th International Workshop on Advanced Computing and Analysis Techniques in Physics Research
+  organizer: University of Tokyo (ICEPP), Nagoya University (KMI), KEK and Tokyo City University
+  field: phys
+  sub: HEP
+  start: 2027-03-05
+  end: 2027-03-10
+  city: Tokyo
+  country: JP
+  mode: in-person
+  link: https://indico.cern.ch/event/1632258/
+  source: https://indico.cern.ch/event/1632258/
+  deadlines:
+    - {type: abstract, date: "2026-11-15 23:59:59", timezone: UTC+9}
+    - {type: minisymposium, date: "2026-12-01 23:59:59", timezone: UTC+9}
+
+- acronym: EPS Plasma 2027
+  name: EPS Conference on Plasma Physics 2027
+  organizer: Swiss Plasma Center, EPFL (EPS Plasma Physics conference)
+  field: phys
+  sub: GEN
+  start: 2027-07-05
+  end: 2027-07-09
+  city: Lausanne
+  country: CH
+  mode: in-person
+  link: https://epsplasma2027.epfl.ch/
+  source: https://epsplasma2027.epfl.ch/
+  deadlines:
+    - {type: abstract, date: "2027-02-11 23:59:59", timezone: UTC+1}
+
+- acronym: GIREP-EPEC 2027
+  name: GIREP-EPEC 2027 Conference
+  organizer: GIREP, EPS Physics Education Division and Scottish Universities Physics Alliance
+  field: phys
+  sub: GEN
+  start: 2027-07-04
+  end: 2027-07-08
+  city: Glasgow
+  country: GB
+  mode: in-person
+  link: https://indico.cern.ch/event/1684097/
+  source: https://indico.cern.ch/event/1684097/overview

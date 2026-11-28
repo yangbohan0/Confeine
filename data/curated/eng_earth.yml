@@ -1,0 +1,494 @@
+# ---------------- Engineering ----------------
+- acronym: ICASSP 2027
+  name: 2027 IEEE International Conference on Acoustics, Speech and Signal Processing
+  organizer: IEEE Signal Processing Society
+  field: eng
+  sub: EE
+  start: 2027-05-16
+  end: 2027-05-21
+  city: Toronto
+  country: CA
+  mode: in-person
+  link: https://2027.ieeeicassp.org/
+  source: https://2027.ieeeicassp.org/eventtype/important-dates/
+  deadlines:
+    - {type: camera-ready, date: "2027-01-27 23:59:59", timezone: UTC-5}
+
+- acronym: ISSCC 2027
+  name: 2027 IEEE International Solid-State Circuits Conference
+  organizer: IEEE Solid-State Circuits Society
+  field: eng
+  sub: EE
+  start: 2027-02-14
+  end: 2027-02-18
+  city: San Francisco
+  country: US
+  mode: in-person
+  link: https://www.isscc.org/
+  source: https://www.isscc.org/
+  deadlines:
+    - {type: late-breaking, date: "2026-12-01 23:59:59", timezone: UTC-8}
+
+- acronym: IEDM 2026
+  name: 72nd Annual IEEE International Electron Devices Meeting
+  organizer: IEEE Electron Devices Society
+  field: eng
+  sub: EE
+  start: 2026-12-12
+  end: 2026-12-16
+  city: San Francisco
+  country: US
+  mode: in-person
+  link: https://ieee-iedm.org/
+  source: https://ieee-iedm.org/
+
+- acronym: GLOBECOM 2026
+  name: 2026 IEEE Global Communications Conference
+  organizer: IEEE Communications Society
+  field: eng
+  sub: EE
+  start: 2026-12-07
+  end: 2026-12-11
+  city: Macao
+  country: MO
+  mode: in-person
+  link: https://globecom2026.ieee-globecom.org/
+  source: https://www.comsoc.org/conferences-events/portfolio-conferences-events/conferences-events-history
+
+- acronym: ICC 2027
+  name: 2027 IEEE International Conference on Communications
+  organizer: IEEE Communications Society
+  field: eng
+  sub: EE
+  start: 2027-05-30
+  end: 2027-06-03
+  city: Washington, D.C.
+  country: US
+  mode: in-person
+  link: https://icc2027.ieee-icc.org/
+  source: https://www.comsoc.org/conferences-events/ieee-international-conference-communications-2027
+
+- acronym: ISCAS 2027
+  name: 2027 IEEE International Symposium on Circuits and Systems
+  organizer: IEEE Circuits and Systems Society
+  field: eng
+  sub: EE
+  start: 2027-06-06
+  end: 2027-06-09
+  city: Bordeaux
+  country: FR
+  mode: in-person
+  link: https://2027.ieee-iscas.org/
+  source: https://ieee-cas.org/event/conference/2027-ieee-international-symposium-circuits-and-systems
+
+- acronym: CDC 2026
+  name: 65th IEEE Conference on Decision and Control
+  organizer: IEEE Control Systems Society
+  field: eng
+  sub: EE
+  start: 2026-12-15
+  end: 2026-12-18
+  city: Honolulu
+  country: US
+  mode: in-person
+  link: https://cdc2026.ieeecss.org/
+  source: https://cdc2026.ieeecss.org/
+
+- acronym: ICIP 2027
+  name: 2027 IEEE International Conference on Image Processing
+  organizer: IEEE Signal Processing Society
+  field: eng
+  sub: EE
+  start: 2027-11-29
+  end: 2027-12-03
+  city: Singapore
+  country: SG
+  mode: in-person
+  link: https://2027.ieeeicip.org/
+  source: https://2027.ieeeicip.org/important-dates/
+  deadlines:
+    - {type: paper, date: "2027-03-31 23:59:00", timezone: AoE}
+    - {type: camera-ready, date: "2027-08-11 23:59:00", timezone: AoE}
+
+- acronym: EMBC 2027
+  name: 49th Annual International Conference of the IEEE Engineering in Medicine and Biology Society
+  organizer: IEEE Engineering in Medicine and Biology Society
+  field: eng
+  sub: BME
+  start: 2027-07-11
+  end: 2027-07-15
+  city: Singapore
+  country: SG
+  mode: in-person
+  link: https://embc.embs.org/2027/
+  source: https://embc.embs.org/2027/important-dates/
+  deadlines:
+    - {type: paper, date: "2027-01-24 23:59:59", timezone: UTC+8}
+    - {type: poster, date: "2027-04-23 23:59:59", timezone: UTC+8}
+
+- acronym: BMES 2027
+  name: 2027 BMES Annual Meeting
+  organizer: Biomedical Engineering Society
+  field: eng
+  sub: BME
+  start: 2027-10-06
+  end: 2027-10-09
+  city: Columbus
+  country: US
+  mode: in-person
+  link: https://member.bmes.org/future-annual-meetings
+  source: https://member.bmes.org/future-annual-meetings
+
+- acronym: AIAA SciTech 2027
+  name: AIAA SciTech Forum 2027
+  organizer: American Institute of Aeronautics and Astronautics
+  field: eng
+  sub: AERO
+  start: 2027-01-11
+  end: 2027-01-15
+  city: Orlando
+  country: US
+  mode: in-person
+  link: https://scitech.aiaa.org/
+  source: https://aiaa.org/?p=37921
+
+- acronym: IAC 2027
+  name: 78th International Astronautical Congress
+  organizer: International Astronautical Federation
+  field: eng
+  sub: AERO
+  start: 2027-09-27
+  end: 2027-10-01
+  city: Poznań
+  country: PL
+  mode: in-person
+  link: https://www.iafastro.org/events/iac/international-astronautical-congress-2027/
+  source: https://www.iafastro.org/events/iac/international-astronautical-congress-2027/
+  deadlines:
+    - {type: abstract, date: "2027-02-28 23:59:00", timezone: UTC+1}
+
+- acronym: IEEE PES GM 2027
+  name: 2027 IEEE Power & Energy Society General Meeting
+  organizer: IEEE Power & Energy Society
+  field: eng
+  sub: ENER
+  start: 2027-07-25
+  end: 2027-07-29
+  city: San Francisco
+  country: US
+  mode: in-person
+  link: https://pes-gm.org/2027-san-francisco/
+  source: https://pes-gm.org/2027-san-francisco/
+
+- acronym: APEC 2027
+  name: IEEE Applied Power Electronics Conference and Exposition 2027
+  organizer: IEEE Power Electronics Society, IEEE Industry Applications Society and PSMA
+  field: eng
+  sub: ENER
+  start: 2027-03-07
+  end: 2027-03-11
+  city: New Orleans
+  country: US
+  mode: in-person
+  link: https://apec-conf.org/
+  source: https://apec-conf.org/about/faq/
+
+- acronym: ICPE 2027-ECCE Asia
+  name: 2027 International Conference on Power Electronics - ECCE Asia
+  organizer: Korean Institute of Power Electronics and IEEE Power Electronics Society
+  field: eng
+  sub: ENER
+  start: 2027-05-23
+  end: 2027-05-26
+  city: Seoul
+  country: KR
+  mode: in-person
+  link: https://ieee-pels.org/conferences/conference-schedule
+  source: https://ieee-pels.org/conferences/conference-schedule
+
+- acronym: TRB 2027
+  name: 106th Transportation Research Board Annual Meeting
+  organizer: Transportation Research Board (National Academies)
+  field: eng
+  sub: CIV
+  start: 2027-01-10
+  end: 2027-01-14
+  city: Washington, D.C.
+  country: US
+  mode: in-person
+  link: https://www.nationalacademies.org/events/887
+  source: https://www.nationalacademies.org/events/887
+
+- acronym: WTC 2027
+  name: ITA-AITES World Tunnel Congress 2027
+  organizer: International Tunnelling and Underground Space Association (ITA-AITES) and Belgian Tunnelling Association
+  field: eng
+  sub: CIV
+  start: 2027-04-23
+  end: 2027-04-29
+  city: Antwerp
+  country: BE
+  mode: in-person
+  link: https://wtc2027.com/
+  source: https://wtc2027.com/
+  deadlines:
+    - {type: camera-ready, date: "2027-01-15 23:59:59", timezone: UTC+1}
+
+- acronym: IISE Annual 2027
+  name: IISE Annual Conference & Expo 2027
+  organizer: Institute of Industrial and Systems Engineers
+  field: eng
+  sub: IND
+  start: 2027-05-22
+  end: 2027-05-25
+  city: Louisville
+  country: US
+  mode: in-person
+  link: https://iise.org/Annual/
+  source: https://iise.org/Annual/
+
+- acronym: IDETC-CIE 2027
+  name: ASME International Design Engineering Technical Conferences & Computers and Information in Engineering Conference 2027
+  organizer: American Society of Mechanical Engineers
+  field: eng
+  sub: ME
+  start: 2027-08-01
+  end: 2027-08-04
+  city: Philadelphia
+  country: US
+  mode: in-person
+  link: https://event.asme.org/IDETC-CIE
+  source: https://event.asme.org/IDETC-CIE
+  deadlines:
+    - {type: abstract, date: "2027-03-22 23:59:59", timezone: UTC-4}
+
+- acronym: ICRA 2027
+  name: 2027 IEEE International Conference on Robotics and Automation
+  organizer: IEEE Robotics and Automation Society
+  field: eng
+  sub: ME
+  start: 2027-05-24
+  end: 2027-05-28
+  city: Seoul
+  country: KR
+  mode: in-person
+  link: https://2027.ieee-icra.org/
+  source: https://2027.ieee-icra.org/
+
+# ---------------- Earth & Environmental Sciences ----------------
+- acronym: AGU26
+  name: AGU Annual Meeting 2026
+  organizer: American Geophysical Union
+  field: earth
+  sub: GEO
+  start: 2026-12-07
+  end: 2026-12-11
+  city: San Francisco
+  country: US
+  mode: hybrid
+  link: https://www.agu.org/Fall-Meeting
+  source: https://mediacenter.agu.org/events/
+
+- acronym: AGU27
+  name: AGU Annual Meeting 2027
+  organizer: American Geophysical Union
+  field: earth
+  sub: GEO
+  start: 2027-12-13
+  end: 2027-12-17
+  city: Washington, D.C.
+  country: US
+  mode: hybrid
+  link: https://www.agu.org/agu27
+  source: https://mediacenter.agu.org/events/
+
+- acronym: EGU27
+  name: EGU General Assembly 2027
+  organizer: European Geosciences Union
+  field: earth
+  sub: GEO
+  start: 2027-04-04
+  end: 2027-04-09
+  city: Vienna
+  country: AT
+  mode: hybrid
+  link: https://www.egu27.eu/
+  source: https://www.egu27.eu/
+  deadlines:
+    - {type: abstract, date: "2027-01-12 13:00:00", timezone: UTC+1}
+
+- acronym: AMS 2027
+  name: 107th AMS Annual Meeting
+  organizer: American Meteorological Society
+  field: earth
+  sub: CLIM
+  start: 2027-01-10
+  end: 2027-01-14
+  city: Denver
+  country: US
+  mode: in-person
+  link: https://annual.ametsoc.org/2027/
+  source: https://ams.confex.com/ams/107ANNUAL/cfs.cgi
+
+- acronym: IUGG2027
+  name: 29th IUGG General Assembly
+  organizer: International Union of Geodesy and Geophysics
+  field: earth
+  sub: GEO
+  start: 2027-07-16
+  end: 2027-07-22
+  city: Incheon
+  country: KR
+  mode: in-person
+  link: https://iugg.org/meetings/iugg-general-assemblies/
+  source: https://iugg.org/wp-content/uploads/2026/02/IUGGej2603.pdf
+
+- acronym: Goldschmidt 2027
+  name: Goldschmidt Conference 2027
+  organizer: Geochemical Society and European Association of Geochemistry
+  field: earth
+  sub: GEO
+  start: 2027-07-11
+  end: 2027-07-16
+  city: Paris
+  country: FR
+  mode: in-person
+  link: https://conf.goldschmidt.info/goldschmidt/2027/meetingapp.cgi/Home/0
+  source: https://www.eag.org/events/goldschmidt/
+
+- acronym: IGARSS 2027
+  name: 2027 IEEE International Geoscience and Remote Sensing Symposium
+  organizer: IEEE Geoscience and Remote Sensing Society
+  field: earth
+  sub: GIS
+  start: 2027-07-11
+  end: 2027-07-16
+  city: Reykjavík
+  country: IS
+  mode: in-person
+  link: https://2027.ieeeigarss.org/
+  source: https://2027.ieeeigarss.org/
+  deadlines:
+    - {type: paper, date: "2027-01-11 23:59:59", timezone: UTC+0}
+
+- acronym: AOGS 2027
+  name: 24th Annual Meeting of the Asia Oceania Geosciences Society
+  organizer: Asia Oceania Geosciences Society
+  field: earth
+  sub: GEO
+  start: 2027-07-25
+  end: 2027-07-30
+  city: Singapore
+  country: SG
+  mode: in-person
+  link: https://www.asiaoceania.org/aogs2027/
+  source: https://www.asiaoceania.org/aogs2027/
+  deadlines:
+    - {type: abstract, date: "2027-01-15 23:59:00", timezone: UTC+8}
+
+- acronym: JpGU 2027
+  name: Japan Geoscience Union Meeting 2027
+  organizer: Japan Geoscience Union
+  field: earth
+  sub: GEO
+  start: 2027-05-23
+  end: 2027-05-28
+  city: Chiba
+  country: JP
+  mode: hybrid
+  link: https://www.jpgu.org/meeting_e2027/
+  source: https://www.jpgu.org/meeting_e2027/
+  deadlines:
+    - {type: abstract-early, date: "2027-02-03 23:59:00", timezone: UTC+9}
+    - {type: abstract, date: "2027-02-16 17:00:00", timezone: UTC+9}
+
+- acronym: INQUA 2027
+  name: XXII INQUA Congress
+  organizer: International Union for Quaternary Research
+  field: earth
+  sub: CLIM
+  start: 2027-01-28
+  end: 2027-02-03
+  city: Lucknow
+  country: IN
+  mode: in-person
+  link: https://www.inquaindia2027.in/
+  source: https://www.inquaindia2027.in/
+
+- acronym: GSA Connects 2027
+  name: GSA Connects 2027
+  organizer: Geological Society of America
+  field: earth
+  sub: GEO
+  start: 2027-10-17
+  end: 2027-10-20
+  city: Montréal
+  country: CA
+  mode: in-person
+  link: https://connects.geosociety.org/future-meetings
+  source: https://connects.geosociety.org/future-meetings
+
+- acronym: AAG 2027
+  name: 2027 AAG Annual Meeting
+  organizer: American Association of Geographers
+  field: earth
+  sub: GIS
+  start: 2027-02-08
+  end: 2027-02-12
+  city: New York
+  country: US
+  mode: hybrid
+  link: https://aag.secure-platform.com/aag2027
+  source: https://aag.secure-platform.com/aag2027
+
+- acronym: ICA ICC 2027
+  name: 33rd International Cartographic Conference
+  organizer: International Cartographic Association
+  field: earth
+  sub: GIS
+  start: 2027-07-18
+  end: 2027-07-23
+  city: Warsaw
+  country: PL
+  mode: in-person
+  link: https://icaci.org/icc2027/
+  source: https://icaci.org/icc2027/
+
+- acronym: ASLO ASM 2027
+  name: 2027 ASLO Aquatic Sciences Meeting
+  organizer: Association for the Sciences of Limnology and Oceanography
+  field: earth
+  sub: OCEAN
+  start: 2027-02-28
+  end: 2027-03-05
+  city: San Juan
+  country: PR
+  mode: in-person
+  link: https://www.aslo.org/san-juan-2027/
+  source: https://www.aslo.org/san-juan-2027/
+
+- acronym: SETAC Europe 2027
+  name: SETAC Europe 37th Annual Meeting
+  organizer: Society of Environmental Toxicology and Chemistry
+  field: earth
+  sub: ENV
+  start: 2027-04-25
+  end: 2027-04-29
+  city: Geneva
+  country: CH
+  mode: in-person
+  link: https://www.setac.org/discover-events/global-meetings/setac-europe-37th-annual-meeting.html
+  source: https://www.setac.org/discover-events/global-meetings.html
+
+- acronym: SETAC NA 2027
+  name: SETAC North America 48th Annual Meeting
+  organizer: Society of Environmental Toxicology and Chemistry
+  field: earth
+  sub: ENV
+  start: 2027-11-01
+  end: 2027-11-04
+  city: Long Beach
+  country: US
+  mode: in-person
+  link: https://www.setac.org/discover-events/global-meetings/setac-north-america-48th-annual-meeting.html
+  source: https://www.setac.org/discover-events/global-meetings.html

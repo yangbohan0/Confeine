@@ -1,0 +1,372 @@
+- acronym: APA 2027
+  name: APA 2027 Convention (American Psychological Association)
+  organizer: American Psychological Association
+  field: soc
+  sub: PSY
+  start: 2027-08-12
+  end: 2027-08-14
+  city: San Francisco
+  country: US
+  mode: hybrid
+  link: https://convention.apa.org/
+  source: https://convention.apa.org/
+  deadlines:
+  - type: proposal
+    date: '2027-01-13 23:59:59'
+    timezone: UTC-5
+- acronym: APS 2027
+  name: 2027 APS Annual Convention
+  organizer: Association for Psychological Science
+  field: soc
+  sub: PSY
+  start: 2027-05-27
+  end: 2027-05-30
+  city: Seattle
+  country: US
+  mode: in-person
+  link: https://www.psychologicalscience.org/conventions/2027-aps-annual-convention
+  source: https://www.psychologicalscience.org/?p=224392
+  deadlines:
+  - type: submission
+    date: '2026-12-01 17:00:00'
+    timezone: UTC-5
+- acronym: AASP 2027
+  name: 15th Biennial Conference of the Asian Association of Social Psychology
+  organizer: Asian Association of Social Psychology (hosted by James Cook University)
+  field: soc
+  sub: PSY
+  start: 2027-08-06
+  end: 2027-08-08
+  city: Cairns
+  country: AU
+  mode: in-person
+  link: https://conference.asiansocialpsych.org/
+  source: https://conference.asiansocialpsych.org/
+- acronym: ASA 2027
+  name: 122nd ASA Annual Meeting
+  organizer: American Sociological Association
+  field: soc
+  sub: SOC
+  start: 2027-08-06
+  end: 2027-08-10
+  city: Chicago
+  country: US
+  mode: in-person
+  link: https://www.asanet.org/annual-meeting/2027-annual-meeting-overview/
+  source: https://www.asanet.org/annual-meeting/2027-annual-meeting-overview/
+  deadlines:
+  - type: paper
+    date: '2027-02-25 23:59:00'
+    timezone: UTC-5
+- acronym: WCS 2027
+  name: XXI ISA World Congress of Sociology
+  organizer: International Sociological Association
+  field: soc
+  sub: SOC
+  start: 2027-07-04
+  end: 2027-07-10
+  city: Gwangju
+  country: KR
+  mode: in-person
+  link: https://www.isa-sociology.org/en/conferences/world-congress/gwangju-2027
+  source: https://www.isa-sociology.org/en/conferences/world-congress/gwangju-2027
+  deadlines:
+  - type: registration
+    date: '2027-03-23 23:59:59'
+    timezone: UTC+9
+- acronym: APSA 2027
+  name: 123rd APSA Annual Meeting & Exhibition
+  organizer: American Political Science Association
+  field: soc
+  sub: POL
+  start: 2027-09-02
+  end: 2027-09-05
+  city: Washington, DC
+  country: US
+  mode: in-person
+  link: https://apsanet.org/events/
+  source: https://apsanet.org/events/
+- acronym: ISA 2027
+  name: ISA 2027 Annual Convention (68th)
+  organizer: International Studies Association
+  field: soc
+  sub: POL
+  start: 2027-03-21
+  end: 2027-03-24
+  city: Atlanta
+  country: US
+  mode: hybrid
+  link: https://www.isanet.org/Conferences/ISA2027
+  source: https://www.isanet.org/Conferences/ISA2027
+- acronym: ICA 2027
+  name: 77th Annual ICA Conference
+  organizer: International Communication Association
+  field: soc
+  sub: COMM
+  start: 2027-06-03
+  end: 2027-06-07
+  city: Glasgow
+  country: GB
+  mode: in-person
+  link: https://www.icahdq.org/
+  source: https://cdn.ymaws.com/www.icahdq.org/resource/resmgr/conference/2027/ica27_cfp.pdf
+  deadlines:
+  - type: paper
+    date: '2026-11-02 23:59:59'
+    timezone: UTC-5
+- acronym: AAA 2027
+  name: AAA 2027 Annual Meeting
+  organizer: American Anthropological Association
+  field: soc
+  sub: ANTH
+  start: 2027-11-17
+  end: 2027-11-21
+  city: Portland
+  country: US
+  mode: in-person
+  link: https://annualmeeting.americananthro.org/future-past/
+  source: https://annualmeeting.americananthro.org/2027-theme/
+- acronym: AAG 2027
+  name: AAG 2027 Annual Meeting
+  organizer: American Association of Geographers
+  field: soc
+  sub: GEOG
+  start: 2027-02-08
+  end: 2027-02-12
+  city: New York
+  country: US
+  mode: hybrid
+  link: https://www.aag.org/all-events/
+  source: https://www.aag.org/all-events/
+- acronym: AERA 2027
+  name: AERA 2027 Annual Meeting
+  organizer: American Educational Research Association
+  field: edu
+  sub: GEN
+  start: 2027-04-14
+  end: 2027-04-18
+  city: Toronto
+  country: CA
+  mode: in-person
+  link: https://www.aera.net/Events-Meetings/Annual-Meeting/2027-Annual-Meeting
+  source: https://www.aera.net/Events-Meetings/Annual-Meeting
+- acronym: ECER 2027
+  name: European Conference on Educational Research 2027
+  organizer: European Educational Research Association (EERA)
+  field: edu
+  sub: GEN
+  start: 2027-08-31
+  end: 2027-09-03
+  city: Debrecen
+  country: HU
+  mode: in-person
+  link: https://eera-ecer.de/conferences/ecer-2027-debrecen
+  source: https://eera-ecer.de/conferences/ecer-2027-debrecen
+  deadlines:
+  - type: paper
+    date: '2027-01-31 23:59:59'
+    timezone: UTC+1
+- acronym: ISLS 2027
+  name: 7th Annual Meeting of the International Society of the Learning Sciences (ICLS/CSCL)
+  organizer: International Society of the Learning Sciences (hosted by IIT Bombay)
+  field: edu
+  sub: TECH
+  start: 2027-06-12
+  end: 2027-06-16
+  city: Mumbai
+  country: IN
+  mode: in-person
+  link: https://2027.isls.org/
+  source: https://www.isls.org/annual-meeting/
+- acronym: SITE 2027
+  name: SITE 2027 - Society for Information Technology & Teacher Education International Conference
+  organizer: Association for the Advancement of Computing in Education (AACE)
+  field: edu
+  sub: TECH
+  start: 2027-03-15
+  end: 2027-03-19
+  city: Nashville
+  country: US
+  mode: hybrid
+  link: https://site.aace.org/site-2027-nashville/
+  source: https://site.aace.org/site-2027-nashville/rates-deadlines-visas/
+  deadlines:
+  - type: proposal
+    date: '2027-01-11 23:59:59'
+    timezone: UTC-5
+- acronym: TESOL 2027
+  name: TESOL 2027 International Convention & Expo
+  organizer: TESOL International Association
+  field: edu
+  sub: LANG
+  start: 2027-03-15
+  end: 2027-03-18
+  city: Houston
+  country: US
+  mode: in-person
+  link: https://www.tesol.org/in-person/
+  source: https://www.tesol.org/in-person/
+- acronym: AsiaTEFL 2027
+  name: 25th AsiaTEFL International Conference & 35th MELTA International Conference 2027
+  organizer: AsiaTEFL and Malaysian English Language Teaching Association (MELTA), hosted by Sunway University
+  field: edu
+  sub: LANG
+  start: 2027-07-02
+  end: 2027-07-04
+  city: Kuala Lumpur
+  country: MY
+  mode: in-person
+  link: https://asiatefl2027.org/
+  source: https://asiatefl2027.org/
+- acronym: CLaSIC 2026
+  name: 'CLaSIC 2026 - Centre for Language Studies International Conference: Beyond Borders: Language Education in the Era of AI'
+  organizer: Centre for Language Studies, National University of Singapore
+  field: edu
+  sub: LANG
+  start: 2026-12-03
+  end: 2026-12-05
+  city: Singapore
+  country: SG
+  mode: in-person
+  link: https://fass.nus.edu.sg/cls/clasic/clasic-2026/
+  source: https://fass.nus.edu.sg/cls/wp-content/uploads/sites/32/2026/11/CLaSIC_2026_Programme_v19.pdf
+- acronym: ASHE 2027
+  name: 52nd ASHE Annual Conference
+  organizer: Association for the Study of Higher Education
+  field: edu
+  sub: HE
+  start: 2027-11-17
+  end: 2027-11-20
+  city: Albuquerque
+  country: US
+  mode: in-person
+  link: https://www.ashe.ws/future-conferences
+  source: https://www.ashe.ws/future-conferences
+- acronym: APAIE 2027
+  name: 'APAIE 2027 Conference & Exhibition: Humanity in the AI Age'
+  organizer: Asia-Pacific Association for International Education (hosted by Sunway University)
+  field: edu
+  sub: HE
+  start: 2027-03-21
+  end: 2027-03-25
+  city: Kuala Lumpur
+  country: MY
+  mode: in-person
+  link: https://sunwayuniversity.edu.my/conference/apaie-2027
+  source: https://sunwayuniversity.edu.my/conference/apaie-2027/key-dates
+  deadlines:
+  - type: proposal
+    date: '2026-06-24 23:59:00'
+    timezone: UTC+10
+- acronym: LSA 2027
+  name: 2027 LSA Annual Meeting
+  organizer: Linguistic Society of America
+  field: hum
+  sub: LING
+  start: 2027-01-06
+  end: 2027-01-09
+  city: San Francisco
+  country: US
+  mode: in-person
+  link: https://www.lsadc.org/lsa-annual-meeting
+  source: https://www.lsadc.org/lsa-annual-meeting
+- acronym: PACLIC 40
+  name: 40th Pacific Asia Conference on Language, Information and Computation
+  organizer: PACLIC Steering Committee (hosted by Graduate Institute of Linguistics, National Taiwan University)
+  field: hum
+  sub: LING
+  start: 2026-12-10
+  end: 2026-12-12
+  city: Taipei
+  country: TW
+  mode: in-person
+  link: https://paclic2026.github.io/
+  source: https://paclic2026.github.io/
+- acronym: AHA 2027
+  name: 140th AHA Annual Meeting
+  organizer: American Historical Association
+  field: hum
+  sub: HIST
+  start: 2027-01-07
+  end: 2027-01-10
+  city: New Orleans
+  country: US
+  mode: in-person
+  link: https://www.historians.org/event/2027-aha-annual-meeting/
+  source: https://www.historians.org/event/2027-aha-annual-meeting/
+- acronym: AAS-in-Asia 2027
+  name: 'AAS-in-Asia 2027: Asian Currents: Shifting Tides, Recasting Terrains'
+  organizer: Association for Asian Studies and Sunway University
+  field: hum
+  sub: HIST
+  start: 2027-07-01
+  end: 2027-07-03
+  city: Bandar Sunway
+  country: MY
+  mode: in-person
+  link: https://sunwayuniversity.edu.my/conference/aas-2027
+  source: https://sunwayuniversity.edu.my/conference/aas-2027
+  deadlines:
+  - type: proposal
+    date: '2026-10-30 23:59:59'
+    timezone: UTC-4
+- acronym: APA Eastern 2027
+  name: 2027 APA Eastern Division Meeting
+  organizer: American Philosophical Association
+  field: hum
+  sub: PHIL
+  start: 2027-01-13
+  end: 2027-01-16
+  city: Boston
+  country: US
+  mode: in-person
+  link: https://www.apaonline.org/mpage/2027eastern
+  source: https://www.apaonline.org/mpage/2027eastern
+- acronym: MLA 2027
+  name: 142nd MLA Annual Convention
+  organizer: Modern Language Association
+  field: hum
+  sub: LIT
+  start: 2027-01-07
+  end: 2027-01-10
+  city: Los Angeles
+  country: US
+  mode: hybrid
+  link: https://www.mla.org/Events/2027-MLA-Convention/Information-for-Attendees
+  source: https://www.mla.org/Events/2027-MLA-Convention/Information-for-Attendees
+- acronym: CAA 2027
+  name: CAA 115th Annual Conference
+  organizer: College Art Association
+  field: hum
+  sub: ARTS
+  start: 2027-02-03
+  end: 2027-02-06
+  city: New York
+  country: US
+  mode: hybrid
+  link: https://www.collegeart.org/programs/conference/proposals
+  source: https://www.collegeart.org/programs/conference/proposals
+- acronym: AAR 2027
+  name: AAR 2027 November Annual Meeting
+  organizer: American Academy of Religion
+  field: hum
+  sub: REL
+  start: 2027-11-20
+  end: 2027-11-23
+  city: Washington, DC
+  country: US
+  mode: in-person
+  link: https://aarweb.org/events/annual-meetings/
+  source: https://aarweb.org/events/annual-meetings/future-dates/
+- acronym: SBL IM 2027
+  name: SBL International Meeting 2027
+  organizer: Society of Biblical Literature
+  field: hum
+  sub: REL
+  start: 2027-07-18
+  end: 2027-07-22
+  city: Leuven
+  country: BE
+  mode: in-person
+  link: https://sbl-site.org/meetings/Internationalmeeting.aspx
+  source: https://sbl-site.org/meetings/Internationalmeeting.aspx
