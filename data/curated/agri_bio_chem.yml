@@ -1,0 +1,575 @@
+# ---------------- agri: Agriculture & Food ----------------
+- acronym: CANVAS 2027
+  name: CANVAS 2027 (ASA, CSSA & SSSA International Annual Meeting)
+  organizer: American Society of Agronomy, Crop Science Society of America, Soil Science Society of America
+  field: agri
+  sub: CROP
+  start: 2027-10-31
+  end: 2027-11-03
+  city: Columbus
+  country: US
+  mode: in-person
+  link: https://www.sciencesocieties.org/canvas/future-past-meetings
+  source: https://www.sciencesocieties.org/canvas/future-past-meetings
+  deadlines: []
+
+- acronym: IFT FIRST 2027
+  name: IFT FIRST 2027 Annual Event and Expo
+  organizer: Institute of Food Technologists (IFT)
+  field: agri
+  sub: FOOD
+  start: 2027-07-11
+  end: 2027-07-14
+  city: Chicago
+  country: US
+  mode: in-person
+  link: https://www.ift.org/events/ift-first
+  source: https://www.ift.org/events/ift-first
+  deadlines: []
+
+- acronym: AAEA 2027
+  name: 2027 AAEA Annual Meeting
+  organizer: Agricultural & Applied Economics Association (AAEA)
+  field: agri
+  sub: AGEC
+  start: 2027-07-25
+  end: 2027-07-27
+  city: Philadelphia
+  country: US
+  mode: in-person
+  link: https://www.aaea.org/meetings/2027-aaea-annual-meeting
+  source: https://www.aaea.org/meetings/2027-aaea-annual-meeting
+  deadlines:
+    - {type: workshop/invited paper/case study proposals, date: "2026-12-02 23:59:59", timezone: UTC-6}
+    - {type: selected presentations and organized symposia, date: "2027-01-13 23:59:59", timezone: UTC-6}
+
+- acronym: WSAVA 2027
+  name: WSAVA World Congress 2027
+  organizer: World Small Animal Veterinary Association (WSAVA) with FSAPAI
+  field: agri
+  sub: ANIM
+  start: 2027-11-05
+  end: 2027-11-07
+  city: New Delhi
+  country: IN
+  mode: in-person
+  link: https://wsava.org/congress/
+  source: https://wsava.org/updates/wsava-world-congress-2027-to-take-place-in-new-delhi-india/
+  deadlines: []
+
+- acronym: ASAS 2027
+  name: 2027 ASAS-CSAS-WSASAS Annual Meeting
+  organizer: American Society of Animal Science (ASAS)
+  field: agri
+  sub: ANIM
+  start: 2027-06-27
+  end: 2027-07-01
+  city: Sacramento
+  country: US
+  mode: in-person
+  link: https://www.asas.org/meetings
+  source: https://www.asas.org/meetings
+  deadlines: []
+
+- acronym: ADSA 2027
+  name: 2027 ADSA Annual Meeting
+  organizer: American Dairy Science Association (ADSA)
+  field: agri
+  sub: ANIM
+  start: 2027-06-27
+  end: 2027-06-30
+  city: Raleigh
+  country: US
+  mode: in-person
+  link: https://www.adsa.org/Meetings/2027-Annual-Meeting
+  source: https://www.adsa.org/Meetings/2027-Annual-Meeting
+  deadlines: []
+
+- acronym: PSA 2027
+  name: 2027 PSA Annual Meeting (with the American Association of Avian Pathologists)
+  organizer: Poultry Science Association (PSA)
+  field: agri
+  sub: ANIM
+  start: 2027-07-12
+  end: 2027-07-15
+  city: Fort Worth
+  country: US
+  mode: in-person
+  link: https://www.poultryscience.org/opportunities/conferences/annual-meeting539854
+  source: https://www.poultryscience.org/opportunities/conferences/annual-meeting539854
+  deadlines: []
+
+- acronym: EAAP 2027
+  name: 78th EAAP Annual Meeting
+  organizer: European Federation of Animal Science (EAAP)
+  field: agri
+  sub: ANIM
+  start: 2027-08-23
+  end: 2027-08-27
+  city: Dublin
+  country: IE
+  mode: in-person
+  link: https://meetings.eaap.org/
+  source: https://meetings.eaap.org/
+  deadlines: []
+
+- acronym: WA
+  name: World Aquaculture 2026 Tanzania (with AFRAQ26)
+  organizer: World Aquaculture Society (WAS) and WAS Africa Chapter
+  field: agri
+  sub: FOR
+  start: 2026-12-01
+  end: 2026-12-04
+  city: Dar es Salaam
+  country: TZ
+  mode: in-person
+  link: https://was.org/meeting/code/afraq26
+  source: https://was.org/meeting/code/afraq26
+  deadlines: []
+
+- acronym: AA2027
+  name: Aquaculture America 2027
+  organizer: World Aquaculture Society (WAS) and partners
+  field: agri
+  sub: FOR
+  start: 2027-02-21
+  end: 2027-02-24
+  city: Honolulu
+  country: US
+  mode: in-person
+  link: https://was.org/meeting/code/AA2027
+  source: https://www.was.org/Events/Calendar
+  deadlines: []
+
+- acronym: APA 2027
+  name: Asian-Pacific Aquaculture 2027
+  organizer: World Aquaculture Society Asian Pacific Chapter (WAS-APC), hosted by Nha Trang University
+  field: agri
+  sub: FOR
+  start: 2027-09-07
+  end: 2027-09-10
+  city: Nha Trang
+  country: VN
+  mode: in-person
+  link: https://was.org/Meeting/Code/APA2027
+  source: https://was.org/Meeting/Code/APA2027
+  deadlines: []
+
+- acronym: IUFRO D5-SWST 2027
+  name: "IUFRO Division 5 and SWST Joint Conference 2027: Future Forest Use"
+  organizer: IUFRO Division 5 (Forest Products) and Society of Wood Science and Technology (SWST)
+  field: agri
+  sub: FOR
+  start: 2027-05-30
+  end: 2027-06-03
+  city: Tartu
+  country: EE
+  mode: in-person
+  link: https://www.iufro-div5-2027.ee/
+  source: https://www.iufro-div5-2027.ee/
+  deadlines: []
+
+- acronym: IUFRO 1.05/1.09 2027
+  name: "Complex Forests for Complex Challenges: IUFRO 1.05 & 1.09 Conference 2027"
+  organizer: IUFRO Units 1.05 and 1.09, hosted by the University of Vermont
+  field: agri
+  sub: FOR
+  start: 2027-06-20
+  end: 2027-06-26
+  city: Burlington
+  country: US
+  mode: in-person
+  link: https://blog.uvm.edu/iufro2027/
+  source: https://blog.uvm.edu/iufro2027/
+  deadlines: []
+
+# ---------------- bio: Life Sciences ----------------
+- acronym: Cell Bio 2026
+  name: Cell Bio 2026 (An ASCB|EMBO Meeting)
+  organizer: American Society for Cell Biology (ASCB) and EMBO
+  field: bio
+  sub: MOL
+  start: 2026-12-12
+  end: 2026-12-15
+  city: San Diego
+  country: US
+  mode: in-person
+  link: https://www.ascb.org/cellbio2026/
+  source: https://www.ascb.org/cellbio2026/
+  deadlines: []
+
+- acronym: BMB2026
+  name: BMB2026 (49th Annual Meeting of the Molecular Biology Society of Japan and 99th Annual Meeting of the Japanese Biochemical Society)
+  organizer: Molecular Biology Society of Japan (MBSJ) and Japanese Biochemical Society (JBS)
+  field: bio
+  sub: MOL
+  start: 2026-12-01
+  end: 2026-12-04
+  city: Yokohama
+  country: JP
+  mode: in-person
+  link: https://www.aeplan.jp/bmb2026
+  source: https://www.jbsoc.or.jp/seika/wp-content/uploads/2026/06/BMB2026-2026-06-15.pdf
+  deadlines: []
+
+- acronym: ASBMB 2027
+  name: 2027 ASBMB Annual Meeting
+  organizer: American Society for Biochemistry and Molecular Biology (ASBMB)
+  field: bio
+  sub: MOL
+  start: 2027-04-03
+  end: 2027-04-06
+  city: Boston
+  country: US
+  mode: in-person
+  link: https://www.asbmb.org/annual-meeting
+  source: https://www.asbmb.org/annual-meeting
+  deadlines:
+    - {type: abstract, date: "2026-12-08 23:59:59", timezone: UTC-5}
+
+- acronym: ICMBB 2027
+  name: 10th International Conference on Molecular Biology and Biotechnology (ICMBB 2027)
+  organizer: Malaysian Society for Molecular Biology and Biotechnology (MSMBB)
+  field: bio
+  sub: MOL
+  start: 2027-07-27
+  end: 2027-07-29
+  city: Klang Valley
+  country: MY
+  mode: in-person
+  link: https://msmbb.my/
+  source: https://msmbb.my/
+  deadlines: []
+
+- acronym: ASHG 2027
+  name: ASHG 2027 Annual Meeting
+  organizer: American Society of Human Genetics (ASHG)
+  field: bio
+  sub: GENE
+  start: 2027-10-26
+  end: 2027-10-30
+  city: Nashville
+  country: US
+  mode: in-person
+  link: https://www.ashg.org/meetings/future-past/
+  source: https://www.ashg.org/meetings/future-past/
+  deadlines: []
+
+- acronym: ESHG 2027
+  name: European Human Genetics Conference 2027 (60th ESHG Conference)
+  organizer: European Society of Human Genetics (ESHG)
+  field: bio
+  sub: GENE
+  start: 2027-06-12
+  end: 2027-06-15
+  city: Rotterdam
+  country: NL
+  mode: hybrid
+  link: https://2027.eshg.org/
+  source: https://2027.eshg.org/abstracts/
+  deadlines:
+    - {type: abstract, date: "2027-02-04 23:59:00", timezone: UTC+1}
+
+- acronym: SMBE 2027
+  name: SMBE 2027 Annual Meeting of the Society for Molecular Biology and Evolution
+  organizer: Society for Molecular Biology and Evolution (SMBE)
+  field: bio
+  sub: ECO
+  start: 2027-06-20
+  end: 2027-06-24
+  city: Québec City
+  country: CA
+  mode: in-person
+  link: https://smbe2027.org/
+  source: https://smbe2027.org/
+  deadlines:
+    - {type: abstract, date: "2027-02-01 23:59:00", timezone: UTC-5}
+
+- acronym: ESA 2027
+  name: 112th ESA Annual Meeting
+  organizer: Ecological Society of America (ESA)
+  field: bio
+  sub: ECO
+  start: 2027-07-25
+  end: 2027-07-30
+  city: Toronto
+  country: CA
+  mode: in-person
+  link: https://esa.org/toronto2027/
+  source: https://esa.org/toronto2027/program/important-dates/
+  deadlines:
+    - {type: non-paper session proposals, date: "2026-12-03 23:59:59", timezone: UTC-5}
+    - {type: contributed abstract, date: "2027-02-18 23:59:59", timezone: UTC-5}
+    - {type: late-breaking poster abstract, date: "2027-04-22 23:59:59", timezone: UTC-4}
+
+- acronym: Evolution 2027
+  name: Evolution 2027 (joint meeting of ASN, SSB and SSE)
+  organizer: American Society of Naturalists, Society of Systematic Biologists, Society for the Study of Evolution
+  field: bio
+  sub: ECO
+  start: 2027-06-25
+  end: 2027-06-29
+  city: San Juan
+  country: PR
+  mode: hybrid
+  link: https://www.evolutionmeetings.org/
+  source: https://www.evolutionmeetings.org/
+  deadlines:
+    - {type: virtual talk, date: "2027-04-01 23:59:59", timezone: UTC-4}
+    - {type: in-person talk, date: "2027-05-01 23:59:59", timezone: UTC-4}
+    - {type: poster, date: "2027-06-01 23:59:59", timezone: UTC-4}
+
+- acronym: SfN 2027
+  name: Neuroscience 2027 (Society for Neuroscience Annual Meeting)
+  organizer: Society for Neuroscience (SfN)
+  field: bio
+  sub: NEURO
+  start: 2027-10-23
+  end: 2027-10-27
+  city: Chicago
+  country: US
+  mode: in-person
+  link: https://www.sfn.org/meetings/neuroscience-2027
+  source: https://www.sfn.org/meetings/neuroscience-2027/general-information/dates-and-deadlines
+  deadlines:
+    - {type: session proposals, date: "2027-01-27 17:00:00", timezone: UTC-5}
+    - {type: abstract, date: "2027-05-25 17:00:00", timezone: UTC-4}
+    - {type: late-breaking abstract, date: "2027-08-12 23:59:59", timezone: UTC-4}
+
+- acronym: JNS 2027
+  name: 50th Annual Meeting of the Japan Neuroscience Society and 4th CJK International Neuroscience Meeting (Neuroscience 2027)
+  organizer: Japan Neuroscience Society (JNS)
+  field: bio
+  sub: NEURO
+  start: 2027-07-20
+  end: 2027-07-23
+  city: Chiba
+  country: JP
+  mode: in-person
+  link: https://neuroscience2027.jnss.org/en/
+  source: https://neuroscience2027.jnss.org/en/outline.html
+  deadlines: []
+
+- acronym: IBRO 2027
+  name: IBRO 2027 World Congress
+  organizer: International Brain Research Organization (IBRO)
+  field: bio
+  sub: NEURO
+  start: 2027-09-13
+  end: 2027-09-16
+  city: Cape Town
+  country: ZA
+  mode: in-person
+  link: https://ibroworldcongress.org/
+  source: https://ibroworldcongress.org/call-for-abstracts/
+  deadlines:
+    - {type: abstract, date: "2027-03-11 23:59:59", timezone: UTC+2}
+
+- acronym: ASM Microbe 2027
+  name: ASM Microbe 2027
+  organizer: American Society for Microbiology (ASM)
+  field: bio
+  sub: MICRO
+  start: 2027-06-22
+  end: 2027-06-25
+  city: Chicago
+  country: US
+  mode: in-person
+  link: https://asm.org/events/asm-microbe/home
+  source: https://asm.org/events/asm-microbe/home
+  deadlines:
+    - {type: early abstract / travel award, date: "2026-12-01 14:00:00", timezone: UTC-5}
+    - {type: abstract, date: "2027-01-20 14:00:00", timezone: UTC-5}
+
+- acronym: FEMS MICRO 2027
+  name: "FEMS MICRO Ljubljana 2027: Congress & Exhibition"
+  organizer: Federation of European Microbiological Societies (FEMS)
+  field: bio
+  sub: MICRO
+  start: 2027-07-05
+  end: 2027-07-08
+  city: Ljubljana
+  country: SI
+  mode: in-person
+  link: https://www.femsmicro.org/
+  source: https://www.femsmicro.org/
+  deadlines:
+    - {type: abstract, date: "2026-12-15 23:59:00", timezone: UTC+1}
+
+# ---------------- chem: Chemistry & Materials ----------------
+- acronym: ACS Spring 2027
+  name: ACS Spring 2027 (American Chemical Society National Meeting & Expo)
+  organizer: American Chemical Society (ACS)
+  field: chem
+  sub: GEN
+  start: 2027-03-21
+  end: 2027-03-25
+  city: New Orleans
+  country: US
+  mode: in-person
+  link: https://www.acs.org/events/acs-meetings/future-meetings.html
+  source: https://www.acs.org/events/acs-meetings/future-meetings.html
+  deadlines: []
+
+- acronym: ACS Fall 2027
+  name: ACS Fall 2027 (American Chemical Society National Meeting & Expo)
+  organizer: American Chemical Society (ACS)
+  field: chem
+  sub: GEN
+  start: 2027-08-22
+  end: 2027-08-26
+  city: San Diego
+  country: US
+  mode: in-person
+  link: https://www.acs.org/events/acs-meetings/future-meetings.html
+  source: https://www.acs.org/events/acs-meetings/future-meetings.html
+  deadlines: []
+
+- acronym: IUPAC 2027
+  name: IUPAC|CCCE 2027 (51st IUPAC World Chemistry Congress, 54th General Assembly and 110th Canadian Chemistry Conference and Exhibition)
+  organizer: IUPAC and Chemical Institute of Canada (CIC)
+  field: chem
+  sub: GEN
+  start: 2027-07-11
+  end: 2027-07-16
+  city: Montréal
+  country: CA
+  mode: in-person
+  link: https://www.cheminst.ca/conference/iupac-csc-2027/
+  source: https://www.cheminst.ca/conference/iupac-csc-2027/key-dates/
+  deadlines:
+    - {type: abstract, date: "2027-02-15 23:59:59", timezone: UTC-5}
+
+- acronym: ACC 2027
+  name: 21st Asian Chemical Congress (21ACC / ASIACHEM 2027)
+  organizer: Federation of Asian Chemical Societies (FACS) and Institut Kimia Malaysia (IKM)
+  field: chem
+  sub: GEN
+  start: 2027-06-09
+  end: 2027-06-12
+  city: Kuala Lumpur
+  country: MY
+  mode: in-person
+  link: https://www.acc2027.org/
+  source: https://www.acc2027.org/
+  deadlines:
+    - {type: abstract, date: "2027-02-28 23:59:59", timezone: UTC+8}
+
+- acronym: MRS-J 2026
+  name: 36th Annual Meeting of MRS-J
+  organizer: Materials Research Society of Japan (MRS-J)
+  field: chem
+  sub: MAT
+  start: 2026-12-07
+  end: 2026-12-09
+  city: Yokohama
+  country: JP
+  mode: in-person
+  link: https://www.mrs-j.org/meeting2026/en/
+  source: https://www.mrs-j.org/meeting2026/en/about.php
+  deadlines: []
+
+- acronym: MRS Spring 2027
+  name: 2027 MRS Spring Meeting & Exhibit
+  organizer: Materials Research Society (MRS)
+  field: chem
+  sub: MAT
+  start: 2027-04-05
+  end: 2027-04-09
+  city: Seattle
+  country: US
+  mode: in-person
+  link: https://www.mrs.org/meetings-events/annual-meetings/2027-mrs-spring-meeting-exhibit
+  source: https://www.mrs.org/meetings-events/annual-meetings/2027-mrs-spring-meeting-exhibit/call-for-abstracts
+  deadlines:
+    - {type: breaking news abstract, date: "2027-01-13 23:59:00", timezone: UTC-5}
+
+- acronym: MRS Fall 2027
+  name: 2027 MRS Fall Meeting & Exhibit
+  organizer: Materials Research Society (MRS)
+  field: chem
+  sub: MAT
+  start: 2027-11-28
+  end: 2027-12-03
+  city: Boston
+  country: US
+  mode: in-person
+  link: https://www.mrs.org/meetings-events/annual-meetings/2027-mrs-fall-meeting-exhibit
+  source: https://www.mrs.org/meetings-events/annual-meetings/2027-mrs-fall-meeting-exhibit
+  deadlines: []
+
+- acronym: E-MRS Spring 2027
+  name: E-MRS 2027 Spring Meeting & Exhibit
+  organizer: European Materials Research Society (E-MRS)
+  field: chem
+  sub: MAT
+  start: 2027-05-17
+  end: 2027-05-21
+  city: Strasbourg
+  country: FR
+  mode: in-person
+  link: https://www.european-mrs.com/
+  source: https://www.european-mrs.com/node/441
+  deadlines:
+    - {type: abstract, date: "2027-01-20 23:59:59", timezone: UTC+1}
+
+- acronym: E-MRS Fall 2027
+  name: E-MRS 2027 Fall Meeting & Exhibit
+  organizer: European Materials Research Society (E-MRS)
+  field: chem
+  sub: MAT
+  start: 2027-09-20
+  end: 2027-09-23
+  city: Warsaw
+  country: PL
+  mode: in-person
+  link: https://www.european-mrs.com/
+  source: https://www.european-mrs.com/node/441
+  deadlines: []
+
+- acronym: ICMAT 2027
+  name: 13th International Conference on Materials for Advanced Technologies (ICMAT 2027)
+  organizer: Materials Research Society of Singapore (MRS-S)
+  field: chem
+  sub: MAT
+  start: 2027-07-05
+  end: 2027-07-09
+  city: Singapore
+  country: SG
+  mode: in-person
+  link: https://icmat2027.mrs.org.sg/
+  source: https://icmat2027.mrs.org.sg/
+  deadlines:
+    - {type: abstract, date: "2027-01-15 23:59:59", timezone: UTC+8}
+
+- acronym: IEEE NANO 2027
+  name: 27th IEEE International Conference on Nanotechnology (IEEE-NANO 2027)
+  organizer: IEEE Nanotechnology Council
+  field: chem
+  sub: NANO
+  start: 2027-06-30
+  end: 2027-07-02
+  city: Messina
+  country: IT
+  mode: in-person
+  link: https://2027.ieeenano.org/
+  source: https://2027.ieeenano.org/
+  deadlines:
+    - {type: special session proposal, date: "2026-12-15 23:59:59", timezone: UTC+1}
+    - {type: full paper, date: "2027-02-20 23:59:59", timezone: UTC+1}
+    - {type: presentation-only abstract, date: "2027-04-01 23:59:59", timezone: UTC+2}
+
+- acronym: SPSJ 2027
+  name: 76th SPSJ Annual Meeting (第76回高分子学会年次大会)
+  organizer: Society of Polymer Science, Japan (SPSJ)
+  field: chem
+  sub: POLY
+  start: 2027-05-20
+  end: 2027-05-26
+  city: Kyoto
+  country: JP
+  mode: hybrid
+  link: https://www.spsj.or.jp/nenkai/
+  source: https://www.spsj.or.jp/nenkai/
+  deadlines:
+    - {type: presentation application, date: "2027-01-20 15:00:00", timezone: UTC+9}
