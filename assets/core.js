@@ -1,4 +1,4 @@
-/* ConfNow core: state, API client, live updates, formatting, covers. */
+/* Confeine core: state, API client, live updates, formatting, covers. */
 (function () {
   "use strict";
   var CN = (window.CN = {});
@@ -6,7 +6,7 @@
   /* ---------- language ---------- */
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   CN.store = store;
-  CN.lang = store("confnow.lang") || ((navigator.language || "zh").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
+  CN.lang = store("confeine.lang") || ((navigator.language || "zh").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
   // L("中文", "English") picks the string for the current language.
   CN.L = function (zh, en) { return CN.lang === "zh" ? zh : en; };
   var L = CN.L;
@@ -96,7 +96,7 @@
 
   /* ---------- API ---------- */
   CN.api = function (method, path, body, raw) {
-    var opts = { method: method, headers: { "x-confnow": "1" }, credentials: "same-origin" };
+    var opts = { method: method, headers: { "x-confeine": "1" }, credentials: "same-origin" };
     if (raw) { opts.body = raw; opts.headers["content-type"] = raw.type || "application/octet-stream"; }
     else if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers["content-type"] = "application/json"; }
     return fetch(path, opts).then(function (r) {

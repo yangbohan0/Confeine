@@ -1,4 +1,6 @@
-# 会议此刻 ConfNow
+# Confeine
+
+*Your daily dose of academic connection.* 每天一剂学术连接。
 
 为学者做的平台：查全球学术会议，看哪些学者也会去，约上研究方向相近的人一起出发。
 
@@ -54,9 +56,9 @@ GitHub Actions 每周一自动执行以上步骤并提交。其他学科的会�
 这是一个带后端的网站（账号、聊天需要服务器），不能放在 GitHub Pages 上。任何能跑 Node 22 的服务器都可以：
 
 ```bash
-docker build -t confnow .
-docker run -d -p 3000:3000 -v confnow-data:/data \
-  -e PUBLIC_URL=https://你的域名 -e COOKIE_SECURE=1 confnow
+docker build -t confeine .
+docker run -d -p 3000:3000 -v confeine-data:/data \
+  -e PUBLIC_URL=https://你的域名 -e COOKIE_SECURE=1 confeine
 ```
 
 | 环境变量 | 作用 |

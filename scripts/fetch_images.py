@@ -28,7 +28,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONF_PATH = os.path.join(ROOT, "data", "conferences.json")
 OUT_PATH = os.path.join(ROOT, "data", "images.json")
-UA = "Mozilla/5.0 (compatible; ConfNowBot/1.0; link preview)"
+UA = "Mozilla/5.0 (compatible; ConfeineBot/1.0; link preview)"
 MAX_BYTES = 600_000
 RETRY_AFTER_DAYS = 14
 

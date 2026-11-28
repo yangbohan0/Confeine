@@ -9,12 +9,12 @@ const { createApp } = require("../server/index.js");
 
 let server, base, app;
 const jar = {};
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "confnow-test-"));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "confeine-test-"));
 const confs = require("../data/conferences.json").conferences;
 const CONF = confs.find((c) => c.start > new Date().toISOString().slice(0, 10)) || confs[0];
 
 async function call(who, method, p, body) {
-  const headers = { "x-confnow": "1" };
+  const headers = { "x-confeine": "1" };
   if (jar[who]) headers.cookie = jar[who];
   if (body instanceof Buffer) headers["content-type"] = "application/octet-stream";
   else if (body !== undefined) { headers["content-type"] = "application/json"; body = JSON.stringify(body); }
@@ -49,7 +49,7 @@ test("register, duplicate email, login, logout", async () => {
   assert.equal((await call("x", "GET", "/api/me")).json.user, null);
 });
 
-test("state-changing requests need the x-confnow header", async () => {
+test("state-changing requests need the x-confeine header", async () => {
   const r = await fetch(base + "/api/logout", { method: "POST" });
   assert.equal(r.status, 403);
 });
@@ -128,7 +128,7 @@ test("uploads accept only images; static files can't escape their folders", asyn
   assert.equal((await fetch(base + r.json.file)).headers.get("content-type"), "image/png");
   assert.equal((await call("cat", "POST", `/api/conferences/${CONF.id}/photos`, Buffer.from("<svg onload=alert(1)>"))).status, 400);
   assert.equal((await fetch(base + "/assets/../server/index.js")).status, 404);
-  assert.ok([400, 404].includes((await fetch(base + "/uploads/..%2fconfnow.db")).status));
+  assert.ok([400, 404].includes((await fetch(base + "/uploads/..%2fconfeine.db")).status));
   assert.equal((await fetch(base + "/server/index.js")).status, 404);
   assert.equal((await fetch(base + "/img?u=https://example.com/a.png")).status, 404, "proxy only serves known conference images");
 });

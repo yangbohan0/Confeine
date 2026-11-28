@@ -15,7 +15,7 @@ const crypto = require("node:crypto");
 
 const dataDir = process.argv[2] || process.env.DATA_DIR || path.join(__dirname, "..", "var");
 fs.mkdirSync(dataDir, { recursive: true });
-const db = open(path.join(dataDir, "confnow.db"));
+const db = open(path.join(dataDir, "confeine.db"));
 const confs = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "conferences.json"), "utf8")).conferences;
 
 function hash(pw) {
@@ -54,7 +54,7 @@ PEOPLE.forEach((p, i) => {
   if (existing) { ids.push(existing.id); return; }
   const topics = JSON.stringify(p.topics.map((t, k) => ({ name: t, share: +(0.5 / (k + 1)).toFixed(2) })));
   const r = insUser.run(email, PW, p.name, p.inst, p.title, p.field, p.sub, p.country, p.city,
-    "Demo profile for trying out ConfNow. 这是用于体验网站的示例资料。", p.interests, p.cit, p.h, p.i10, p.works, topics,
+    "Demo profile for trying out Confeine. 这是用于体验网站的示例资料。", p.interests, p.cit, p.h, p.i10, p.works, topics,
     `demo${i + 1}@example.org`, new Date().toISOString().slice(0, 10));
   ids.push(Number(r.lastInsertRowid));
   const insPub = db.prepare("INSERT INTO publications (user_id, title, venue, year, citations, source) VALUES (?, ?, ?, ?, ?, 'manual')");

@@ -1,4 +1,4 @@
-/* ConfNow app: boot, navigation, router. */
+/* Confeine app: boot, navigation, router. */
 (function () {
   "use strict";
   var CN = window.CN, L = CN.L, esc = CN.esc, $ = CN.$;
@@ -19,9 +19,10 @@
     var r = currentRoute().name;
     function link(href, name, label, extra) { return '<a href="' + href + '" class="' + (r === name ? "on" : "") + '">' + esc(label) + (extra || "") + "</a>"; }
     $("#nav").innerHTML =
-      '<div class="wrap nav-row"><a class="brand" href="#/"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7" fill="var(--sun)"/>' +
-      '<g stroke="var(--sun)" stroke-width="2.4" stroke-linecap="round"><path d="M16 2.5v4M16 25.5v4M2.5 16h4M25.5 16h4M6.4 6.4l2.8 2.8M22.8 22.8l2.8 2.8M6.4 25.6l2.8-2.8M22.8 9.2l2.8-2.8"/></g></svg>' +
-      '<span class="brand-name">' + esc(L("会议此刻", "ConfNow")) + '</span></a>' +
+      '<div class="wrap nav-row"><a class="brand" href="#/"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linejoin="round">' +
+      '<path d="M11 10 17.06 13.5 17.06 20.5 11 24 4.94 20.5 4.94 13.5Z"/><path d="M17.06 13.5 23.72 11.34 27.83 17 23.72 22.66 17.06 20.5"/></g>' +
+      '<circle cx="11" cy="10" r="3.1" fill="var(--sun)"/><circle cx="27.83" cy="17" r="2.3" fill="var(--sun)"/></svg>' +
+      '<span class="brand-name">Confeine</span></a>' +
       '<nav class="nav-links">' + link("#/", "home", L("会议", "Conferences")) + link("#/scholars", "scholars", L("学者", "Scholars")) +
       link("#/rank", "rank", L("排行榜", "Leaderboard")) +
       (CN.me ? link("#/messages", "messages", L("消息", "Messages"), '<span class="badge" id="nav-unread" hidden></span>') : "") + "</nav>" +
@@ -32,7 +33,7 @@
       "</div></div>";
     renderBadge();
     $("#lang").addEventListener("click", function () {
-      CN.lang = CN.lang === "zh" ? "en" : "zh"; CN.store("confnow.lang", CN.lang);
+      CN.lang = CN.lang === "zh" ? "en" : "zh"; CN.store("confeine.lang", CN.lang);
       document.documentElement.lang = CN.lang === "zh" ? "zh-CN" : "en";
       CN.prepare(); route(); renderFoot();
     });
@@ -44,7 +45,7 @@
 
   function renderFoot() {
     var gen = CN.data && CN.data.generated ? CN.data.generated.slice(0, 10) : "";
-    $("#foot").innerHTML = '<div class="wrap foot-row"><p><b>' + esc(L("会议此刻", "ConfNow")) + "</b> · " + esc(L("为学者而做：查会议、找同行、结伴出发。", "Built for researchers: find conferences, meet peers, travel together.")) + "</p>" +
+    $("#foot").innerHTML = '<div class="wrap foot-row"><p><b>Confeine</b> · ' + esc(L("每天一剂学术连接。查会议、找同行、结伴出发。", "Your daily dose of academic connection. Find conferences, meet peers, travel together.")) + "</p>" +
       "<p>" + esc(L("会议数据：", "Conference data: ")) + '<a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener">CCF Deadlines</a> (MIT)' +
       esc(L("，每周更新" + (gen ? "，最近 " + gen : ""), ", updated weekly" + (gen ? ", last " + gen : ""))) + " · " + esc(L("学术指标：", "Metrics: ")) +
       '<a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> · <a href="' + CN.SUBMIT_URL + '" target="_blank" rel="noopener">' + esc(L("提交会议", "Submit a conference")) + "</a></p></div>";

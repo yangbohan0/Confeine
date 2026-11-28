@@ -1,8 +1,8 @@
 {
-  "name": "confnow",
+  "name": "confeine",
   "version": "0.2.0",
   "private": true,
-  "description": "ConfNow: global academic conferences and a community for scholars",
+  "description": "Confeine: global academic conferences and a community for scholars",
   "engines": {
     "node": ">=22.13"
   },

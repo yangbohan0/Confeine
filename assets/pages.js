@@ -79,12 +79,12 @@
     var end = CN.parseDay(c.end); end.setDate(end.getDate() + 1);
     var e = function (s) { return String(s || "").replace(/[\\;,]/g, function (x) { return "\\" + x; }).replace(/\n/g, "\\n"); };
     var stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-    var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ConfNow//EN", "BEGIN:VEVENT", "UID:" + c.id + "@confnow", "DTSTAMP:" + stamp,
+    var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Confeine//EN", "BEGIN:VEVENT", "UID:" + c.id + "@confeine", "DTSTAMP:" + stamp,
       "DTSTART;VALUE=DATE:" + c.start.replace(/-/g, ""), "DTEND;VALUE=DATE:" + CN.localDateStr(end).replace(/-/g, ""),
       "SUMMARY:" + e(c.acronym + " " + c.year), "DESCRIPTION:" + e(c.name + (c.link ? "\n" + c.link : "")), "LOCATION:" + e(c.placeText), "END:VEVENT"];
     if (c._next) {
       var dl = new Date(c._next.ms).toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-      lines.push("BEGIN:VEVENT", "UID:" + c.id + "-dl@confnow", "DTSTAMP:" + stamp, "DTSTART:" + dl, "DTEND:" + dl, "SUMMARY:" + e(c.acronym + " " + c.year + " deadline"), "END:VEVENT");
+      lines.push("BEGIN:VEVENT", "UID:" + c.id + "-dl@confeine", "DTSTAMP:" + stamp, "DTSTART:" + dl, "DTEND:" + dl, "SUMMARY:" + e(c.acronym + " " + c.year + " deadline"), "END:VEVENT");
     }
     lines.push("END:VCALENDAR");
     var a = document.createElement("a");
@@ -347,7 +347,7 @@
         return href ? '<a class="social" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(SOCIAL_LABEL(s)) + "</a>" : "";
       }).join("") + (u.wechat ? '<span class="social">' + esc(L("微信 ", "WeChat ") + u.wechat) + "</span>" : "");
       var shareUrl = location.origin + location.pathname + "#/u/" + u.id;
-      var shareText = L(u.name + " 在 ConfNow 的学术主页", u.name + " on ConfNow");
+      var shareText = L(u.name + " 在 Confeine 的学术主页", u.name + " on Confeine");
       var upcoming = j.attendance.map(function (a) { return CN.byId[a.conf_id]; }).filter(function (c) { return c && c._status !== "past"; });
       upcoming.sort(function (a, b) { return a.start.localeCompare(b.start); });
       view.innerHTML = '<div class="profile-band"><div class="wrap profile-head">' + CN.avatar(u, 112) +

@@ -1,6 +1,6 @@
 "use strict";
 /*
- * ConfNow server: static site + JSON API + live chat (Server-Sent Events).
+ * Confeine server: static site + JSON API + live chat (Server-Sent Events).
  * No dependencies beyond Node >= 22.13 (uses the built-in node:sqlite).
  *
  *   PORT=3000 DATA_DIR=./var node server/index.js
@@ -45,7 +45,7 @@ function createApp(opts = {}) {
   const imageProxy = opts.imageProxy ?? process.env.IMAGE_PROXY !== "0";
   fs.mkdirSync(path.join(dataDir, "uploads"), { recursive: true });
   fs.mkdirSync(path.join(dataDir, "imgcache"), { recursive: true });
-  const db = opts.db || open(path.join(dataDir, "confnow.db"));
+  const db = opts.db || open(path.join(dataDir, "confeine.db"));
 
   /* ---------------- conference data (reloaded when the file changes) ---------------- */
   const confPath = path.join(ROOT, "data", "conferences.json");
@@ -372,7 +372,7 @@ function createApp(opts = {}) {
     const link = `${origin}/api/verify-email?token=${tok}`;
     const sent = await sendMail({
       to: ctx.user.work_email,
-      subject: "ConfNow: confirm your work email / 确认你的工作邮箱",
+      subject: "Confeine: confirm your work email / 确认你的工作邮箱",
       text: `${ctx.user.name}，你好：\n\n点击下面的链接确认这是你的工作邮箱（48 小时内有效）：\n${link}\n\nHi ${ctx.user.name}, confirm your work email within 48 hours:\n${link}\n`,
     });
     if (sent) return { sent: true };
@@ -413,7 +413,7 @@ function createApp(opts = {}) {
   // OpenAlex (open scholarly data, CC0) stands in for Google Scholar, which has no API.
   async function openalex(pathAndQuery) {
     const r = await fetch("https://api.openalex.org" + pathAndQuery, {
-      headers: { "User-Agent": "ConfNow/1.0" }, signal: AbortSignal.timeout(12000),
+      headers: { "User-Agent": "Confeine/1.0" }, signal: AbortSignal.timeout(12000),
     });
     if (r.status === 404) throw new HttpError(404, "openalex_not_found");
     if (!r.ok) throw new HttpError(502, "openalex_unavailable");
@@ -731,7 +731,7 @@ function createApp(opts = {}) {
       return;
     }
     try {
-      const r = await fetch(target, { headers: { "User-Agent": "Mozilla/5.0 (compatible; ConfNow/1.0)" }, signal: AbortSignal.timeout(15000) });
+      const r = await fetch(target, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Confeine/1.0)" }, signal: AbortSignal.timeout(15000) });
       const type = (r.headers.get("content-type") || "").split(";")[0].trim();
       if (!r.ok || !/^image\/(png|jpeg|webp|gif|avif)$/.test(type)) throw new Error("bad image");
       const buf = Buffer.from(await r.arrayBuffer());
@@ -773,7 +773,7 @@ function createApp(opts = {}) {
         return serveStatic(req, res, u.pathname);
       }
       // Mutating requests must carry this header; browsers refuse to add it cross-site without CORS.
-      if (req.method !== "GET" && req.headers["x-confnow"] !== "1") throw new HttpError(403, "missing_header");
+      if (req.method !== "GET" && req.headers["x-confeine"] !== "1") throw new HttpError(403, "missing_header");
       const r = routes.find((x) => x.method === req.method && x.re.test(u.pathname));
       if (!r) throw new HttpError(404, "not_found");
       const ctx = { user: sessionUser(req) };
@@ -800,5 +800,5 @@ module.exports = { createApp };
 if (require.main === module) {
   const port = parseInt(process.env.PORT, 10) || 3000;
   const { server } = createApp();
-  server.listen(port, () => console.log(`ConfNow running at http://localhost:${port}`));
+  server.listen(port, () => console.log(`Confeine running at http://localhost:${port}`));
 }
