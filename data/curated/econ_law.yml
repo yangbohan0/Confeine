@@ -1,0 +1,353 @@
+- acronym: ASSA 2027
+  name: ASSA/AEA Annual Meeting 2027
+  organizer: Allied Social Science Associations / American Economic Association
+  field: econ
+  sub: ECON
+  start: 2027-01-03
+  end: 2027-01-05
+  city: Washington, D.C.
+  country: US
+  mode: in-person
+  link: https://www.aeaweb.org/conference/
+  source: https://www.aeaweb.org/conference/
+
+- acronym: AFA 2027
+  name: American Finance Association Annual Meeting 2027
+  organizer: American Finance Association
+  field: econ
+  sub: FIN
+  start: 2027-01-03
+  end: 2027-01-05
+  city: Washington, D.C.
+  country: US
+  mode: in-person
+  link: https://www.afajof.org/annual-meeting
+  source: https://www.afajof.org/annual-meeting
+  deadlines:
+    - {type: paper, date: "2026-03-15 23:59:59", timezone: UTC-4}
+
+- acronym: EEA-ESEM 2027
+  name: Annual Congress of the European Economic Association and European Meeting of the Econometric Society 2027
+  organizer: European Economic Association & Econometric Society
+  field: econ
+  sub: ECON
+  start: 2027-08-23
+  end: 2027-08-27
+  city: Prague
+  country: CZ
+  mode: in-person
+  link: https://www.econometricsociety.org/regional-activities/schedule/2027/08/23/2027-European-Summer-Meeting-ESEM-PragueCERGE
+  source: https://www.econometricsociety.org/regional-activities/schedule/2027/08/23/2027-European-Summer-Meeting-ESEM-PragueCERGE
+  deadlines:
+    - {type: paper, date: "2027-02-23 23:59:59", timezone: UTC+1}
+
+- acronym: AMES-China 2027
+  name: Asia Meeting of the Econometric Society - China 2027
+  organizer: Econometric Society / Wuhan University (EMS & CEDR)
+  field: econ
+  sub: ECON
+  start: 2027-06-25
+  end: 2027-06-27
+  city: Wuhan
+  country: CN
+  mode: in-person
+  link: https://www.econometricsociety.org/regional-activities/schedule/2027/06/25/2027-Asia-Meeting-China-Wuhan-University
+  source: https://www.econometricsociety.org/regional-activities/schedule/2027/06/25/2027-Asia-Meeting-China-Wuhan-University
+
+- acronym: EFA 2027
+  name: European Finance Association Annual Meeting 2027
+  organizer: European Finance Association
+  field: econ
+  sub: FIN
+  start: 2027-08-18
+  end: 2027-08-21
+  city: Aarhus
+  country: DK
+  mode: in-person
+  link: https://www.efa-finance.org/efa-annual-meeting/efa2027/
+  source: https://www.efa-finance.org/r/home
+
+- acronym: WFA 2027
+  name: Western Finance Association Annual Meeting 2027
+  organizer: Western Finance Association
+  field: econ
+  sub: FIN
+  start: 2027-06-27
+  end: 2027-06-30
+  city: Indian Wells
+  country: US
+  mode: in-person
+  link: https://westernfinance.org/conference/
+  source: https://westernfinance.org/conference/
+  deadlines:
+    - {type: paper, date: "2026-11-18 23:59:59", timezone: UTC-8}
+
+- acronym: SFS Cavalcade AP 2026
+  name: SFS Cavalcade Asia-Pacific 2026
+  organizer: Society for Financial Studies / City University of Hong Kong
+  field: econ
+  sub: FIN
+  start: 2026-12-07
+  end: 2026-12-09
+  city: Hong Kong
+  country: HK
+  mode: in-person
+  link: https://sfs.org/sfs-cavalcade-asia-pacific-2026/
+  source: https://sfs.org/sfs-cavalcade-asia-pacific-2026/
+
+- acronym: SFS Cavalcade NA 2027
+  name: SFS Cavalcade North America 2027
+  organizer: Society for Financial Studies / Mendoza College of Business, University of Notre Dame
+  field: econ
+  sub: FIN
+  start: 2027-05-18
+  end: 2027-05-21
+  city: Notre Dame
+  country: US
+  mode: in-person
+  link: https://sfs.org/sfs-cavalcade-north-america-2027/
+  source: https://sfs.org/sfs-cavalcade-north-america-2027/
+  deadlines:
+    - {type: paper, date: "2026-12-10 23:59:59", timezone: UTC-5}
+
+- acronym: AsianFA 2027
+  name: Asian Finance Association Annual Conference 2027
+  organizer: Asian Finance Association (co-hosted by Indonesian Finance Association and FEB Universitas Gadjah Mada)
+  field: econ
+  sub: FIN
+  start: 2027-06-24
+  end: 2027-06-26
+  city: Yogyakarta
+  country: ID
+  mode: in-person
+  link: https://sites.google.com/a/asian-fa.org/asian-fa/activities-and-events/conferences/next-conference
+  source: https://sites.google.com/a/asian-fa.org/asian-fa/activities-and-events/conferences/next-conference
+  deadlines:
+    - {type: paper, date: "2027-02-14 23:59:59", timezone: UTC+7}
+
+- acronym: ABFER 2027
+  name: ABFER 14th Annual Conference
+  organizer: Asian Bureau of Finance and Economic Research
+  field: econ
+  sub: FIN
+  start: 2027-05-24
+  end: 2027-05-27
+  city: Singapore
+  country: SG
+  mode: in-person
+  link: https://www.abfer.org/55-hidden-event-page/450-accfp2027
+  source: https://www.abfer.org/55-hidden-event-page/450-accfp2027
+  deadlines:
+    - {type: paper, date: "2027-01-15 23:59:59", timezone: UTC+8}
+
+- acronym: AOM 2027
+  name: Academy of Management Annual Meeting 2027
+  organizer: Academy of Management
+  field: econ
+  sub: MGMT
+  start: 2027-07-30
+  end: 2027-08-03
+  city: Vienna
+  country: AT
+  mode: in-person
+  link: https://www.aom.org/news/aom-2027-annual-meeting-update/
+  source: https://www.aom.org/news/aom-2027-annual-meeting-update/
+
+- acronym: ICBIIEM 2027
+  name: 4th International Conference on Business Intelligence, Industrial Engineering & Management
+  organizer: Faculty of Industrial Management, Universiti Malaysia Pahang Al-Sultan Abdullah (UMPSA)
+  field: econ
+  sub: MGMT
+  start: 2027-03-30
+  end: 2027-03-31
+  city: Kuantan
+  country: MY
+  mode: online
+  link: https://icbiiem2027.umpsa.edu.my/
+  source: https://icbiiem2027.umpsa.edu.my/index.php/dates
+  deadlines:
+    - {type: paper, date: "2026-12-15 23:59:59", timezone: UTC+8}
+
+- acronym: AMA Winter 2027
+  name: AMA Winter Academic Conference 2027
+  organizer: American Marketing Association
+  field: econ
+  sub: MKT
+  start: 2027-02-12
+  end: 2027-02-14
+  city: New Orleans
+  country: US
+  mode: hybrid
+  link: https://www.ama.org/events/academic/2027-ama-winter-academic-conference
+  source: https://www.ama.org/events/academic/2027-ama-winter-academic-conference
+
+- acronym: AMA Summer 2027
+  name: AMA Summer Academic Conference 2027
+  organizer: American Marketing Association
+  field: econ
+  sub: MKT
+  start: 2027-08-06
+  end: 2027-08-08
+  city: National Harbor
+  country: US
+  mode: hybrid
+  link: https://www.ama.org/events/general/2027-ama-summer-academic-conference/
+  source: https://www.ama.org/events/general/2027-ama-summer-academic-conference/
+  deadlines:
+    - {type: paper, date: "2027-01-27 23:59:59", timezone: UTC-6}
+
+- acronym: AAA 2027
+  name: AAA Global Connect 2027 (American Accounting Association Annual Meeting)
+  organizer: American Accounting Association
+  field: econ
+  sub: ACC
+  start: 2027-07-31
+  end: 2027-08-04
+  city: Orlando
+  country: US
+  mode: in-person
+  link: https://aaahq.org/Meetings/2027/AAA-Global-Connect
+  source: https://aaahq.org/Meetings/2027/AAA-Global-Connect/Submissions
+  deadlines:
+    - {type: paper, date: "2027-01-13 23:59:59", timezone: UTC-5}
+
+- acronym: EAA 2027
+  name: 49th Annual Congress of the European Accounting Association
+  organizer: European Accounting Association / University of Turin
+  field: econ
+  sub: ACC
+  start: 2027-05-26
+  end: 2027-05-28
+  city: Turin
+  country: IT
+  mode: in-person
+  link: https://eaa-online.org/congress-2027/
+  source: https://eaa-online.org/congress-2027/
+  deadlines:
+    - {type: paper, date: "2026-12-01 23:59:59", timezone: UTC+1}
+
+- acronym: ICIS 2026
+  name: International Conference on Information Systems 2026
+  organizer: Association for Information Systems
+  field: econ
+  sub: IS
+  start: 2026-12-13
+  end: 2026-12-16
+  city: Lisbon
+  country: PT
+  mode: in-person
+  link: https://icis2026.aisconferences.org/
+  source: https://aisnet.org/conferences/the-international-conference-on-information-systems/
+
+- acronym: ICIS 2027
+  name: International Conference on Information Systems 2027
+  organizer: Association for Information Systems
+  field: econ
+  sub: IS
+  start: 2027-12-12
+  end: 2027-12-15
+  city: Orlando
+  country: US
+  mode: in-person
+  link: https://aisnet.org/conferences/the-international-conference-on-information-systems/
+  source: https://aisnet.org/conferences/the-international-conference-on-information-systems/
+
+- acronym: APacCHRIE 2027
+  name: 25th APacCHRIE Conference 2027
+  organizer: APacCHRIE / University of Macau
+  field: econ
+  sub: TOUR
+  start: 2027-05-25
+  end: 2027-05-28
+  city: Macao
+  country: MO
+  mode: in-person
+  link: https://apacchrie2027.fba.um.edu.mo/
+  source: https://apacchrie.org/conferences/
+
+- acronym: ASIL 2027
+  name: ASIL 121st Annual Meeting
+  organizer: American Society of International Law
+  field: law
+  sub: INTL
+  start: 2027-04-14
+  end: 2027-04-16
+  city: Washington, D.C.
+  country: US
+  mode: in-person
+  link: https://asil.org/annualmeeting
+  source: https://asil.org/annualmeeting
+
+- acronym: ESIL 2027
+  name: "2027 ESIL Annual Conference: International Law and Future(s)"
+  organizer: European Society of International Law / Universidade Catolica Portuguesa
+  field: law
+  sub: INTL
+  start: 2027-09-09
+  end: 2027-09-11
+  city: Lisbon
+  country: PT
+  mode: in-person
+  link: https://esil2027.com/
+  source: https://esil-sedi.eu/2027-esil-annual-conference/
+  deadlines:
+    - {type: paper, date: "2027-01-31 23:59:59", timezone: UTC+0}
+
+- acronym: LSA 2027
+  name: Global Meeting on Law and Society 2027 (Law and Society Association)
+  organizer: Law and Society Association / The University of Hong Kong
+  field: law
+  sub: GEN
+  start: 2027-06-22
+  end: 2027-06-26
+  city: Hong Kong
+  country: HK
+  mode: hybrid
+  link: https://www.lawandsociety.org/timeline-registration-hong-kong-2027/
+  source: https://www.lawandsociety.org/timeline-registration-hong-kong-2027/
+  deadlines:
+    - {type: paper, date: "2026-11-03 17:00:00", timezone: UTC-5}
+
+- acronym: AALS 2027
+  name: AALS Annual Meeting 2027
+  organizer: Association of American Law Schools
+  field: law
+  sub: GEN
+  start: 2027-01-05
+  end: 2027-01-08
+  city: New York
+  country: US
+  mode: in-person
+  link: https://am.aals.org/
+  source: https://am.aals.org/register
+
+- acronym: ASLI 2027
+  name: 24th Annual ASLI Conference
+  organizer: Asian Law Institute / NUS Faculty of Law
+  field: law
+  sub: GEN
+  start: 2027-05-26
+  end: 2027-05-27
+  city: Singapore
+  country: SG
+  mode: in-person
+  link: https://law1a.nus.edu.sg/asli/24th_asli_conf/index.html
+  source: https://law1a.nus.edu.sg/asli/24th_asli_conf/call_for_papers.html
+  deadlines:
+    - {type: abstract, date: "2026-11-16 23:59:59", timezone: UTC+8}
+    - {type: paper, date: "2027-04-30 23:59:59", timezone: UTC+8}
+
+- acronym: ATRIP 2027
+  name: 45th ATRIP Annual Congress
+  organizer: International Association for the Advancement of Teaching and Research in Intellectual Property (ATRIP) / Osgoode Hall Law School, York University
+  field: law
+  sub: IP
+  start: 2027-06-27
+  end: 2027-06-30
+  city: Toronto
+  country: CA
+  mode: in-person
+  link: https://atrip.org/call-for-papers-atrip-45th-annual-congress-in-toronto/
+  source: https://atrip.org/call-for-papers-atrip-45th-annual-congress-in-toronto/
+  deadlines:
+    - {type: paper, date: "2027-01-25 23:59:59", timezone: UTC-5}
