@@ -585,3 +585,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .mini-card b { font: 700 0.98rem/1.25 var(--serif); }
 .mini-card small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-card .heat { color: #c4520f; font-weight: 700; }
+
+/* ---------- data center page (admin.html) ---------- */
+.console { background: var(--tint); }
+.console-nav { background: var(--ink); border-bottom: 0; }
+.console-nav .brand, .console-nav .brand-name { color: #fff; }
+.console-nav .nav-right .muted, .console-nav .linkbtn { color: #c9d6ea; }
+.console-nav .lang { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+.console-tag { margin-left: 6px; padding: 3px 9px; border-radius: 6px; background: var(--sun); color: #2b1d00; font-size: 12px; font-weight: 700; }
+.console .auth { background: var(--tint); min-height: calc(100vh - 62px); }
+.console .page-head h1 { font-size: var(--s3); }
+.console-nav .brand-mark g { stroke: #fff; }

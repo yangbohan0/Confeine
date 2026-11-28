@@ -159,3 +159,13 @@ test("admin: add a series by hand, review a submission, normal users are kept ou
   const ov = (await call("boss", "GET", "/api/admin/overview")).json;
   assert.ok(ov.series >= 2 && ov.submissions === 0);
 });
+
+test("the data center is a separate page, not part of the public site", async () => {
+  const page = await fetch(base + "/admin");
+  assert.equal(page.status, 200);
+  assert.equal(page.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.match(await page.text(), /admin-app\.js/);
+  const site = await (await fetch(base + "/")).text();
+  assert.ok(!/admin\.js/.test(site), "public site does not load admin code");
+  assert.equal((await fetch(base + "/admin.html")).status, 404);
+});

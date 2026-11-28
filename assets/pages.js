@@ -259,20 +259,7 @@
   };
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-dm]"); if (b) CN.openDm(b.dataset.dm); });
 
-  function fieldOptions(sel, withSubs) {
-    return CN.data.fields.map(function (f) {
-      var o = '<option value="' + f.id + '"' + (sel === f.id ? " selected" : "") + ">" + esc(CN.name(f)) + "</option>";
-      if (withSubs && f.subs.length) o += f.subs.map(function (s) { var k = f.id + ":" + s.id; return '<option value="' + k + '"' + (sel === k ? " selected" : "") + ">　" + esc(CN.name(s)) + "</option>"; }).join("");
-      return o;
-    }).join("");
-  }
-  function countryOptions(sel) {
-    var codes = Object.keys(CN.data.countries).sort(function (a, b) { return CN.countryName(a).localeCompare(CN.countryName(b), CN.lang === "zh" ? "zh" : "en"); });
-    return codes.map(function (c) { return '<option value="' + c + '"' + (sel === c ? " selected" : "") + ">" + esc(CN.countryName(c)) + "</option>"; }).join("");
-  }
-
-  CN.fieldOptions = fieldOptions;
-  CN.countryOptions = countryOptions;
+  var fieldOptions = CN.fieldOptions, countryOptions = CN.countryOptions;
 
   CN.views.scholars = function (view, query) {
     var mode = query.get("tab") === "similar" && CN.me ? "similar" : "all";

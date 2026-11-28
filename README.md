@@ -31,7 +31,7 @@ Confeine 的会议数据存在自己的**会议注册库**里（`server/registry
 - **追踪程序**（`server/tracker/`）：定期访问各系列的官网，自动识别本届和下一届的日期与城市。
   遵守 robots.txt，同一网站每 5 秒最多访问一次。确认过的日期会记录核实时间；
   发现的新届次和日期变动进入审核队列，由管理员确认后上线
-- **数据中心**（`#/admin`）：审核追踪结果和学者投稿、管理会议系列、手动添加会议、查看各学科覆盖情况
+- **数据中心**（独立后台页面，默认网址 `/admin`，网站上没有入口）：审核追踪结果和学者投稿、管理会议系列、手动添加会议、查看各学科覆盖情况
 - **数据来源**：开源数据（CCF Deadlines）每周导入；`data/curated/*.yml` 是按学科人工核实过的旗舰会议；
   学者和主办方可在 `#/submit` 投稿。所有来源都经过 `data/blocklist.json` 的掠夺性会议过滤
 
@@ -89,6 +89,7 @@ docker run -d -p 3000:3000 -v confeine-data:/data \
 | `COOKIE_SECURE=1` | 使用 HTTPS 时开启 |
 | `MAIL_WEBHOOK_URL` / `MAIL_WEBHOOK_TOKEN` | 发送验证邮件的接口（见 `server/mailer.js`）。正式环境未配置时无法验证工作邮箱 |
 | `ADMIN_EMAILS` | 管理员的登录邮箱（逗号分隔），这些账号可以进入数据中心 |
+| `ADMIN_PATH` | 数据中心（后台）的网址，默认 `/admin`。建议改成只有你知道的地址，比如 `/ops-7f3k` |
 | `TRACKER` | `1` 开启、`0` 关闭自动追踪；正式环境（`NODE_ENV=production`）默认开启，每小时检查一批 |
 | `IMAGE_PROXY=0` | 关闭图片代理（默认开启：由服务器转发并缓存会议宣传图，国内访问更稳定） |
 

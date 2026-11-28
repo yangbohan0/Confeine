@@ -297,6 +297,30 @@
   CN.FLAME = '<svg class="flame" viewBox="0 0 12 14" aria-hidden="true"><path d="M6.6 0c.4 2.2-.6 3.4-1.7 4.6C3.8 5.8 2.5 7.1 2.5 9.2 2.5 11.6 4.1 14 6.4 14c2.6 0 4.4-2 4.4-4.9 0-2-1.1-3.4-2-4.4.1 1.3-.4 2.2-1.2 2.6C8 5.2 8.3 2.2 6.6 0Z"/></svg>';
 })();
 
+/* Shared form helpers and data reload (used by the site and the admin console). */
+(function () {
+  var CN = window.CN, esc = CN.esc;
+  CN.fieldOptions = function(sel, withSubs) {
+    return CN.data.fields.map(function (f) {
+      var o = '<option value="' + f.id + '"' + (sel === f.id ? " selected" : "") + ">" + esc(CN.name(f)) + "</option>";
+      if (withSubs && f.subs.length) o += f.subs.map(function (s) { var k = f.id + ":" + s.id; return '<option value="' + k + '"' + (sel === k ? " selected" : "") + ">　" + esc(CN.name(s)) + "</option>"; }).join("");
+      return o;
+    }).join("");
+  };
+  CN.countryOptions = function(sel) {
+    var codes = Object.keys(CN.data.countries).sort(function (a, b) { return CN.countryName(a).localeCompare(CN.countryName(b), CN.lang === "zh" ? "zh" : "en"); });
+    return codes.map(function (c) { return '<option value="' + c + '"' + (sel === c ? " selected" : "") + ">" + esc(CN.countryName(c)) + "</option>"; }).join("");
+  };
+  // Fetch the conference list again (after an admin change or a new submission).
+  CN.reloadData = function () {
+    return fetch("/data/conferences.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+      CN.data = d; CN.confs = d.conferences; CN.byId = {};
+      CN.confs.forEach(function (c) { CN.byId[c.id] = c; });
+      CN.prepare();
+    }).catch(function () {});
+  };
+})();
+
 /* Registry filled by home.js and pages.js; app.js routes to these. */
 window.CN.views = {};
 window.CN.cleanup = [];

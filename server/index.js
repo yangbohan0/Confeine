@@ -45,6 +45,8 @@ function createApp(opts = {}) {
   const dataDir = opts.dataDir || process.env.DATA_DIR || path.join(ROOT, "var");
   const secureCookie = opts.secureCookie ?? process.env.COOKIE_SECURE === "1";
   const imageProxy = opts.imageProxy ?? process.env.IMAGE_PROXY !== "0";
+  // The data center lives at its own address, outside the public site. Choose a private one with ADMIN_PATH.
+  const adminPath = "/" + String(opts.adminPath || process.env.ADMIN_PATH || "/admin").replace(/^\/+|\/+$/g, "");
   const adminEmails = new Set((opts.adminEmails || process.env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
   const blocklist = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "blocklist.json"), "utf8"));
   fs.mkdirSync(path.join(dataDir, "uploads"), { recursive: true });
@@ -1068,6 +1070,10 @@ function createApp(opts = {}) {
 
   function serveStatic(req, res, pathname) {
     if (pathname === "/" || pathname === "/index.html") return sendFile(res, path.join(ROOT, "index.html"), "no-cache");
+    if (pathname === adminPath || pathname === adminPath + "/") {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      return sendFile(res, path.join(ROOT, "admin.html"), "no-store");
+    }
     if (pathname === "/data/conferences.json") {
       const body = conferences().json;
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-cache" });
