@@ -43,22 +43,51 @@ function createApp(opts = {}) {
   const dataDir = opts.dataDir || process.env.DATA_DIR || path.join(ROOT, "var");
   const secureCookie = opts.secureCookie ?? process.env.COOKIE_SECURE === "1";
   const imageProxy = opts.imageProxy ?? process.env.IMAGE_PROXY !== "0";
+  const adminEmails = new Set((opts.adminEmails || process.env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
+  const blocklist = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "blocklist.json"), "utf8"));
   fs.mkdirSync(path.join(dataDir, "uploads"), { recursive: true });
   fs.mkdirSync(path.join(dataDir, "imgcache"), { recursive: true });
   const db = opts.db || open(path.join(dataDir, "confeine.db"));
 
-  /* ---------------- conference data (reloaded when the file changes) ---------------- */
+  /* ---------------- conference data ----------------
+     The built file (data/conferences.json) plus conferences submitted on the
+     site and approved by an admin. Rebuilt when either changes. */
   const confPath = path.join(ROOT, "data", "conferences.json");
-  let confCache = { mtime: 0, byId: new Map(), images: new Set() };
+  let confCache = { key: "", byId: new Map(), images: new Set(), json: "" };
+  let submissionsVersion = 0;
   function conferences() {
     const st = fs.statSync(confPath);
-    if (st.mtimeMs !== confCache.mtime) {
+    const key = st.mtimeMs + ":" + submissionsVersion;
+    if (key !== confCache.key) {
       const data = JSON.parse(fs.readFileSync(confPath, "utf8"));
+      const approved = db.prepare("SELECT id, data FROM submissions WHERE status = 'approved'").all().map((r) => submissionToConf(r.id, JSON.parse(r.data)));
+      const cutoff = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+      data.conferences = data.conferences.concat(approved.filter((c) => c.end >= cutoff))
+        .sort((a, b) => a.start.localeCompare(b.start) || a.acronym.localeCompare(b.acronym));
+      data.sources = (data.sources || []).concat([{ id: "community", name: "Submitted by scholars and organizers, reviewed by Confeine", url: null, license: null }]);
       const byId = new Map(), images = new Set();
       for (const c of data.conferences) { byId.set(c.id, c); if (c.image) images.add(c.image); }
-      confCache = { mtime: st.mtimeMs, byId, images };
+      confCache = { key, byId, images, json: JSON.stringify(data) };
     }
     return confCache;
+  }
+  function submissionToConf(id, d) {
+    return {
+      id: "sub" + id, acronym: d.acronym, name: d.name, organizer: d.organizer || null, year: +d.start.slice(0, 4),
+      field: d.field, sub: d.sub || null, start: d.start, end: d.end, dateText: "",
+      placeText: [d.city, d.country].filter(Boolean).join(", "), city: d.city || null, country: d.country || null,
+      mode: d.mode || "in-person", link: d.link, image: d.image || null, rank: {}, source: "community",
+      deadlines: d.deadline ? [{ type: "paper", utc: aoe(d.deadline), note: "" }] : [],
+    };
+  }
+  // A date-only deadline means the end of that day Anywhere on Earth (UTC-12).
+  function aoe(day) { return new Date(Date.parse(day + "T23:59:59Z") + 12 * 3600e3).toISOString().replace(/\.\d+Z$/, "Z"); }
+  function isBlocked(link, organizer, name) {
+    let host = "";
+    try { host = new URL(link).hostname.toLowerCase(); } catch { /* invalid link is rejected elsewhere */ }
+    if (blocklist.domains.some((d) => host === d || host.endsWith("." + d))) return true;
+    const text = ((organizer || "") + " " + (name || "")).toLowerCase();
+    return blocklist.organizers.some((o) => text.includes(o));
   }
   function conf(id) {
     const c = conferences().byId.get(id);
@@ -151,13 +180,15 @@ function createApp(opts = {}) {
     u.work_email = row.work_email;
     u.work_email_verified = !!row.work_email_verified;
     u.show_email = !!row.show_email;
+    u.is_admin = adminEmails.has(String(row.email).toLowerCase());
     return u;
   }
   function selfUser(id) { return sessionUserById(id); }
   function sessionUserById(id) {
     const row = q(`SELECT ${USER_COLS}, u.email FROM users u WHERE u.id = ?`).get(id);
     const u = publicUser(row);
-    Object.assign(u, { email: row.email, work_email: row.work_email, work_email_verified: !!row.work_email_verified, show_email: !!row.show_email });
+    Object.assign(u, { email: row.email, work_email: row.work_email, work_email_verified: !!row.work_email_verified, show_email: !!row.show_email,
+      is_admin: adminEmails.has(String(row.email).toLowerCase()) });
     return u;
   }
   function startSession(res, userId) {
@@ -504,6 +535,98 @@ function createApp(opts = {}) {
     return { user: u, publications: pubs, attendance: att };
   });
 
+  /* ---------------- conference submissions ---------------- */
+  const FIELD_SUBS = (() => {
+    const data = JSON.parse(fs.readFileSync(confPath, "utf8"));
+    return Object.fromEntries(data.fields.map((f) => [f.id, new Set(f.subs.map((s) => s.id))]));
+  })();
+  function cleanSubmission(b, checkDuplicate = true) {
+    const d = {
+      acronym: str(b.acronym, 30, "acronym").replace(/\s*(19|20)\d\d$/, ""), name: str(b.name, 200, "name"),
+      organizer: str(b.organizer, 160, "organizer"), field: str(b.field, 10, "field"), sub: str(b.sub, 10, "sub"),
+      start: str(b.start, 10, "start"), end: str(b.end || b.start, 10, "end"), city: str(b.city, 80, "city"),
+      country: str(b.country, 2, "country").toUpperCase(), mode: ["in-person", "hybrid", "online"].includes(b.mode) ? b.mode : "in-person",
+      link: url(b.link, "link"), deadline: str(b.deadline, 10, "deadline"), note: str(b.note, 500, "note"),
+    };
+    if (!d.acronym || !d.name) throw new HttpError(400, "missing_name");
+    if (!d.link) throw new HttpError(400, "missing_link");
+    if (!FIELD_SUBS[d.field]) throw new HttpError(400, "invalid_field");
+    if (d.sub && !FIELD_SUBS[d.field].has(d.sub)) d.sub = "";
+    const isDay = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x));
+    if (!isDay(d.start) || !isDay(d.end) || d.end < d.start) throw new HttpError(400, "invalid_dates");
+    const today = new Date().toISOString().slice(0, 10), limit = new Date(Date.now() + 3 * 365 * 864e5).toISOString().slice(0, 10);
+    if (d.end < today || d.start > limit) throw new HttpError(400, "invalid_dates");
+    if (d.deadline && !isDay(d.deadline)) throw new HttpError(400, "invalid_deadline");
+    if (isBlocked(d.link, d.organizer, d.name)) throw new HttpError(400, "blocked_organizer");
+    // Already listed? Same website, or same acronym starting the same day.
+    const norm = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const host = (x) => { try { const u = new URL(x); return (u.hostname + u.pathname).replace(/\/+$/, "").toLowerCase(); } catch { return ""; } };
+    if (checkDuplicate) for (const c of conferences().byId.values()) {
+      if ((c.link && host(c.link) === host(d.link) && c.year === +d.start.slice(0, 4)) || (norm(c.acronym) === norm(d.acronym) && c.start === d.start)) {
+        throw new HttpError(409, "already_listed");
+      }
+    }
+    return d;
+  }
+  function submissionOut(r) {
+    const d = JSON.parse(r.data);
+    return { id: r.id, status: r.status, data: d, review_note: r.review_note, created_at: r.created_at, reviewed_at: r.reviewed_at,
+      conf_id: r.status === "approved" ? "sub" + r.id : null, user: r.user_id ? userById(r.user_id) : null };
+  }
+  function requireAdmin(ctx) { if (!ctx.user || !ctx.user.is_admin) throw new HttpError(403, "forbidden"); }
+
+  route("POST", "/api/submissions", async (req, res, ctx) => {
+    limit(req, "submit", 20, 3600e3);
+    const d = cleanSubmission(await json(req));
+    const pending = q("SELECT 1 FROM submissions WHERE status = 'pending' AND json_extract(data, '$.link') = ?").get(d.link);
+    if (pending) throw new HttpError(409, "already_submitted");
+    const status = ctx.user.is_admin ? "approved" : "pending";
+    const r = q("INSERT INTO submissions (user_id, status, data, reviewed_at, reviewer_id) VALUES (?, ?, ?, ?, ?)")
+      .run(ctx.user.id, status, JSON.stringify(d), status === "approved" ? now() : null, status === "approved" ? ctx.user.id : null);
+    if (status === "approved") submissionsVersion++;
+    return submissionOut(q("SELECT * FROM submissions WHERE id = ?").get(Number(r.lastInsertRowid)));
+  }, true);
+
+  route("POST", "/api/submissions/(\\d+)/poster", async (req, res, ctx, m) => {
+    limit(req, "upload", 30, 3600e3);
+    const row = q("SELECT * FROM submissions WHERE id = ?").get(+m[1]);
+    if (!row || (row.user_id !== ctx.user.id && !ctx.user.is_admin)) throw new HttpError(404, "not_found");
+    if (row.status !== "pending" && !ctx.user.is_admin) throw new HttpError(409, "already_reviewed");
+    const file = await saveUpload(req);
+    const d = JSON.parse(row.data);
+    d.image = file;
+    q("UPDATE submissions SET data = ? WHERE id = ?").run(JSON.stringify(d), row.id);
+    if (row.status === "approved") submissionsVersion++;
+    return { image: file };
+  }, true);
+
+  route("GET", "/api/submissions/mine", (req, res, ctx) => ({
+    submissions: q("SELECT * FROM submissions WHERE user_id = ? ORDER BY id DESC").all(ctx.user.id).map(submissionOut),
+  }), true);
+
+  route("GET", "/api/admin/submissions", (req, res, ctx, m, query) => {
+    requireAdmin(ctx);
+    const status = ["pending", "approved", "rejected"].includes(query.get("status")) ? query.get("status") : "pending";
+    return {
+      submissions: q("SELECT * FROM submissions WHERE status = ? ORDER BY id DESC LIMIT 200").all(status).map(submissionOut),
+      counts: Object.fromEntries(q("SELECT status, COUNT(*) n FROM submissions GROUP BY status").all().map((r) => [r.status, r.n])),
+    };
+  }, true);
+
+  route("POST", "/api/admin/submissions/(\\d+)/review", async (req, res, ctx, m) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    const row = q("SELECT * FROM submissions WHERE id = ?").get(+m[1]);
+    if (!row) throw new HttpError(404, "not_found");
+    if (!["approve", "reject"].includes(b.action)) throw new HttpError(400, "invalid_action");
+    let data = row.data;
+    if (b.data && b.action === "approve") data = JSON.stringify(Object.assign(cleanSubmission(b.data, false), { image: JSON.parse(row.data).image || undefined }));
+    q("UPDATE submissions SET status = ?, review_note = ?, reviewer_id = ?, reviewed_at = ?, data = ? WHERE id = ?")
+      .run(b.action === "approve" ? "approved" : "rejected", str(b.note, 300, "note"), ctx.user.id, now(), data, row.id);
+    submissionsVersion++;
+    return submissionOut(q("SELECT * FROM submissions WHERE id = ?").get(row.id));
+  }, true);
+
   // Ranked only by metrics imported from OpenAlex, so nobody can type in their own numbers.
   route("GET", "/api/leaderboard", (req, res, ctx, m, query) => {
     const metric = { citations: "citations", h_index: "h_index", i10_index: "i10_index", works: "works" }[query.get("metric")] || "citations";
@@ -748,7 +871,12 @@ function createApp(opts = {}) {
 
   function serveStatic(req, res, pathname) {
     if (pathname === "/" || pathname === "/index.html") return sendFile(res, path.join(ROOT, "index.html"), "no-cache");
-    if (pathname === "/data/conferences.json") return sendFile(res, confPath, "public, max-age=600");
+    if (pathname === "/data/conferences.json") {
+      const body = conferences().json;
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-cache" });
+      res.end(body);
+      return;
+    }
     let base, rel;
     if (pathname.startsWith("/assets/")) { base = path.join(ROOT, "assets"); rel = pathname.slice(8); }
     else if (pathname.startsWith("/uploads/")) { base = path.join(dataDir, "uploads"); rel = pathname.slice(9); }

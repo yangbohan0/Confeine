@@ -53,20 +53,109 @@ FIELDS = [
         {"id": "SC", "zh": "网络与信息安全", "en": "Security & Privacy"},
         {"id": "SE", "zh": "软件工程/系统软件/程序语言", "en": "Software Engineering & PL"},
     ]},
-    {"id": "eng", "zh": "工程技术", "en": "Engineering", "subs": []},
-    {"id": "math", "zh": "数学与统计", "en": "Mathematics & Statistics", "subs": []},
-    {"id": "phys", "zh": "物理学与天文学", "en": "Physics & Astronomy", "subs": []},
-    {"id": "chem", "zh": "化学与材料", "en": "Chemistry & Materials", "subs": []},
-    {"id": "bio", "zh": "生命科学", "en": "Life Sciences", "subs": []},
-    {"id": "med", "zh": "医学与健康", "en": "Medicine & Health", "subs": []},
-    {"id": "earth", "zh": "地球与环境科学", "en": "Earth & Environmental Sciences", "subs": []},
-    {"id": "econ", "zh": "经济与管理", "en": "Economics & Management", "subs": []},
-    {"id": "soc", "zh": "社会科学", "en": "Social Sciences", "subs": []},
-    {"id": "edu", "zh": "教育学", "en": "Education", "subs": []},
-    {"id": "law", "zh": "法学", "en": "Law", "subs": []},
-    {"id": "hum", "zh": "人文与艺术", "en": "Humanities & Arts", "subs": []},
+    {"id": "eng", "zh": "工程技术", "en": "Engineering", "subs": [
+        {"id": "EE", "zh": "电气与电子", "en": "Electrical & Electronic"},
+        {"id": "ME", "zh": "机械工程", "en": "Mechanical"},
+        {"id": "CIV", "zh": "土木与建筑", "en": "Civil & Architecture"},
+        {"id": "CHE", "zh": "化学工程", "en": "Chemical Engineering"},
+        {"id": "BME", "zh": "生物医学工程", "en": "Biomedical Engineering"},
+        {"id": "ENER", "zh": "能源与环境工程", "en": "Energy & Environmental"},
+        {"id": "AERO", "zh": "航空航天", "en": "Aerospace"},
+        {"id": "IND", "zh": "工业与制造", "en": "Industrial & Manufacturing"},
+    ]},
+    {"id": "math", "zh": "数学与统计", "en": "Mathematics & Statistics", "subs": [
+        {"id": "PURE", "zh": "基础数学", "en": "Pure Mathematics"},
+        {"id": "APPL", "zh": "应用与计算数学", "en": "Applied & Computational"},
+        {"id": "STAT", "zh": "统计学", "en": "Statistics"},
+        {"id": "OR", "zh": "运筹学", "en": "Operations Research"},
+    ]},
+    {"id": "phys", "zh": "物理学与天文学", "en": "Physics & Astronomy", "subs": [
+        {"id": "COND", "zh": "凝聚态物理", "en": "Condensed Matter"},
+        {"id": "HEP", "zh": "高能与核物理", "en": "High-Energy & Nuclear"},
+        {"id": "ASTRO", "zh": "天文与天体物理", "en": "Astronomy & Astrophysics"},
+        {"id": "OPT", "zh": "光学与光子学", "en": "Optics & Photonics"},
+        {"id": "GEN", "zh": "综合物理", "en": "General Physics"},
+    ]},
+    {"id": "chem", "zh": "化学与材料", "en": "Chemistry & Materials", "subs": [
+        {"id": "GEN", "zh": "综合化学", "en": "General Chemistry"},
+        {"id": "MAT", "zh": "材料科学", "en": "Materials Science"},
+        {"id": "NANO", "zh": "纳米科学", "en": "Nanoscience"},
+        {"id": "POLY", "zh": "高分子", "en": "Polymers"},
+    ]},
+    {"id": "agri", "zh": "农业与食品", "en": "Agriculture & Food", "subs": [
+        {"id": "CROP", "zh": "作物与植物科学", "en": "Crop & Plant Science"},
+        {"id": "ANIM", "zh": "畜牧与兽医", "en": "Animal & Veterinary Science"},
+        {"id": "FOOD", "zh": "食品科学", "en": "Food Science"},
+        {"id": "FOR", "zh": "林业与渔业", "en": "Forestry & Fisheries"},
+        {"id": "AGEC", "zh": "农业经济与政策", "en": "Agricultural Economics & Policy"},
+    ]},
+    {"id": "bio", "zh": "生命科学", "en": "Life Sciences", "subs": [
+        {"id": "MOL", "zh": "分子与细胞生物学", "en": "Molecular & Cell Biology"},
+        {"id": "GENE", "zh": "遗传与基因组", "en": "Genetics & Genomics"},
+        {"id": "ECO", "zh": "生态与进化", "en": "Ecology & Evolution"},
+        {"id": "NEURO", "zh": "神经科学", "en": "Neuroscience"},
+        {"id": "MICRO", "zh": "微生物学", "en": "Microbiology"},
+    ]},
+    {"id": "med", "zh": "医学与健康", "en": "Medicine & Health", "subs": [
+        {"id": "ONC", "zh": "肿瘤学", "en": "Oncology"},
+        {"id": "CARD", "zh": "心血管", "en": "Cardiology"},
+        {"id": "NEURO", "zh": "神经病学", "en": "Neurology"},
+        {"id": "PH", "zh": "公共卫生与流行病学", "en": "Public Health & Epidemiology"},
+        {"id": "PHARM", "zh": "药学", "en": "Pharmacy & Pharmacology"},
+        {"id": "SURG", "zh": "外科", "en": "Surgery"},
+        {"id": "PED", "zh": "儿科", "en": "Pediatrics"},
+        {"id": "NUR", "zh": "护理", "en": "Nursing"},
+        {"id": "DENT", "zh": "口腔医学", "en": "Dentistry"},
+        {"id": "PSYC", "zh": "精神医学", "en": "Psychiatry"},
+        {"id": "GEN", "zh": "内科与综合", "en": "Internal & General Medicine"},
+    ]},
+    {"id": "earth", "zh": "地球与环境科学", "en": "Earth & Environmental Sciences", "subs": [
+        {"id": "GEO", "zh": "地质与地球物理", "en": "Geology & Geophysics"},
+        {"id": "CLIM", "zh": "气候与大气", "en": "Climate & Atmosphere"},
+        {"id": "OCEAN", "zh": "海洋科学", "en": "Ocean Sciences"},
+        {"id": "ENV", "zh": "环境科学与可持续发展", "en": "Environment & Sustainability"},
+        {"id": "GIS", "zh": "地理与遥感", "en": "Geography & Remote Sensing"},
+    ]},
+    {"id": "econ", "zh": "经济与管理", "en": "Economics & Business", "subs": [
+        {"id": "ECON", "zh": "经济学", "en": "Economics"},
+        {"id": "FIN", "zh": "金融", "en": "Finance"},
+        {"id": "MGMT", "zh": "管理学", "en": "Management"},
+        {"id": "MKT", "zh": "市场营销", "en": "Marketing"},
+        {"id": "ACC", "zh": "会计", "en": "Accounting"},
+        {"id": "IS", "zh": "信息系统与运营", "en": "Information Systems & Operations"},
+        {"id": "TOUR", "zh": "旅游与酒店管理", "en": "Tourism & Hospitality"},
+    ]},
+    {"id": "soc", "zh": "社会科学", "en": "Social Sciences", "subs": [
+        {"id": "PSY", "zh": "心理学", "en": "Psychology"},
+        {"id": "SOC", "zh": "社会学", "en": "Sociology"},
+        {"id": "POL", "zh": "政治学与国际关系", "en": "Political Science & IR"},
+        {"id": "COMM", "zh": "传播与媒体", "en": "Communication & Media"},
+        {"id": "ANTH", "zh": "人类学", "en": "Anthropology"},
+        {"id": "GEOG", "zh": "人文地理与城市研究", "en": "Human Geography & Urban Studies"},
+    ]},
+    {"id": "edu", "zh": "教育学", "en": "Education", "subs": [
+        {"id": "HE", "zh": "高等教育", "en": "Higher Education"},
+        {"id": "TECH", "zh": "教育技术", "en": "Educational Technology"},
+        {"id": "LANG", "zh": "语言教学", "en": "Language Teaching"},
+        {"id": "GEN", "zh": "综合教育研究", "en": "Educational Research"},
+    ]},
+    {"id": "law", "zh": "法学", "en": "Law", "subs": [
+        {"id": "INTL", "zh": "国际法", "en": "International Law"},
+        {"id": "IP", "zh": "知识产权与科技法", "en": "IP & Technology Law"},
+        {"id": "GEN", "zh": "综合法学", "en": "General Law"},
+    ]},
+    {"id": "hum", "zh": "人文与艺术", "en": "Humanities & Arts", "subs": [
+        {"id": "LING", "zh": "语言学", "en": "Linguistics"},
+        {"id": "HIST", "zh": "历史学", "en": "History"},
+        {"id": "PHIL", "zh": "哲学", "en": "Philosophy"},
+        {"id": "LIT", "zh": "文学", "en": "Literature"},
+        {"id": "ARTS", "zh": "艺术与设计", "en": "Arts & Design"},
+        {"id": "REL", "zh": "宗教研究", "en": "Religious Studies"},
+        {"id": "ISL", "zh": "伊斯兰研究", "en": "Islamic Studies"},
+    ]},
 ]
 FIELD_IDS = {f["id"] for f in FIELDS}
+SUB_IDS = {f["id"]: {s["id"] for s in f["subs"]} for f in FIELDS}
 
 # --------------------------------------------------------------------------
 # Countries: ISO 3166-1 alpha-2 -> names and continent.
@@ -315,13 +404,40 @@ def load_ccfddl(path: str, today: dt.date):
     return out, warnings
 
 
-def load_manual(path: str, today: dt.date):
+def load_blocklist():
+    path = os.path.join(DATA_DIR, "blocklist.json")
+    if not os.path.exists(path):
+        return set(), []
+    b = json.load(open(path, encoding="utf-8"))
+    return {d.lower() for d in b.get("domains", [])}, [o.lower() for o in b.get("organizers", [])]
+
+
+BLOCKED_DOMAINS, BLOCKED_ORGS = load_blocklist()
+
+
+def is_blocked(link, organizer, name):
+    host = ""
+    if link:
+        m = re.match(r"https?://([^/:]+)", str(link).strip(), re.I)
+        host = m.group(1).lower() if m else ""
+    if any(host == d or host.endswith("." + d) for d in BLOCKED_DOMAINS):
+        return True
+    text = f"{organizer or ''} {name or ''}".lower()
+    return any(o in text for o in BLOCKED_ORGS)
+
+
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "", str(s).lower())
+
+
+def load_manual(path: str, today: dt.date, label: str = "manual"):
     if not os.path.exists(path):
         return [], []
     items = yaml.safe_load(open(path, encoding="utf-8")) or []
     out, warnings = [], []
+    fname = os.path.basename(path)
     for i, c in enumerate(items):
-        where = f"manual.yml entry {i + 1} ({c.get('acronym') or c.get('name')})"
+        where = f"{fname} entry {i + 1} ({c.get('acronym') or c.get('name')})"
         try:
             start = dt.date.fromisoformat(str(c["start"]))
             end = dt.date.fromisoformat(str(c.get("end") or c["start"]))
@@ -334,6 +450,16 @@ def load_manual(path: str, today: dt.date):
         if field not in FIELD_IDS:
             warnings.append(f"{where}: unknown field {field!r}")
             continue
+        sub = c.get("sub")
+        if sub and sub not in SUB_IDS[field]:
+            warnings.append(f"{where}: unknown sub-field {sub!r}, ignored")
+            sub = None
+        if end < start:
+            warnings.append(f"{where}: end is before start")
+            continue
+        if is_blocked(c.get("link"), c.get("organizer"), c.get("name")):
+            warnings.append(f"{where}: organizer is on the predatory blocklist, skipped")
+            continue
         country = c.get("country")
         if country and country not in COUNTRIES:
             country = COUNTRY_ALIASES.get(str(country).lower())
@@ -344,13 +470,16 @@ def load_manual(path: str, today: dt.date):
             utc = deadline_to_utc(d.get("date"), d.get("timezone"))
             if utc:
                 deadlines.append({"type": d.get("type", "paper"), "utc": utc, "note": d.get("note", "")})
+        # "ASCO 2027" -> acronym "ASCO"; the site adds the year itself.
+        acronym = re.sub(r"\s*['’]?(19|20)\d\d\s*$", "", str(c.get("acronym") or c.get("name") or "")).strip()
         out.append({
-            "id": str(c.get("id") or f"{c.get('acronym', 'conf')}{start.year}").lower(),
-            "acronym": c.get("acronym") or c.get("name"),
-            "name": c.get("name") or c.get("acronym"),
+            "id": str(c.get("id") or f"{slug(acronym) or 'conf'}{start.year}").lower(),
+            "acronym": acronym,
+            "name": str(c.get("name") or acronym).strip(),
+            "organizer": c.get("organizer"),
             "year": start.year,
             "field": field,
-            "sub": c.get("sub"),
+            "sub": sub,
             "start": start.isoformat(),
             "end": end.isoformat(),
             "dateText": "",
@@ -362,7 +491,8 @@ def load_manual(path: str, today: dt.date):
             "deadlines": sorted(deadlines, key=lambda d: d["utc"]),
             "rank": c.get("rank") or {},
             "image": c.get("image"),
-            "source": "manual",
+            "verifiedAt": c.get("source"),
+            "source": label,
         })
     return out, warnings
 
@@ -385,6 +515,16 @@ def main():
 
     ccf, w1 = load_ccfddl(ensure_ccfddl(args.ccfddl), today)
     manual, w2 = load_manual(os.path.join(DATA_DIR, "manual.yml"), today)
+    # Flagship conferences of learned societies, verified against official websites.
+    for path in sorted(glob.glob(os.path.join(DATA_DIR, "curated", "*.yml"))):
+        items, w = load_manual(path, today, "curated")
+        manual += items
+        w2 += w
+    # Skip a curated entry when the automatic source already lists the same conference.
+    known = {(slug(c["acronym"]), c["start"]) for c in ccf}
+    dupes = [c for c in manual if (slug(c["acronym"]), c["start"]) in known]
+    manual = [c for c in manual if (slug(c["acronym"]), c["start"]) not in known]
+    w2 += [f"duplicate of an imported conference, skipped: {c['acronym']} {c['start']}" for c in dupes]
 
     # Manual entries override imported ones with the same id.
     merged = {c["id"]: c for c in ccf}
@@ -406,7 +546,8 @@ def main():
         "sources": [
             {"id": "ccfddl", "name": "CCF Deadlines", "url": "https://github.com/ccfddl/ccf-deadlines",
              "license": "MIT"},
-            {"id": "manual", "name": "Community submissions", "url": None, "license": None},
+            {"id": "curated", "name": "Learned-society flagship meetings, verified on official websites", "url": None, "license": None},
+            {"id": "manual", "name": "Maintainer additions", "url": None, "license": None},
         ],
         "fields": FIELDS,
         "continents": {k: {"zh": v[0], "en": v[1]} for k, v in CONTINENTS.items()},

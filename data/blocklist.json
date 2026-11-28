@@ -1,0 +1,31 @@
+{
+  "_comment": "Organizers widely documented as predatory or commercial conference mills. Conferences whose website or organizer matches are never listed. Used by server/index.js (submissions) and scripts/build_data.py.",
+  "domains": [
+    "waset.org",
+    "omicsonline.org",
+    "omicsgroup.org",
+    "conferenceseries.com",
+    "scientificfederation.com",
+    "alliedacademies.org",
+    "iastem.com",
+    "theires.org",
+    "iser.co.in",
+    "academicsera.com",
+    "researchfora.com",
+    "worldresearchlibrary.org"
+  ],
+  "organizers": [
+    "world academy of science, engineering and technology",
+    "waset",
+    "omics international",
+    "omics group",
+    "conference series llc",
+    "conferenceseries",
+    "scientific federation",
+    "allied academies",
+    "iastem",
+    "institute for research and engineering studies",
+    "academics era",
+    "research fora"
+  ]
+}

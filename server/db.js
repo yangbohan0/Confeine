@@ -118,6 +118,17 @@ const USER_COLUMNS = {
 };
 
 const EXTRA = `
+CREATE TABLE IF NOT EXISTS submissions (
+  id          INTEGER PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  data        TEXT NOT NULL,
+  review_note TEXT NOT NULL DEFAULT '',
+  reviewer_id INTEGER,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  reviewed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS sub_status ON submissions(status);
 CREATE TABLE IF NOT EXISTS email_tokens (
   token_hash TEXT PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
