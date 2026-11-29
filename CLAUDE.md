@@ -29,6 +29,7 @@ server/registry.js     会议登记库：series（会议系列）/ editions（�
 server/search.js       服务器端搜索、分页、筛选、热度和"附近"推荐
 server/tracker/        自有追踪器：抓官网（遵守 robots.txt）、抽取日期地点、发现新会议
 server/cityphoto.js    官网没有宣传图时，用举办城市照片（data/city_images.json）
+server/profilefill.js  注册/设置时按 ORCID 或学校主页自动填资料（ORCID 公开接口 + OpenAlex，主页只读公网地址、遵守 robots.txt）
 server/similarity.js   研究方向相似度；server/moderation.js 内容过滤；server/mailer.js 邮件
 assets/core.js         公共：多语言 L()、API、SSE、封面图、领域两级菜单 CN.fieldPicker
 assets/home.js         首页会议墙；assets/pages.js 其他页面（会议、学者、主页、消息、好友、邀请…）
@@ -39,7 +40,7 @@ data/                  conferences.json（生成，勿手改）、curated/*.yml�
 scripts/               build_data.py、fetch_images.py、fetch_city_images.js、seed_demo.js（仅本地）、
                        build_app.js、store_shots.js、version.js
 deploy/                setup.sh（一键安装）、update.sh（更新）、backup.sh、refresh-data.sh（每周）
-tests/                 node --test：api / friends / extract / tracker / push / imgproxy
+tests/                 node --test：api / friends / extract / tracker / push / imgproxy / profilefill
 DEPLOY.md              服务器上线手册（中文）    APP.md  上架 App Store / Google Play 手册（中文）
 ```
 

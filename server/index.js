@@ -20,6 +20,7 @@ const cityphoto = require("./cityphoto");
 const discover = require("./tracker/discover");
 const moderation = require("./moderation");
 const { createPusher } = require("./push");
+const { createProfileFill, normalizeOrcid } = require("./profilefill");
 
 const ROOT = path.join(__dirname, "..");
 const SESSION_DAYS = 30;
@@ -59,6 +60,7 @@ function createApp(opts = {}) {
   // and call this API cross-origin with a bearer token instead of a cookie.
   const appOrigins = new Set((opts.appOrigins || process.env.APP_ORIGINS || "capacitor://localhost,https://localhost,http://localhost").split(",").map((x) => x.trim()).filter(Boolean));
   const pusher = opts.pusher || createPusher();
+  const profileFill = opts.profileFill || createProfileFill();
   const adminEmails = new Set((opts.adminEmails || process.env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
   const blocklist = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "blocklist.json"), "utf8"));
   fs.mkdirSync(path.join(dataDir, "uploads"), { recursive: true });
@@ -419,11 +421,20 @@ function createApp(opts = {}) {
     if (b.accept_terms !== true) throw new HttpError(400, "terms_required");
     screen(name);
     if (q("SELECT 1 FROM users WHERE email = ?").get(email)) throw new HttpError(409, "email_taken");
+    // Filled in from ORCID or a profile page at sign-up (and reviewed by the person): saved as typed.
+    const extra = {
+      orcid: b.orcid ? normalizeOrcid(b.orcid) : "", title: str(b.title, 60, "title"), interests: str(b.interests, 200, "interests"),
+      bio: str(b.bio, 600, "bio"), homepage: url(b.homepage, "homepage"),
+    };
+    if (b.orcid && !extra.orcid) throw new HttpError(400, "invalid_orcid");
+    screen(extra.title, extra.interests, extra.bio);
     const mine = cohortDegree(b); // my own cohort as a student
     const r = q("INSERT INTO users (email, pass_hash, name, institution, field, sub, country, terms_accepted_at, cohort, degree) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .run(email, hashPassword(password), name, str(b.institution, 120, "institution"), str(b.field, 20, "field"),
         str(b.sub, 20, "sub"), str(b.country, 2, "country").toUpperCase(), now(), mine.cohort, mine.degree);
     const newId = Number(r.lastInsertRowid);
+    q("UPDATE users SET orcid = ?, title = ?, interests = ?, bio = ?, homepage = ? WHERE id = ?")
+      .run(extra.orcid, extra.title, extra.interests, extra.bio, extra.homepage, newId);
     // Optional: who my advisor is and which cohort I was. It goes into my tree as a not-yet-confirmed
     // placeholder, and drives the "people you may know" suggestions right after sign-up.
     const adv = b.advisor && typeof b.advisor === "object" ? b.advisor : null;
@@ -738,6 +749,24 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     return { user: selfUser(ctx.user.id), imported: works.results.length };
   }, true);
 
+  // Sign-up and settings: suggest profile details from an ORCID iD and/or a university profile page.
+  // Nothing is saved; the form shows what was found and the person edits it before saving.
+  route("POST", "/api/profile/lookup", async (req) => {
+    limit(req, "profile-lookup", 20, 3600e3);
+    const b = await json(req);
+    const orcid = str(b.orcid, 60, "orcid"), page = str(b.url, 500, "url");
+    if (!orcid && !page) throw new HttpError(400, "missing_orcid");
+    if (orcid && !normalizeOrcid(orcid)) throw new HttpError(400, "invalid_orcid");
+    if (page) url(page, "url");
+    const r = await profileFill.lookup({ orcid, url: page });
+    const f = r.found;
+    if (f.field && !FIELD_SUBS[f.field]) { delete f.field; delete f.sub; }
+    if (f.field && f.sub && !FIELD_SUBS[f.field].has(f.sub)) f.sub = "";
+    if (f.cohort) f.cohort = cohortDegree({ cohort: f.cohort }).cohort;
+    if (!r.sources.length) throw new HttpError(r.notes.includes("orcid_not_found") ? 404 : 502, r.notes.includes("orcid_not_found") ? "orcid_not_found" : "lookup_unavailable");
+    return r;
+  });
+
   route("GET", "/api/users", (req, res, ctx, m, query) => {
     const where = [], args = [];
     const text = str(query.get("q"), 100, "q");
@@ -767,15 +796,16 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   /* ---------- academic family tree: confirmed advisors and students ---------- */
   // A scholar's confirmed advisors and students as `viewer` may see them. Each scholar chooses whether
   // others see their advisors and their students; they always see their own. Blocked people are left out.
-  function lineageOf(userId, viewer) {
+  // With asPublic, the owner sees their tree as everyone else does (for share images that leave the site).
+  function lineageOf(userId, viewer, asPublic) {
     const owner = q("SELECT show_advisors, show_students, cohort, degree FROM users WHERE id = ?").get(userId);
-    const self = !!viewer && viewer.id === userId;
+    const self = !asPublic && !!viewer && viewer.id === userId;
     const hidden = { advisors: !self && !owner.show_advisors, students: !self && !owner.show_students };
     const block = blockedSet(viewer && viewer.id);
     const rows = q(`SELECT f.advisor, f.cohort AS rel_cohort, f.degree AS rel_degree, ${USER_COLS} FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END
                     WHERE (f.a = ? OR f.b = ?) AND f.status = 'accepted' AND f.relation = 'advisor' AND f.relation_ok = 1 AND u.banned = 0
                     ORDER BY u.citations DESC, u.name`).all(userId, userId, userId).filter((r) => !block.has(r.id));
-    const ph = q("SELECT * FROM placeholders WHERE created_by = ? ORDER BY id").all(userId).map((p) => placeholderOut(p, viewer));
+    const ph = q("SELECT * FROM placeholders WHERE created_by = ? ORDER BY id").all(userId).map((p) => placeholderOut(p, asPublic ? null : viewer));
     // cohort/degree: when the student started under that advisor, and for which degree.
     // Unless the link itself says otherwise, it's the student's own cohort from their profile.
     const card = (r) => {
@@ -809,15 +839,18 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   }
   // One level of the tree: the scholar, their advisors above and their students below, with how many
   // each of those has in turn, so the page can show where it goes deeper.
-  route("GET", "/api/lineage/(\\d+)", (req, res, ctx, m) => {
+  route("GET", "/api/lineage/(\\d+)", (req, res, ctx, m, query) => {
     const u = q("SELECT 1 FROM users WHERE id = ? AND banned = 0").get(+m[1]) ? userById(+m[1]) : null;
     if (!u || blockedSet(ctx.user && ctx.user.id).has(u.id)) throw new HttpError(404, "user_not_found");
-    const l = lineageOf(u.id, ctx.user);
-    const withCounts = (x) => { const k = lineageOf(x.id, ctx.user); return Object.assign(x, { advisor_count: k.advisors.length, student_count: k.students.length }); };
+    // ?share=1: what a share image may show, i.e. exactly what the public sees (the owner's own
+    // "hide my advisors/students" choice applies to them too), minus anyone the requester has blocked.
+    const pub = query.get("share") === "1";
+    const l = lineageOf(u.id, ctx.user, pub);
+    const withCounts = (x) => { const k = lineageOf(x.id, ctx.user, pub); return Object.assign(x, { advisor_count: k.advisors.length, student_count: k.students.length }); };
     const real = (list) => list.filter((x) => !x.placeholder);
     // 同门: the other students of this scholar's advisors (each advisor's own privacy choice applies).
     const seen = new Set([u.id]), siblings = [];
-    for (const a of real(l.advisors)) for (const x of real(lineageOf(a.id, ctx.user).students)) if (!seen.has(x.id)) { seen.add(x.id); siblings.push(x); }
+    for (const a of real(l.advisors)) for (const x of real(lineageOf(a.id, ctx.user, pub).students)) if (!seen.has(x.id)) { seen.add(x.id); siblings.push(x); }
     const counts = (x) => x.placeholder ? x : withCounts(x);
     return { user: u, advisors: l.advisors.map(counts), students: l.students.map(counts), siblings: siblings.slice(0, 60).map(withCounts), hidden: l.hidden };
   });
@@ -914,9 +947,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     if (blockedSet(ctx.user.id).has(p.created_by)) throw new HttpError(403, "blocked");
     if (p.claimed_by && p.claimed_by !== ctx.user.id) throw new HttpError(409, "already_claimed");
     q("UPDATE placeholders SET claimed_by = ? WHERE id = ?").run(ctx.user.id, p.id);
-    nudge(p.created_by, { title: ctx.user.name, body: "says they are " + p.name + " in your academic family tree", data: { link: "#/friends" },
+    nudge(p.created_by, { title: ctx.user.name, body: "says they are " + p.name + " in your academic lineage", data: { link: "#/friends" },
       email: { kind: "relation", actor: ctx.user.id, ref: "claim:" + p.id, link: "#/friends",
-        zh: `${ctx.user.name} 说自己就是你学术谱系里的“${p.name}”，请确认`, en: `${ctx.user.name} says they are ${p.name} in your academic family tree` } });
+        zh: `${ctx.user.name} 说自己就是你学术谱系里的“${p.name}”，请确认`, en: `${ctx.user.name} says they are ${p.name} in your academic lineage` } });
     return placeholderOut(q("SELECT * FROM placeholders WHERE id = ?").get(p.id), ctx.user);
   }, true);
   // The creator turns down a claim, or the claimer withdraws it.
@@ -942,7 +975,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     q("DELETE FROM placeholders WHERE id = ?").run(p.id);
     dropPlaceholdersFor(friendRow(ctx.user.id, other.id));
     nudge(ctx.user.id);
-    nudge(other.id, { title: ctx.user.name, body: "confirmed you in their academic family tree", data: { link: "#/tree/" + ctx.user.id } });
+    nudge(other.id, { title: ctx.user.name, body: "confirmed you in their academic lineage", data: { link: "#/tree/" + ctx.user.id } });
     return { ok: true, user: userById(other.id) };
   }, true);
 
@@ -2021,6 +2054,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     // Invitation links: confeine.com/j/<token> opens the invitation page.
     const jm = /^\/j\/([A-Za-z0-9_-]{8,40})$/.exec(pathname);
     if (jm) { res.writeHead(302, { Location: "/#/join/" + jm[1] }); res.end(); return; }
+    // Family-tree links from share images: confeine.com/t/<id> opens that scholar's tree.
+    const tm = /^\/t\/(\d{1,9})$/.exec(pathname);
+    if (tm) { res.writeHead(302, { Location: "/#/tree/" + tm[1] }); res.end(); return; }
     if (SHORT[pathname.replace(/\/$/, "")]) { res.writeHead(302, { Location: SHORT[pathname.replace(/\/$/, "")] }); res.end(); return; }
     if (pathname === adminPath || pathname === adminPath + "/") {
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
@@ -2045,7 +2081,8 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       "default-src 'self'; img-src 'self' data: blob: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'");
     const u = new URL(req.url, "http://x");
     const origin = req.headers.origin;
-    if (origin && appOrigins.has(origin) && u.pathname.startsWith("/api/")) {
+    // Uploaded photos too, so the app can draw avatars onto a share image without tainting the canvas.
+    if (origin && appOrigins.has(origin) && (u.pathname.startsWith("/api/") || u.pathname.startsWith("/uploads/"))) {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Vary", "Origin");
       if (req.method === "OPTIONS") {
