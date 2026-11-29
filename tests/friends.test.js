@@ -102,3 +102,29 @@ test("friends can also be labelled as friends or partners; unknown labels are re
   assert.equal((await call("ivy", "PUT", `/api/friends/${jon.id}/relation`, { relation: "boss" })).status, 400);
   assert.equal((await call("anon", "GET", `/api/users/${ivy.id}`)).json.relations.advisors.length, 0, "only advisor/student is public");
 });
+
+test("family tree: one level at a time with counts; each scholar can hide their advisors or students", async () => {
+  const gp = await register("grandpa"), adv = await register("advi"), s1 = await register("stu1"), s2 = await register("stu2");
+  const link = async (aWho, a, bWho, b) => { // a is b's advisor
+    await call(aWho, "POST", `/api/friends/${b.id}`, { relation: "student" });
+    await call(bWho, "POST", `/api/friends/${a.id}`, {});
+    await call(bWho, "POST", `/api/friends/${a.id}/relation/confirm`);
+  };
+  await link("grandpa", gp, "advi", adv); await link("advi", adv, "stu1", s1); await link("advi", adv, "stu2", s2);
+  let t = (await call("anon", "GET", `/api/lineage/${adv.id}`)).json;
+  assert.deepEqual(t.advisors.map((x) => x.id), [gp.id]);
+  assert.equal(t.advisors[0].student_count, 1, "grandpa has one student");
+  assert.deepEqual(t.students.map((x) => x.id).sort(), [s1.id, s2.id].sort());
+  // Advi hides her students: others see none, she still sees hers.
+  assert.equal((await call("advi", "PUT", "/api/me", { show_students: false })).json.user.show_students, false);
+  t = (await call("anon", "GET", `/api/lineage/${adv.id}`)).json;
+  assert.equal(t.students.length, 0); assert.equal(t.hidden.students, true);
+  assert.equal(t.advisors.length, 1, "advisors still shown");
+  assert.equal((await call("anon", "GET", `/api/users/${adv.id}`)).json.relations.students.length, 0);
+  assert.equal((await call("advi", "GET", `/api/lineage/${adv.id}`)).json.students.length, 2);
+  assert.equal((await call("anon", "GET", `/api/lineage/${gp.id}`)).json.students[0].student_count, 0, "counts respect her choice too");
+  // Stu1 hides advisors.
+  await call("stu1", "PUT", "/api/me", { show_advisors: false });
+  assert.equal((await call("anon", "GET", `/api/lineage/${s1.id}`)).json.advisors.length, 0);
+  assert.equal((await call("anon", "GET", "/api/lineage/999999")).status, 404);
+});

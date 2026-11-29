@@ -30,7 +30,7 @@ const PUBLIC_FIELDS = ["id", "name", "institution", "title", "field", "sub", "co
   "interests", "scholar_url", "orcid", "openalex_id", "homepage", "avatar", "citations", "h_index", "i10_index", "works",
   "is_demo", "facebook", "instagram", "twitter", "linkedin", "researchgate", "wechat", "metrics_updated"];
 // Read with every user row; work_email and show_email never leave the server through publicUser().
-const USER_COLS = PUBLIC_FIELDS.concat(["topics", "work_email", "work_email_verified", "show_email"]).map((f) => "u." + f).join(", ");
+const USER_COLS = PUBLIC_FIELDS.concat(["topics", "work_email", "work_email_verified", "show_email", "show_advisors", "show_students"]).map((f) => "u." + f).join(", ");
 const SOCIAL_HOSTS = {
   facebook: /(^|\.)(facebook\.com|fb\.com)$/, instagram: /(^|\.)instagram\.com$/, twitter: /(^|\.)(x\.com|twitter\.com)$/,
   linkedin: /(^|\.)linkedin\.com$/, researchgate: /(^|\.)researchgate\.net$/,
@@ -218,6 +218,8 @@ function createApp(opts = {}) {
     u.work_email = row.work_email;
     u.work_email_verified = !!row.work_email_verified;
     u.show_email = !!row.show_email;
+    u.show_advisors = !!row.show_advisors;
+    u.show_students = !!row.show_students;
     u.is_admin = adminEmails.has(String(row.email).toLowerCase());
     return u;
   }
@@ -226,7 +228,7 @@ function createApp(opts = {}) {
     const row = q(`SELECT ${USER_COLS}, u.email FROM users u WHERE u.id = ?`).get(id);
     const u = publicUser(row);
     Object.assign(u, { email: row.email, work_email: row.work_email, work_email_verified: !!row.work_email_verified, show_email: !!row.show_email,
-      is_admin: adminEmails.has(String(row.email).toLowerCase()) });
+      show_advisors: !!row.show_advisors, show_students: !!row.show_students, is_admin: adminEmails.has(String(row.email).toLowerCase()) });
     return u;
   }
   const isApp = (req) => req.headers["x-confeine-client"] === "app";
@@ -454,6 +456,7 @@ function createApp(opts = {}) {
       twitter: (v) => url(v, "twitter", SOCIAL_HOSTS.twitter), linkedin: (v) => url(v, "linkedin", SOCIAL_HOSTS.linkedin),
       researchgate: (v) => url(v, "researchgate", SOCIAL_HOSTS.researchgate), wechat: (v) => str(v, 40, "wechat"),
       show_email: (v) => (v ? 1 : 0),
+      show_advisors: (v) => (v ? 1 : 0), show_students: (v) => (v ? 1 : 0),
       work_email: (v) => {
         const e = str(v, 200, "work_email").toLowerCase();
         if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new HttpError(400, "invalid_work_email");
@@ -703,6 +706,33 @@ function createApp(opts = {}) {
     return { users: users.slice(0, 120) };
   });
 
+  /* ---------- academic family tree: confirmed advisors and students ---------- */
+  // A scholar's confirmed advisors and students as `viewer` may see them. Each scholar chooses whether
+  // others see their advisors and their students; they always see their own. Blocked people are left out.
+  function lineageOf(userId, viewer) {
+    const owner = q("SELECT show_advisors, show_students FROM users WHERE id = ?").get(userId);
+    const self = !!viewer && viewer.id === userId;
+    const hidden = { advisors: !self && !owner.show_advisors, students: !self && !owner.show_students };
+    const block = blockedSet(viewer && viewer.id);
+    const rows = q(`SELECT f.advisor, ${USER_COLS} FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END
+                    WHERE (f.a = ? OR f.b = ?) AND f.status = 'accepted' AND f.relation = 'advisor' AND f.relation_ok = 1 AND u.banned = 0
+                    ORDER BY u.citations DESC, u.name`).all(userId, userId, userId).filter((r) => !block.has(r.id));
+    return {
+      advisors: hidden.advisors ? [] : rows.filter((r) => r.advisor === r.id).map(publicUser),
+      students: hidden.students ? [] : rows.filter((r) => r.advisor === userId).map(publicUser),
+      hidden,
+    };
+  }
+  // One level of the tree: the scholar, their advisors above and their students below, with how many
+  // each of those has in turn, so the page can show where it goes deeper.
+  route("GET", "/api/lineage/(\\d+)", (req, res, ctx, m) => {
+    const u = q("SELECT 1 FROM users WHERE id = ? AND banned = 0").get(+m[1]) ? userById(+m[1]) : null;
+    if (!u || blockedSet(ctx.user && ctx.user.id).has(u.id)) throw new HttpError(404, "user_not_found");
+    const l = lineageOf(u.id, ctx.user);
+    const withCounts = (x) => { const k = lineageOf(x.id, ctx.user); return Object.assign(x, { advisor_count: k.advisors.length, student_count: k.students.length }); };
+    return { user: u, advisors: l.advisors.map(withCounts), students: l.students.map(withCounts), hidden: l.hidden };
+  });
+
   route("GET", "/api/users/(\\d+)", (req, res, ctx, m) => {
     const row = q(`SELECT ${USER_COLS} FROM users u WHERE id = ? AND banned = 0`).get(+m[1]);
     const u = publicUser(row);
@@ -727,10 +757,8 @@ function createApp(opts = {}) {
       for (const p of both) if (p.conf_id) ids.add(p.conf_id);
       together = { conferences: [...ids].map(confCard).filter(Boolean).sort((a, b) => b.start.localeCompare(a.start)), photos: both.map((p) => photoOut(p, ctx.user)) };
     }
-    // Advisors and students both sides confirmed are public; so is the number of friends.
-    const rel = q(`SELECT f.advisor, ${USER_COLS} FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END
-                   WHERE (f.a = ? OR f.b = ?) AND f.status = 'accepted' AND f.relation = 'advisor' AND f.relation_ok = 1 AND u.banned = 0`).all(u.id, u.id, u.id);
-    const relations = { advisors: rel.filter((r) => r.advisor === r.id).map(publicUser), students: rel.filter((r) => r.advisor === u.id).map(publicUser) };
+    // Confirmed advisors and students (each scholar can hide either list from others); so is the number of friends.
+    const relations = lineageOf(u.id, ctx.user);
     const friendCount = q("SELECT COUNT(*) n FROM friends WHERE (a = ? OR b = ?) AND status = 'accepted'").get(u.id, u.id).n;
     const friendship = ctx.user && ctx.user.id !== u.id ? friendView(friendRow(ctx.user.id, u.id), ctx.user.id) : null;
     return { user: u, publications: pubs, attendance: att.map((a) => Object.assign(a, { conf: confCard(a.conf_id) })),

@@ -161,6 +161,9 @@ const USER_COLUMNS = {
   metrics_updated: "TEXT NOT NULL DEFAULT ''",
   banned: "INTEGER NOT NULL DEFAULT 0",
   terms_accepted_at: "TEXT NOT NULL DEFAULT ''",
+  // Who can see this scholar's advisors and students in the academic family tree (1 = everyone).
+  show_advisors: "INTEGER NOT NULL DEFAULT 1",
+  show_students: "INTEGER NOT NULL DEFAULT 1",
 };
 
 const EXTRA = `

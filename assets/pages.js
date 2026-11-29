@@ -121,13 +121,15 @@
       (f.relation && !f.relation_ok && !f.relation_by_me ? '<button class="btn small" data-friend="confirm">' + esc(L("确认：TA 是" + relLabel(f.relation), "Confirm: " + relLabel(f.relation))) + "</button>" : "") +
       '<button class="linkbtn small muted" data-friend="remove">' + esc(L("删除好友", "Remove friend")) + "</button>" + relPicker(uid, f.relation) + "</div>";
   }
-  // Advisors and students both sides confirmed (public).
-  function relationsLine(r) {
-    if (!r || (!r.advisors.length && !r.students.length)) return "";
-    var names = function (list) { return list.map(function (x) { return '<a href="#/u/' + x.id + '">' + esc(x.name) + "</a>"; }).join("、"); };
-    return '<p class="profile-line relations">' + (r.advisors.length ? esc(L("导师：", "Advisor: ")) + names(r.advisors) : "") +
-      (r.advisors.length && r.students.length ? " · " : "") + (r.students.length ? esc(L("学生：", "Students: ")) + names(r.students) : "") + "</p>";
+  // On a profile: a way into the academic family tree instead of listing every student here.
+  function lineageLink(r, u, self) {
+    var a = r ? r.advisors.length : 0, st = r ? r.students.length : 0;
+    if (!a && !st && !self) return "";
+    var parts = [a ? L("导师 " + a, a + " advisor" + (a > 1 ? "s" : "")) : "", st ? L("学生 " + st, st + " student" + (st > 1 ? "s" : "")) : ""].filter(Boolean).join(" · ");
+    return '<p class="profile-line"><a class="lineage-link" href="#/tree/' + u.id + '">' + TREE_ICON + esc(L("学术谱系", "Academic family tree")) + "</a>" +
+      (parts ? ' <span class="muted">' + esc(parts) + "</span>" : "") + "</p>";
   }
+  var TREE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.4"/><circle cx="5.5" cy="19" r="2.4"/><circle cx="12" cy="19" r="2.4"/><circle cx="18.5" cy="19" r="2.4"/><path d="M12 7.4v4.1M5.5 16.6v-2.6h13v2.6M12 11.5v5.1"/></svg>';
 
   // How two scholars know each other, from my side ("advisor" = they are my advisor).
   function relLabel(r) {
@@ -589,7 +591,7 @@
         '<p class="profile-line">' + esc(CN.userLine(u)) + "</p>" +
         '<p class="profile-line muted">' + esc([u.city, CN.countryName(u.country), CN.fieldName(u.field, u.sub),
           j.friend_count ? L(j.friend_count + " 位好友", j.friend_count + " friend" + (j.friend_count > 1 ? "s" : "")) : ""].filter(Boolean).join(" · ")) + "</p>" +
-        relationsLine(j.relations) +
+        lineageLink(j.relations, u, self) +
         (u.work_domain ? '<p class="verified-line"><i class="verified">✓</i> ' + esc(L("已验证工作邮箱 @" + u.work_domain, "Verified work email @" + u.work_domain)) + "</p>" : "") +
         '<div class="socials">' + links + "</div></div>" +
         '<div class="profile-actions">' + (self ? '<a class="btn" href="#/me">' + esc(L("编辑资料", "Edit profile")) + '</a><a class="btn ghost" href="#/friends">' + esc(L("我的好友", "My friends")) + "</a>" :
@@ -708,6 +710,10 @@
       '<small id="we-status">' + (u.work_email ? (u.work_email_verified ? '<i class="verified">✓</i> ' + esc(L("已验证", "Verified")) : esc(L("未验证 · ", "Not verified · ")) + '<button type="button" class="linkbtn" id="verify-btn">' + esc(L("发送验证邮件", "Send verification email")) + "</button>") : esc(L("验证后主页会显示“已验证 @学校域名”", "Once verified, your profile shows your institution's domain"))) + "</small></label>" +
       '<label class="f-check wide"><input type="checkbox" name="show_email"' + (u.show_email ? " checked" : "") + "><span>" + esc(L("允许已登录的学者看到我的工作邮箱", "Let signed-in scholars see my work email")) + "</span></label>" +
       input("wechat", L("微信号", "WeChat ID"), u.wechat, 'maxlength="40"') +
+      '<h2 class="wide">' + esc(L("学术谱系", "Academic family tree")) + "</h2>" +
+      '<p class="muted small wide">' + esc(L("经双方确认的导师和学生会出现在你的学术谱系里。你可以决定别人能不能看到。", "Advisors and students you've both confirmed appear in your family tree. Choose what others can see.")) + "</p>" +
+      '<label class="f-check wide"><input type="checkbox" name="show_advisors"' + (u.show_advisors ? " checked" : "") + "><span>" + esc(L("让别人看到我的导师", "Let others see my advisors")) + "</span></label>" +
+      '<label class="f-check wide"><input type="checkbox" name="show_students"' + (u.show_students ? " checked" : "") + "><span>" + esc(L("让别人看到我的学生", "Let others see my students")) + "</span></label>" +
       '<h2 class="wide">' + esc(L("学术主页与社交账号", "Academic & social links")) + "</h2>" +
       input("scholar_url", "Google Scholar", u.scholar_url, 'placeholder="https://scholar.google.com/citations?user=…"') +
       input("orcid", "ORCID", u.orcid, 'placeholder="0000-0000-0000-0000"') +
@@ -756,6 +762,8 @@
         .forEach(function (k) { body[k] = f[k].value; });
       var fs = f.fieldsub.value.split(":"); body.field = fs[0] || ""; body.sub = fs[1] || "";
       body.show_email = f.show_email.checked;
+      body.show_advisors = f.show_advisors.checked;
+      body.show_students = f.show_students.checked;
       CN.api("PUT", "/api/me", body).then(function (j) { CN.me = j.user; CN.toast(L("资料已保存", "Profile saved")); CN.renderNav(); CN.views.me(view, new URLSearchParams()); })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
     });
@@ -952,6 +960,32 @@
         })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
     });
+  };
+
+  /* ============================================================== family tree */
+  // One generation at a time: advisors above, the scholar, students below. Tap anyone to move the tree to them.
+  CN.views.tree = function (view, query, id) {
+    view.innerHTML = '<div class="wrap page narrow"><p class="muted">…</p></div>';
+    CN.api("GET", "/api/lineage/" + id).then(function (j) {
+      var u = j.user, self = CN.me && CN.me.id === u.id;
+      function card(p, big) {
+        var counts = big ? "" : [p.advisor_count ? L("导师 " + p.advisor_count, p.advisor_count + " up") : "", p.student_count ? L("学生 " + p.student_count, p.student_count + " down") : ""].filter(Boolean).join(" · ");
+        return '<a class="tree-card' + (big ? " me" : "") + '" href="' + (big ? "#/u/" + p.id : "#/tree/" + p.id) + '">' + CN.avatar(p, big ? 72 : 48) +
+          "<b>" + esc(p.name) + "</b><small>" + esc(CN.userLine(p) || "") + "</small>" + (counts ? '<em>' + esc(counts) + "</em>" : "") + "</a>";
+      }
+      function tier(title, list, hiddenFlag, emptyText) {
+        return '<section class="tree-tier"><h2>' + esc(title) + (list.length ? ' <small class="muted">' + list.length + "</small>" : "") + "</h2>" +
+          (list.length ? '<div class="tree-row">' + list.map(function (p) { return card(p); }).join("") + "</div>" :
+            '<p class="muted small center">' + esc(hiddenFlag ? L(u.name + " 选择不公开", u.name + " keeps this private") : emptyText) + "</p>") + "</section>";
+      }
+      view.innerHTML = '<div class="wrap page narrow tree"><div class="page-head"><h1>' + esc(L("学术谱系", "Academic family tree")) + '</h1><p class="muted">' +
+        esc(L("经双方确认的导师与学生关系。点任何一位，就能顺着 TA 继续往上找导师、往下看学生。", "Advisor and student links both people confirmed. Tap anyone to follow the tree up to their advisors or down to their students.")) + "</p></div>" +
+        tier(L("导师", "Advisors"), j.advisors, j.hidden.advisors, self ? L("还没有确认的导师", "No confirmed advisors yet") : L("暂无", "None yet")) +
+        '<div class="tree-line" aria-hidden="true"></div><div class="tree-center">' + card(u, true) + "</div>" + '<div class="tree-line" aria-hidden="true"></div>' +
+        tier(L("学生", "Students"), j.students, j.hidden.students, self ? L("还没有确认的学生", "No confirmed students yet") : L("暂无", "None yet")) +
+        (self ? '<p class="muted small center">' + esc(L("在好友页点名字旁的标签，选“导师”或“学生”，对方确认后就会出现在这里。", "On your Friends page, tap the label next to a name and choose Advisor or Student; it appears here once they confirm.")) +
+          ' <a href="#/friends">' + esc(L("去好友页", "Go to Friends")) + '</a> · <a href="#/me">' + esc(L("谁能看到", "Who can see this")) + "</a></p>" : "") + "</div>";
+    }).catch(function (e) { notFound(view, e.status === 404 ? L("没有找到这位学者", "Scholar not found") : CN.errText(e)); });
   };
 
   /* ============================================================== friends */
