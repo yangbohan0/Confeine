@@ -1,45 +1,56 @@
-/* Confeine: "我的师门" share image.
- * Draws a scholar's family tree (advisors, the scholar, 同门, students by cohort) onto one tall image
- * with a QR code back to their tree, for WeChat Moments, group chats and the like. Drawn in the
- * browser from /api/lineage/<id>?share=1, which returns only what the public may see: each person's
- * "hide my advisors/students" choice applies (the owner's own included) and blocked people are left out.
- * Loaded on demand from the tree page, together with assets/qrcode.js. */
+/* Confeine: share image of a scholar's academic lineage.
+ * Draws advisors, the scholar, academic siblings and students (by cohort) as one tall, print-like
+ * image with a QR code back to their lineage page, for WeChat, WhatsApp, LinkedIn and the like.
+ * Drawn in the browser from /api/lineage/<id>?share=1, which returns only what the public may see:
+ * each person's "hide my advisors/students" choice applies (the owner's own included) and blocked
+ * people are left out. Loaded with the tree page; assets/qrcode.js is fetched on demand. */
 (function () {
   "use strict";
   var CN = window.CN, L = CN.L, esc = CN.esc;
 
-  var W = 1080, PAD = 72;
-  // Three looks to choose from. Same layout; colours, fonts and the little decorations differ.
-  var SANS = 'system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
-  var SERIF = '"Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif';
+  var W = 1080, M = 88, SCALE = 2;
+  var SERIF = '"Iowan Old Style", Charter, "Bitstream Charter", "Palatino Linotype", Palatino, Georgia, "Noto Serif", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif';
+  var SANS = '"Helvetica Neue", Inter, system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif';
+  // Three looks. Same layout; paper, ink and the one accent colour differ.
   var THEMES = {
-    clear: { label: ["清爽", "Clear"], bg: "#ffffff", head: "#e8f0fc", ink: "#16213a", muted: "#5c6a80", accent: "#1c4f9c", accent2: "#f5ad12",
-      card: "#f3f7fd", line: "#c9d6ea", me: "#fff1c9", font: SANS, title: SANS },
-    navy: { label: ["墨蓝", "Navy"], bg: "#14213d", head: "#0e1830", ink: "#f6f0e1", muted: "#a9b3c7", accent: "#e0b04b", accent2: "#e0b04b",
-      card: "#1d2d50", line: "#3a4c75", me: "#2a3c66", font: SANS, title: SERIF },
-    paper: { label: ["宣纸", "Paper"], bg: "#f6efe2", head: "#efe4cf", ink: "#2b2118", muted: "#7a6a58", accent: "#b23a2a", accent2: "#b23a2a",
-      card: "#fbf6ec", line: "#d8c7a8", me: "#f3e2c8", font: SERIF, title: SERIF },
+    ivory: { label: ["象牙", "Ivory"], bg: "#f6f1e7", bg2: "#efe7d6", ink: "#1f1b16", muted: "#776d60", accent: "#a17d2e", line: "#d6cab3",
+      avBg: "#e8dfcc", avInk: "#5b4a2a", qrBox: false, serifTitle: true },
+    midnight: { label: ["午夜", "Midnight"], bg: "#0d1424", bg2: "#1a2542", ink: "#f2ead8", muted: "#98a1b3", accent: "#cfae68", line: "#334063",
+      avBg: "#1f2b4a", avInk: "#e6d3a3", qrBox: true, serifTitle: true },
+    minimal: { label: ["简约", "Minimal"], bg: "#ffffff", bg2: "#f4f6fa", ink: "#111827", muted: "#6b7280", accent: "#1c4f9c", line: "#e3e7ee",
+      avBg: "#eef2f8", avInk: "#1c4f9c", qrBox: false, serifTitle: false },
   };
-  var AV = ["#1c4f9c", "#11905c", "#c0570b", "#7b4bb7", "#b42335", "#0f7c8c", "#8a6d1d"];
-  var MAX = { advisors: 8, siblings: 30, students: 48 };
+  var MAX = { advisors: 8, siblings: 40, students: 50 };
 
-  function font(t, weight, size, title) { return weight + " " + size + "px " + (title ? t.title : t.font); }
-  // Shorten text with "…" until it fits.
-  function fit(ctx, s, w) {
+  function F(t, style, size, serif) { return style + " " + size + "px " + (serif ? SERIF : SANS); }
+  function fit(c, s, w) {
     s = String(s || "");
-    if (ctx.measureText(s).width <= w) return s;
-    while (s.length > 1 && ctx.measureText(s + "…").width > w) s = s.slice(0, -1);
+    if (c.measureText(s).width <= w) return s;
+    while (s.length > 1 && c.measureText(s + "…").width > w) s = s.slice(0, -1);
     return s + "…";
   }
-  function rrect(ctx, x, y, w, h, r) {
-    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  // Letter-spaced small caps, drawn by hand (canvas letterSpacing isn't everywhere yet).
+  function spacedWidth(c, s, sp) { var w = 0; for (var i = 0; i < s.length; i++) w += c.measureText(s[i]).width + (i ? sp : 0); return w; }
+  function spaced(c, s, x, y, sp, align) {
+    var w = spacedWidth(c, s, sp), cx = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+    c.textAlign = "left";
+    for (var i = 0; i < s.length; i++) { c.fillText(s[i], cx, y); cx += c.measureText(s[i]).width + sp; }
+    return w;
   }
+  function caps(s) { return CN.lang === "zh" ? s : s.toUpperCase(); }
+  function initials(name) {
+    var s = String(name || "?").replace(/\(.*?\)/g, "").trim();
+    if (/[㐀-鿿]/.test(s)) return s.charAt(0);
+    var p = s.split(/\s+/).filter(Boolean);
+    return ((p[0] || "?").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase();
+  }
+  function yearShort(c) { return c ? (CN.lang === "zh" ? String(c).slice(2) + "级" : "’" + String(c).slice(2)) : ""; }
+  function degreeName(d) { return CN.cohortText(null, d); }
 
   // Avatars come from our own /uploads (same origin, or CORS for the app). Any that fail are drawn as initials.
   function loadImages(people) {
     var out = {};
-    return Promise.all(people.filter(function (p) { return p.avatar && !out[p.id]; }).map(function (p) {
+    return Promise.all(people.filter(function (p) { return p.avatar; }).map(function (p) {
       return new Promise(function (done) {
         var img = new Image(), t = setTimeout(done, 5000);
         img.crossOrigin = "anonymous";
@@ -50,220 +61,259 @@
     })).then(function () { return out; });
   }
 
-  function avatar(ctx, t, imgs, p, x, y, d) {
-    ctx.save();
-    ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2); ctx.closePath();
-    var img = !p.placeholder && imgs[p.id];
+  function avatar(c, t, imgs, p, cx, cy, d, ring) {
+    var r = d / 2, img = !p.placeholder && imgs[p.id];
+    c.save();
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2);
     if (img) {
-      ctx.clip();
+      c.save(); c.clip();
       var s = Math.min(img.naturalWidth, img.naturalHeight);
-      ctx.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, x, y, d, d);
+      c.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, cx - r, cy - r, d, d);
+      c.restore();
     } else {
-      ctx.fillStyle = p.placeholder ? t.line : AV[(p.id || 0) % AV.length];
-      ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.font = font(t, 600, Math.round(d * 0.42)); ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText((p.name || "?").trim().charAt(0).toUpperCase(), x + d / 2, y + d / 2 + 1);
+      c.fillStyle = p.placeholder ? t.bg : t.avBg; c.fill();
+      c.fillStyle = p.placeholder ? t.muted : t.avInk; c.font = F(t, "400", Math.round(d * (initials(p.name).length > 1 ? 0.34 : 0.42)), true);
+      c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(initials(p.name), cx, cy + d * 0.03);
     }
-    ctx.restore();
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.lineWidth = p.placeholder ? 2 : 1.5; c.strokeStyle = p.placeholder ? t.muted : t.line;
+    if (p.placeholder) c.setLineDash([6, 6]);
+    c.stroke(); c.setLineDash([]);
+    if (ring) { c.beginPath(); c.arc(cx, cy, r + 12, 0, Math.PI * 2); c.lineWidth = 2; c.strokeStyle = t.accent; c.stroke(); }
+    c.restore();
   }
-
-  function cohortShort(c) { return c ? L(String(c).slice(2) + "级", "'" + String(c).slice(2)) : ""; }
 
   // Lay everything out once to learn the height, then draw for real.
   function render(data, theme, imgs, qr) {
-    var t = THEMES[theme] || THEMES.clear;
-    var ops = [], y = 0;
+    var t = THEMES[theme] || THEMES.ivory, ops = [], y = 0, inner = W - M * 2, CX = W / 2;
     function op(f) { ops.push(f); }
     var u = data.user;
     var advisors = data.advisors.slice(0, MAX.advisors), sibs = (data.siblings || []).slice(0, MAX.siblings), students = data.students.slice(0, MAX.students);
-    var inner = W - PAD * 2;
+    var ns = { a: data.advisors.length, s: (data.siblings || []).length, st: data.students.length };
 
-    // Header
-    var headH = 300;
+    // Masthead
     op(function (c) {
-      c.fillStyle = t.head; c.fillRect(0, 0, W, headH);
-      c.textAlign = "left"; c.textBaseline = "alphabetic";
-      c.fillStyle = t.accent; c.font = font(t, 700, 30, true); c.fillText("Confeine", PAD, 92);
-      c.fillStyle = t.muted; c.font = font(t, 500, 26); c.textAlign = "right"; c.fillText(L("学术谱系", "Academic family tree"), W - PAD, 92);
-      c.textAlign = "left"; c.fillStyle = t.ink; c.font = font(t, 800, 68, true);
-      c.fillText(fit(c, L(u.name + " 的师门", u.name + "’s academic family"), inner - (theme === "paper" ? 120 : 0)), PAD, 190);
-      c.fillStyle = t.muted; c.font = font(t, 400, 30);
-      c.fillText(fit(c, [u.title, u.institution].filter(Boolean).join(" · "), inner - (theme === "paper" ? 120 : 0)), PAD, 246);
-      if (theme === "paper") seal(c, t, W - PAD - 104, 132, 104);
-      if (theme === "navy") { c.fillStyle = t.accent; c.fillRect(PAD, headH - 6, 120, 6); }
-      if (theme === "clear") { c.fillStyle = t.accent2; c.fillRect(0, headH - 8, W, 8); }
+      c.fillStyle = t.ink; c.font = F(t, "600", 20); c.textBaseline = "alphabetic";
+      spaced(c, "CONFEINE", M, 96, 7);
+      c.fillStyle = t.muted; c.font = F(t, "500", 18);
+      spaced(c, caps(L("学术谱系", "Academic Lineage")), W - M, 96, CN.lang === "zh" ? 6 : 5, "right");
+      c.fillStyle = t.line; c.fillRect(M, 124, inner, 1.5);
     });
-    y = headH + 56;
 
-    function heading(text, n) {
-      var yy = y;
+    // Title
+    op(function (c) {
+      c.textBaseline = "alphabetic"; c.fillStyle = t.accent; c.font = F(t, "600", 20);
+      spaced(c, caps(L("学术传承", "The academic lineage of")), CX, 234, CN.lang === "zh" ? 10 : 5, "center");
+      c.fillStyle = t.ink; c.font = F(t, t.serifTitle ? "400" : "600", 86, t.serifTitle); c.textAlign = "center";
+      c.fillText(fit(c, u.name, inner), CX, 336);
+      c.fillStyle = t.muted; c.font = F(t, t.serifTitle ? "italic 400" : "400", 30, t.serifTitle);
+      c.fillText(fit(c, [u.title, u.institution].filter(Boolean).join(", "), inner), CX, 392);
+      ornament(c, t, CX, 446);
+    });
+    y = 500;
+
+    // Numbers
+    var stats = [[ns.a, L("位导师", ns.a === 1 ? "Advisor" : "Advisors")], [ns.s, L("位同门", ns.s === 1 ? "Academic sibling" : "Academic siblings")], [ns.st, L("位学生", ns.st === 1 ? "Student" : "Students")]]
+      .filter(function (s) { return s[0] > 0; });
+    if (stats.length) {
+      var sy = y, cw = inner / stats.length;
       op(function (c) {
-        c.textAlign = "left"; c.textBaseline = "alphabetic";
-        c.fillStyle = t.accent; c.fillRect(PAD, yy - 30, 8, 36);
-        c.fillStyle = t.ink; c.font = font(t, 700, 38, true); c.fillText(text, PAD + 24, yy);
-        if (n) { var w = c.measureText(text).width; c.fillStyle = t.muted; c.font = font(t, 500, 28); c.fillText(String(n), PAD + 24 + w + 16, yy); }
-      });
-      y += 36;
-    }
-    function connector() {
-      var yy = y;
-      op(function (c) { c.strokeStyle = t.line; c.lineWidth = 4; c.setLineDash([2, 10]); c.lineCap = "round"; c.beginPath(); c.moveTo(W / 2, yy); c.lineTo(W / 2, yy + 56); c.stroke(); c.setLineDash([]); });
-      y += 56;
-    }
-    // A grid of people cards: avatar, name, a small line under it.
-    function grid(list, cols, sub) {
-      var gap = 20, cw = (inner - gap * (cols - 1)) / cols, ch = cols <= 2 ? 132 : 210, d = cols <= 2 ? 84 : 88;
-      list.forEach(function (p, i) {
-        var col = i % cols, row = Math.floor(i / cols), x = PAD + col * (cw + gap), yy = y + row * (ch + gap);
-        op(function (c) {
-          c.fillStyle = t.card; rrect(c, x, yy, cw, ch, 22); c.fill();
-          if (p.placeholder) { c.strokeStyle = t.line; c.lineWidth = 3; c.setLineDash([10, 8]); rrect(c, x + 1.5, yy + 1.5, cw - 3, ch - 3, 21); c.stroke(); c.setLineDash([]); }
-          var line = sub(p);
-          if (cols <= 2) {
-            avatar(c, t, imgs, p, x + 24, yy + (ch - d) / 2, d);
-            var tx = x + 24 + d + 22, tw = cw - (tx - x) - 20;
-            c.textAlign = "left"; c.textBaseline = "alphabetic";
-            c.fillStyle = t.ink; c.font = font(t, 700, 34); c.fillText(fit(c, p.name, tw), tx, yy + (line ? 62 : 78));
-            if (line) { c.fillStyle = t.muted; c.font = font(t, 400, 24); c.fillText(fit(c, line, tw), tx, yy + 100); }
-          } else {
-            avatar(c, t, imgs, p, x + (cw - d) / 2, yy + 22, d);
-            c.textAlign = "center"; c.textBaseline = "alphabetic";
-            c.fillStyle = t.ink; c.font = font(t, 700, 28); c.fillText(fit(c, p.name, cw - 20), x + cw / 2, yy + 146);
-            if (line) { c.fillStyle = t.muted; c.font = font(t, 400, 21); c.fillText(fit(c, line, cw - 20), x + cw / 2, yy + 182); }
-          }
+        stats.forEach(function (s, i) {
+          var x = M + cw * i + cw / 2;
+          c.textAlign = "center"; c.textBaseline = "alphabetic";
+          c.fillStyle = t.ink; c.font = F(t, "400", 64, true); c.fillText(String(s[0]), x, sy + 64);
+          c.fillStyle = t.muted; c.font = F(t, "500", 17); spaced(c, caps(s[1]), x, sy + 104, 3, "center");
+          if (i) { c.fillStyle = t.line; c.fillRect(M + cw * i, sy + 10, 1.5, 100); }
         });
       });
-      y += Math.ceil(list.length / cols) * (ch + gap) - gap;
+      y += 200;
     }
-    function more(n) {
-      if (n <= 0) return;
-      var yy = y + 44;
-      op(function (c) { c.textAlign = "center"; c.fillStyle = t.muted; c.font = font(t, 500, 26); c.fillText(L("还有 " + n + " 位，扫码查看全部", n + " more: scan to see everyone"), W / 2, yy); });
-      y += 60;
-    }
-    var phLine = function (p) { return p.placeholder ? L("待加入 Confeine", "Not on Confeine yet") : ""; };
 
-    // Advisors
+    function label(text) {
+      var yy = y;
+      op(function (c) {
+        c.font = F(t, "600", 19); c.fillStyle = t.accent; c.textBaseline = "alphabetic";
+        var w = spaced(c, caps(text), CX, yy, 5, "center");
+        c.fillStyle = t.line; c.fillRect(M, yy - 7, CX - w / 2 - 28 - M, 1.5); c.fillRect(CX + w / 2 + 28, yy - 7, W - M - (CX + w / 2 + 28), 1.5);
+      });
+      y += 40;
+    }
+    function vline(x, y1, y2) { op(function (c) { c.fillStyle = t.accent; c.globalAlpha = 0.55; c.fillRect(x - 1, y1, 2, y2 - y1); }); }
+
+    // A centred row of people: avatar, name, a small line under it. Returns the avatar centres.
+    function people(list, perRow, d, nameSize, sub) {
+      var tops = [], rowH = d + 104;
+      for (var i = 0; i < list.length; i += perRow) {
+        var row = list.slice(i, i + perRow), slot = inner / perRow, x0 = CX - (row.length * slot) / 2, yy = y;
+        row.forEach(function (p, j) {
+          var cx = x0 + slot * j + slot / 2;
+          tops.push({ x: cx, y: yy, bottom: yy + rowH - 20 });
+          op(function (c) {
+            avatar(c, t, imgs, p, cx, yy + d / 2, d);
+            c.textAlign = "center"; c.textBaseline = "alphabetic";
+            c.fillStyle = t.ink; c.font = F(t, "400", nameSize, true); c.fillText(fit(c, p.name, slot - 16), cx, yy + d + 44);
+            var s = sub(p);
+            if (s) { c.fillStyle = p.placeholder ? t.accent : t.muted; c.font = F(t, p.placeholder ? "italic 400" : "400", 19, p.placeholder); c.fillText(fit(c, s, slot - 16), cx, yy + d + 76); }
+          });
+        });
+        y += rowH;
+      }
+      return tops;
+    }
+    function moreLine(n) {
+      if (n <= 0) return;
+      var yy = y + 10;
+      op(function (c) { c.textAlign = "center"; c.fillStyle = t.muted; c.font = F(t, "italic 400", 24, true); c.fillText(L("还有 " + n + " 位，见完整谱系", "and " + n + " more in the full lineage"), CX, yy); });
+      y += 50;
+    }
+    var invited = function (p) { return p.placeholder ? L("尚未加入", "Not yet on Confeine") : ""; };
+
+    // Advisors, joined to the scholar by thin lines
+    var advBottoms = [];
     if (advisors.length) {
-      heading(L("导师", "Advisors"), data.advisors.length);
-      y += 4;
-      grid(advisors, advisors.length === 1 ? 1 : 2, function (p) { return phLine(p) || p.institution || ""; });
-      more(data.advisors.length - advisors.length);
-      y += 20; connector();
+      label(L("导师", ns.a === 1 ? "Advisor" : "Advisors"));
+      y += 14;
+      advBottoms = people(advisors, Math.min(advisors.length, 4), 112, 30, function (p) { return invited(p) || p.institution || ""; });
+      moreLine(ns.a - advisors.length);
     }
 
     // The scholar
-    (function () {
-      var yy = y, h = 220, d = 150;
-      op(function (c) {
-        c.fillStyle = t.me; rrect(c, PAD, yy, inner, h, 30); c.fill();
-        c.strokeStyle = t.accent2; c.lineWidth = 4; rrect(c, PAD + 2, yy + 2, inner - 4, h - 4, 28); c.stroke();
-        avatar(c, t, imgs, u, PAD + 36, yy + (h - d) / 2, d);
-        var tx = PAD + 36 + d + 34, tw = inner - (tx - PAD) - 30;
-        c.textAlign = "left"; c.textBaseline = "alphabetic";
-        c.fillStyle = t.ink; c.font = font(t, 800, 50, true); c.fillText(fit(c, u.name, tw), tx, yy + 92);
-        c.fillStyle = t.muted; c.font = font(t, 400, 28); c.fillText(fit(c, u.institution || "", tw), tx, yy + 140);
-        var ct = CN.cohortText(u.cohort, u.degree);
-        if (ct) { c.fillStyle = t.accent; c.font = font(t, 600, 26); c.fillText(fit(c, ct, tw), tx, yy + 182); }
-      });
-      y += h;
-    })();
+    var meD = 176, meTop = y + 60;
+    if (advBottoms.length) {
+      var busY = meTop - 30, lastRow = advBottoms.filter(function (b) { return b.y === advBottoms[advBottoms.length - 1].y; });
+      var xs = lastRow.map(function (b) { return b.x; });
+      lastRow.forEach(function (b) { vline(b.x, b.bottom, busY); });
+      if (xs.length > 1) op(function (c) { c.fillStyle = t.accent; c.globalAlpha = 0.55; c.fillRect(Math.min.apply(null, xs), busY - 1, Math.max.apply(null, xs) - Math.min.apply(null, xs), 2); });
+      vline(CX, busY, meTop - 12);
+    }
+    op(function (c) {
+      avatar(c, t, imgs, u, CX, meTop + meD / 2 + 12, meD, true);
+      c.textAlign = "center"; c.textBaseline = "alphabetic";
+      c.fillStyle = t.ink; c.font = F(t, "400", 48, true); c.fillText(fit(c, u.name, inner), CX, meTop + meD + 84);
+      var ct = CN.cohortText(u.cohort, u.degree);
+      c.fillStyle = t.accent; c.font = F(t, "600", 18);
+      if (ct) spaced(c, caps(ct), CX, meTop + meD + 124, 3, "center");
+    });
+    y = meTop + meD + 150;
 
-    // 同门: a flowing row of small chips
+    // Academic siblings: a line of names, like a book's dedication
     if (sibs.length) {
-      y += 52;
-      heading(L("同门", "Academic siblings"), data.siblings.length);
-      y += 4;
-      var x = PAD, rowH = 76, gap = 16;
-      var meas = document.createElement("canvas").getContext("2d");
+      y += 50;
+      label(L("同门", ns.s === 1 ? "Academic sibling" : "Academic siblings"));
+      var meas = document.createElement("canvas").getContext("2d"), lines = [[]], lw = 0, sep = "  ·  ";
+      meas.font = F(t, "400", 28, true);
+      var sepW = meas.measureText(sep).width;
       sibs.forEach(function (p) {
-        meas.font = font(t, 600, 28);
-        var label = p.name + (p.cohort ? " " + cohortShort(p.cohort) : "");
-        var w = Math.min(inner, 22 + 52 + 14 + meas.measureText(label).width + 26);
-        if (x + w > PAD + inner) { x = PAD; y += rowH + gap; }
-        var xx = x, yy = y;
-        op(function (c) {
-          c.fillStyle = t.card; rrect(c, xx, yy, w, rowH, rowH / 2); c.fill();
-          avatar(c, t, imgs, p, xx + 12, yy + 12, 52);
-          c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = t.ink; c.font = font(t, 600, 28);
-          c.fillText(fit(c, p.name, w - 120), xx + 78, yy + rowH / 2 + 1);
-          if (p.cohort) { var nw = c.measureText(fit(c, p.name, w - 120)).width; c.fillStyle = t.muted; c.font = font(t, 400, 24); c.fillText(cohortShort(p.cohort), xx + 78 + nw + 10, yy + rowH / 2 + 1); }
-        });
-        x += w + gap;
+        meas.font = F(t, "400", 28, true); var w = meas.measureText(p.name).width;
+        meas.font = F(t, "400", 22); w += p.cohort ? meas.measureText(" " + yearShort(p.cohort)).width : 0;
+        var add = (lines[lines.length - 1].length ? sepW : 0) + w;
+        if (lw + add > inner && lines[lines.length - 1].length) { lines.push([]); lw = 0; add = w; }
+        lines[lines.length - 1].push({ p: p, w: w }); lw += add;
       });
-      y += rowH;
-      more(data.siblings.length - sibs.length);
+      lines.forEach(function (ln) {
+        var yy = y + 10, total = ln.reduce(function (s, it, i) { return s + it.w + (i ? sepW : 0); }, 0);
+        op(function (c) {
+          var x = CX - total / 2; c.textAlign = "left"; c.textBaseline = "alphabetic";
+          ln.forEach(function (it, i) {
+            if (i) { c.fillStyle = t.accent; c.font = F(t, "400", 28, true); c.fillText(sep, x, yy); x += sepW; }
+            c.fillStyle = t.ink; c.font = F(t, "400", 28, true); c.fillText(it.p.name, x, yy); var nw = c.measureText(it.p.name).width;
+            if (it.p.cohort) { c.fillStyle = t.muted; c.font = F(t, "400", 22); c.fillText(" " + yearShort(it.p.cohort), x + nw, yy); }
+            x += it.w;
+          });
+        });
+        y += 50;
+      });
+      moreLine(ns.s - sibs.length);
     }
 
     // Students, by cohort, newest first
     if (students.length) {
-      y += 20; connector();
-      heading(L("学生", "Students"), data.students.length);
+      var spineTop = y - (sibs.length ? 0 : 20);
+      y += 50;
+      if (!sibs.length) vline(CX, spineTop, y - 34);
+      label(L("学生", ns.st === 1 ? "Student" : "Students"));
       var groups = [], at = {};
       students.forEach(function (p) { var k = p.cohort || 0; if (!(k in at)) { at[k] = groups.length; groups.push({ cohort: k, people: [] }); } groups[at[k]].people.push(p); });
       groups.sort(function (a, b) { return (b.cohort || -1) - (a.cohort || -1); });
       groups.forEach(function (g, gi) {
-        y += gi ? 64 : 48;
+        if (gi) y += 26;
         var degs = g.people.map(function (p) { return p.degree; }), same = degs.every(function (d) { return d === degs[0]; });
-        var head = g.cohort ? CN.cohortText(g.cohort, same ? degs[0] : "") : L("未填届次", "Year not given");
         if (groups.length > 1 || g.cohort) {
-          var yy = y;
-          op(function (c) {
-            c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = t.accent; c.font = font(t, 700, 28); c.fillText(head, PAD, yy);
-            var w = c.measureText(head).width; c.fillStyle = t.muted; c.font = font(t, 400, 24); c.fillText(L(g.people.length + " 人", String(g.people.length)), PAD + w + 14, yy);
-            c.strokeStyle = t.line; c.lineWidth = 2; c.beginPath(); c.moveTo(PAD + w + 80, yy - 9); c.lineTo(W - PAD, yy - 9); c.stroke();
-          });
-          y += 24;
-        } else y -= 16;
-        grid(g.people, 4, function (p) { return phLine(p) || (same ? "" : CN.cohortText(null, p.degree)) || p.institution || ""; });
+          var head = g.cohort ? L(g.cohort + " 级", "Class of " + g.cohort) + (same && degs[0] ? "  ·  " + degreeName(degs[0]) : "") : L("未填届次", "Year not given");
+          var yy = y + 8;
+          op(function (c) { c.fillStyle = t.muted; c.font = F(t, "500", 17); c.textBaseline = "alphabetic"; spaced(c, caps(head), CX, yy, 3, "center"); });
+          y += 38;
+        }
+        people(g.people, 5, 92, 25, function (p) { return invited(p) || (same ? "" : degreeName(p.degree)); });
+        y += 6;
       });
-      more(data.students.length - students.length);
+      moreLine(ns.st - students.length);
     }
 
-    if (!data.advisors.length && !data.students.length && !sibs.length) {
-      var ey = y + 70;
-      op(function (c) { c.textAlign = "center"; c.fillStyle = t.muted; c.font = font(t, 400, 30); c.fillText(L("师门还在壮大中，等你加入", "This family is still growing. Join it."), W / 2, ey); });
-      y += 100;
+    if (!ns.a && !ns.st && !sibs.length) {
+      var ey = y + 40;
+      op(function (c) { c.textAlign = "center"; c.fillStyle = t.muted; c.font = F(t, "italic 400", 30, true); c.fillText(L("每一条学术谱系，都从这里开始。", "Every lineage starts somewhere."), CX, ey); });
+      y += 80;
     }
 
-    // Footer: QR code back to the tree
-    y += 80;
-    var fy = y, qs = 220, fh = qs + 96;
+    // Colophon: QR code back to the lineage page
+    y += 60;
+    var fy = y, qs = 196;
     op(function (c) {
-      c.fillStyle = t.head; c.fillRect(0, fy, W, fh + 40);
-      var qx = W - PAD - qs, qy = fy + 48;
-      c.fillStyle = "#ffffff"; rrect(c, qx - 14, qy - 14, qs + 28, qs + 28, 18); c.fill();
-      drawQr(c, qr, qx, qy, qs);
-      var tw = qx - PAD - 50;
+      c.fillStyle = t.line; c.fillRect(M, fy, inner, 1.5);
+      var qx = W - M - qs, qy = fy + 56;
+      if (t.qrBox) { c.fillStyle = "#ffffff"; c.beginPath(); c.rect(qx - 14, qy - 14, qs + 28, qs + 28); c.fill(); }
+      drawQr(c, qr, qx, qy, qs, t.qrBox ? "#0d1424" : t.ink);
+      var tw = qx - M - 60;
       c.textAlign = "left"; c.textBaseline = "alphabetic";
-      c.fillStyle = t.ink; c.font = font(t, 700, 36, true); c.fillText(fit(c, L("扫码查看完整谱系", "Scan to see the whole tree"), tw), PAD, qy + 52);
-      c.fillStyle = t.muted; c.font = font(t, 400, 26);
-      c.fillText(fit(c, L("在 Confeine 找到你的导师、同门和学生", "Find your advisors, siblings and students"), tw), PAD, qy + 104);
-      c.fillText(fit(c, L("一起去开学术会议", "and go to conferences together"), tw), PAD, qy + 142);
-      c.fillStyle = t.accent; c.font = font(t, 600, 26); c.fillText(fit(c, qr.text.replace(/^https?:\/\//, ""), tw), PAD, qy + 206);
+      c.fillStyle = t.ink; c.font = F(t, "400", 38, true); c.fillText(fit(c, L("扫码查看完整谱系", "Explore the full lineage"), tw), M, qy + 44);
+      c.fillStyle = t.muted; c.font = F(t, "400", 22);
+      wrap(c, L("看看谁和你同出一门，他们要去哪些学术会议。", "See who shares your academic roots, and which conferences they're heading to."), M, qy + 92, tw, 32, 2);
+      c.fillStyle = t.accent; c.font = F(t, "600", 20); spaced(c, qr.text.replace(/^https?:\/\//, ""), M, qy + 190, 1);
     });
-    y += fh + 40;
+    y += 56 + qs + 72;
 
     var canvas = document.createElement("canvas");
-    canvas.width = W; canvas.height = Math.ceil(y);
+    canvas.width = W * SCALE; canvas.height = Math.ceil(y) * SCALE;
     var ctx = canvas.getContext("2d");
-    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, canvas.height);
+    ctx.scale(SCALE, SCALE);
+    background(ctx, t, Math.ceil(y));
     ops.forEach(function (f) { ctx.save(); f(ctx); ctx.restore(); });
-    if (theme === "paper") { ctx.strokeStyle = t.line; ctx.lineWidth = 3; ctx.strokeRect(20, 20, W - 40, canvas.height - 40); ctx.lineWidth = 1; ctx.strokeRect(30, 30, W - 60, canvas.height - 60); }
     return canvas;
   }
 
-  // A red square seal reading 师门, for the paper look.
-  function seal(c, t, x, y, s) {
-    c.save();
-    c.translate(x + s / 2, y + s / 2); c.rotate(-0.05);
-    c.fillStyle = t.accent; rrect(c, -s / 2, -s / 2, s, s, 10); c.fill();
-    c.strokeStyle = t.bg; c.lineWidth = 3; rrect(c, -s / 2 + 8, -s / 2 + 8, s - 16, s - 16, 6); c.stroke();
-    c.fillStyle = t.bg; c.font = "700 38px " + SERIF; c.textAlign = "center"; c.textBaseline = "middle";
-    c.fillText("师", 0, -20); c.fillText("门", 0, 22);
-    c.restore();
+  function background(c, t, h) {
+    c.fillStyle = t.bg; c.fillRect(0, 0, W, h);
+    var g = c.createRadialGradient(W / 2, 0, 40, W / 2, 0, W * 1.1);
+    g.addColorStop(0, t.bg2); g.addColorStop(1, t.bg);
+    c.globalAlpha = 0.9; c.fillStyle = g; c.fillRect(0, 0, W, Math.min(h, 1400)); c.globalAlpha = 1;
+    c.strokeStyle = t.line; c.lineWidth = 1.5; c.strokeRect(28, 28, W - 56, h - 56);
+  }
+  function ornament(c, t, x, y) {
+    c.fillStyle = t.accent;
+    c.fillRect(x - 90, y - 0.75, 70, 1.5); c.fillRect(x + 20, y - 0.75, 70, 1.5);
+    c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillRect(-5, -5, 10, 10); c.restore();
+  }
+  function wrap(c, text, x, y, w, lh, maxLines) {
+    var words = CN.lang === "zh" ? text.split("") : text.split(" "), line = "", n = 0, joiner = CN.lang === "zh" ? "" : " ";
+    for (var i = 0; i < words.length; i++) {
+      var test = line ? line + joiner + words[i] : words[i];
+      if (c.measureText(test).width > w && line) { c.fillText(line, x, y + n * lh); n++; line = words[i]; if (n >= maxLines) return; }
+      else line = test;
+    }
+    if (line && n < maxLines) c.fillText(line, x, y + n * lh);
   }
 
+  function makeQr(text) {
+    var q = window.qrcode(0, "M");
+    q.addData(text); q.make();
+    return { text: text, n: q.getModuleCount(), dark: function (r, c) { return q.isDark(r, c); } };
+  }
+  function drawQr(c, qr, x, y, s, color) {
+    var m = s / qr.n;
+    c.fillStyle = color;
+    for (var r = 0; r < qr.n; r++) for (var k = 0; k < qr.n; k++) if (qr.dark(r, k)) c.fillRect(x + k * m, y + r * m, m + 0.4, m + 0.4);
+  }
   function makeQr(text) {
     var q = window.qrcode(0, "M");
     q.addData(text); q.make();
@@ -286,18 +336,18 @@
 
   // Open the share dialog for a scholar's tree.
   CN.shareTree = function (id) {
-    var theme = CN.store("confeine.shareTheme") || "clear";
-    if (!THEMES[theme]) theme = "clear";
+    var theme = CN.store("confeine.shareTheme") || "ivory";
+    if (!THEMES[theme]) theme = "ivory";
     var d = document.createElement("dialog");
     d.className = "share-dialog";
-    d.innerHTML = '<div class="share-box"><div class="share-top"><h2>' + esc(L("分享师门图", "Share family tree")) + '</h2><button class="linkbtn" data-close aria-label="' + esc(L("关闭", "Close")) + '">✕</button></div>' +
+    d.innerHTML = '<div class="share-box"><div class="share-top"><h2>' + esc(L("分享学术谱系", "Share your lineage")) + '</h2><button class="linkbtn" data-close aria-label="' + esc(L("关闭", "Close")) + '">✕</button></div>' +
       '<div class="share-themes" role="radiogroup">' + Object.keys(THEMES).map(function (k) {
         return '<button type="button" role="radio" data-theme="' + k + '" aria-checked="' + (k === theme) + '"><i style="background:' + THEMES[k].bg + ";border-color:" + THEMES[k].accent + '"></i>' + esc(L(THEMES[k].label[0], THEMES[k].label[1])) + "</button>";
       }).join("") + "</div>" +
       '<div class="share-preview"><p class="muted">' + esc(L("正在生成…", "Drawing…")) + "</p></div>" +
-      '<p class="muted small share-hint">' + esc(L("在微信里：长按图片，可以发给朋友或保存到相册再发朋友圈。图上只有公开可见的导师、同门和学生。",
-        "In WeChat: press and hold the image to send or save it. The image only shows advisors, siblings and students everyone can already see.")) + "</p>" +
-      '<div class="row-actions"><button class="btn sun" data-act="share" hidden>' + esc(L("分享", "Share")) + '</button><a class="btn" data-act="save" download="confeine-tree.png">' + esc(L("保存图片", "Save image")) + "</a>" +
+      '<p class="muted small share-hint">' + esc(L("长按图片可以保存或发给朋友（微信里也一样）。图上只有已经公开的导师、同门和学生。",
+        "Press and hold the image to save or send it. It only shows advisors, siblings and students who are already public.")) + "</p>" +
+      '<div class="row-actions"><button class="btn sun" data-act="share" hidden>' + esc(L("分享", "Share")) + '</button><a class="btn" data-act="save" download="confeine-lineage.jpg">' + esc(L("保存图片", "Save image")) + "</a>" +
       '<button class="btn ghost" data-act="copy">' + esc(L("复制链接", "Copy link")) + "</button></div></div>";
     document.body.appendChild(d);
     d.addEventListener("close", function () { d.remove(); });
@@ -309,16 +359,16 @@
     var link = treeLink(id);
     function draw() {
       var canvas = render(data, theme, imgs, qr), url;
-      try { url = canvas.toDataURL("image/png"); } catch (e) { imgs = {}; canvas = render(data, theme, imgs, qr); url = canvas.toDataURL("image/png"); } // a tainted avatar: draw initials instead
-      preview.innerHTML = '<img alt="' + esc(L(data.user.name + " 的师门", data.user.name + "’s academic family")) + '" src="' + url + '">';
+      try { url = canvas.toDataURL("image/jpeg", 0.92); } catch (e) { imgs = {}; canvas = render(data, theme, imgs, qr); url = canvas.toDataURL("image/jpeg", 0.92); } // a tainted avatar: draw initials instead
+      preview.innerHTML = '<img alt="' + esc(L(data.user.name + " 的学术谱系", "The academic lineage of " + data.user.name)) + '" src="' + url + '">';
       save.href = url;
-      save.download = "confeine-" + (data.user.name || "tree").replace(/[\\/:*?"<>|\s]+/g, "-") + ".png";
+      save.download = "confeine-" + (data.user.name || "tree").replace(/[\\/:*?"<>|\s]+/g, "-") + ".jpg";
       blob = null;
       canvas.toBlob(function (b) {
         blob = b;
-        var file = b && new File([b], save.download, { type: "image/png" });
+        var file = b && new File([b], save.download, { type: "image/jpeg" });
         shareBtn.hidden = !(file && navigator.canShare && navigator.canShare({ files: [file] }));
-      }, "image/png");
+      }, "image/jpeg", 0.92);
     }
     Promise.all([CN.api("GET", "/api/lineage/" + id + "?share=1"), loadScript("assets/qrcode.js")]).then(function (r) {
       data = r[0];
@@ -335,8 +385,8 @@
     });
     shareBtn.addEventListener("click", function () {
       if (!blob) return;
-      var file = new File([blob], save.download, { type: "image/png" });
-      navigator.share({ files: [file], title: L(data.user.name + " 的师门", data.user.name + "’s academic family"), text: link }).catch(function () {});
+      var file = new File([blob], save.download, { type: "image/jpeg" });
+      navigator.share({ files: [file], title: L(data.user.name + " 的学术谱系", "The academic lineage of " + data.user.name), text: link }).catch(function () {});
     });
     d.querySelector('[data-act="copy"]').addEventListener("click", function () {
       var done = function () { CN.toast(L("链接已复制", "Link copied")); };
