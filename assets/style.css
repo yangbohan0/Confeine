@@ -643,3 +643,19 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .in-app .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 .in-app .sticky-save { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
 .in-app #room-chat .chat-log { max-height: calc(100vh - 300px); }
+
+/* People in photos */
+.photo-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 2px 2px; }
+.photo-tags select { height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; max-width: 100%; background: #fff; }
+.tag-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--blue-soft); font-size: 12px; }
+.tag-chip a { color: inherit; text-decoration: none; font-weight: 600; }
+.tag-chip.pending { background: var(--tint); border: 1px dashed var(--line); }
+.tag-chip em { font-style: normal; color: var(--muted); }
+.tag-chip button { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 2px; font-size: 14px; line-height: 1; }
+.tag-requests { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 0 0 12px; background: var(--tint); }
+.tag-requests h2 { font-size: 15px; margin: 0 0 8px; }
+.tag-req { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
+.tag-req img { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; display: block; }
+.tag-req p { margin: 0 0 6px; }
+.together .together-count { font-weight: 600; margin: 14px 0 6px; }
+.together .together-count:first-of-type { margin-top: 4px; }

@@ -65,6 +65,7 @@
   CN.me = null;          // signed-in user
   CN.myAttendance = {};  // confId -> going | interested
   CN.unread = 0;
+  CN.pendingTags = 0; // photos others tagged me in, waiting for my answer
   CN.blocked = {};       // userId -> true, people I blocked
   CN.config = { imageProxy: true };
 
@@ -214,6 +215,11 @@
     es.addEventListener("message", function (ev) {
       var msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
       listeners.forEach(function (fn) { fn(msg); });
+    });
+    // Someone tagged me in a photo: update the badge.
+    es.addEventListener("tags", function (ev) {
+      try { CN.pendingTags = JSON.parse(ev.data).pending || 0; } catch (e) { return; }
+      if (CN.renderBadge) CN.renderBadge();
     });
   };
 

@@ -81,6 +81,8 @@
       [L("谁能看到", "Who can see it"), [
         L("你的公开主页（姓名、职位、单位、研究方向、学术指标、要参加的会议）所有人可见。工作邮箱只在你允许时对已登录的学者显示。私信只有对话双方能看到；小组消息只有组员能看到；会议讨论区所有人可见。",
           "Your public profile (name, position, institution, research interests, metrics, conferences you're attending) is visible to everyone. Your work email is shown to signed-in scholars only if you allow it. Direct messages are visible only to the two people in them, group chats only to members, and conference discussions to everyone."),
+        L("照片标记：你可以在会议照片里标记自己；别人标记你时，要等你确认后才会显示，你也可以随时移除。确认后，照片会出现在你的主页上。我们不对照片做人脸识别。",
+          "Photo tags: you can tag yourself in conference photos. When someone else tags you, the tag shows only after you confirm it, and you can remove it any time. Confirmed photos appear on your profile. We do not run face recognition on photos."),
         L("导入学术成果时，我们会用你的名字或 ORCID 查询 OpenAlex 开放学术数据库。我们使用的云服务商为我们存储数据，并受合同约束。",
           "When you import publications, we query the OpenAlex open database with your name or ORCID. Our cloud hosting provider stores data on our behalf under contract."),
       ]],

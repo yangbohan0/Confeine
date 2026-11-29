@@ -432,7 +432,7 @@ function createApp(opts = {}) {
                       WHERE rm.user_id = ? AND m.id > rm.last_read AND m.user_id != ? AND rm.room NOT LIKE 'conf:%'`).get(ctx.user.id, ctx.user.id).n;
     const going = q("SELECT conf_id, status FROM attendance WHERE user_id = ?").all(ctx.user.id);
     const blocked = q(`SELECT ${USER_COLS} FROM blocks b JOIN users u ON u.id = b.blocked_id WHERE b.user_id = ?`).all(ctx.user.id).map(publicUser);
-    return { user: ctx.user, unread, attendance: Object.fromEntries(going.map((g) => [g.conf_id, g.status])), blocked };
+    return { user: ctx.user, unread, pendingTags: pendingTagCount(ctx.user.id), attendance: Object.fromEntries(going.map((g) => [g.conf_id, g.status])), blocked };
   });
 
   route("PUT", "/api/me", async (req, res, ctx) => {
@@ -707,7 +707,21 @@ function createApp(opts = {}) {
     u.rank = { overall: rank, field: fieldRank };
     const pubs = q("SELECT id, title, venue, year, url, citations, source FROM publications WHERE user_id = ? ORDER BY citations DESC, year DESC").all(u.id);
     const att = q("SELECT conf_id, status FROM attendance WHERE user_id = ?").all(u.id);
-    return { user: u, publications: pubs, attendance: att.map((a) => Object.assign(a, { conf: confCard(a.conf_id) })) };
+    // Conference photos this scholar appears in (approved tags only).
+    const theirPhotos = q(`SELECT p.* FROM photo_tags t JOIN photos p ON p.id = t.photo_id
+                           WHERE t.user_id = ? AND t.status = 'approved' ORDER BY p.id DESC LIMIT 24`).all(u.id);
+    let together = null;
+    if (ctx.user && ctx.user.id !== u.id) {
+      // Conferences you both went to (or are both going to), and photos with both of you in them.
+      const both = q(`SELECT p.* FROM photos p WHERE p.id IN (SELECT photo_id FROM photo_tags WHERE user_id = ? AND status = 'approved')
+                        AND p.id IN (SELECT photo_id FROM photo_tags WHERE user_id = ? AND status = 'approved') ORDER BY p.id DESC LIMIT 24`).all(ctx.user.id, u.id);
+      const ids = new Set(q(`SELECT a1.conf_id FROM attendance a1 JOIN attendance a2 ON a2.conf_id = a1.conf_id
+                             WHERE a1.user_id = ? AND a2.user_id = ? AND a1.status = 'going' AND a2.status = 'going'`).all(ctx.user.id, u.id).map((r) => r.conf_id));
+      for (const p of both) ids.add(p.conf_id);
+      together = { conferences: [...ids].map(confCard).filter(Boolean).sort((a, b) => b.start.localeCompare(a.start)), photos: both.map((p) => photoOut(p, ctx.user)) };
+    }
+    return { user: u, publications: pubs, attendance: att.map((a) => Object.assign(a, { conf: confCard(a.conf_id) })),
+      photos: theirPhotos.map((p) => photoOut(p, ctx.user)), together };
   });
 
   /* ---------------- conference submissions ---------------- */
@@ -1111,9 +1125,12 @@ function createApp(opts = {}) {
       return { id: g.id, title: g.title, from_city: g.from_city, depart_date: g.depart_date, capacity: g.capacity,
         note: g.note, owner_id: g.owner_id, members, joined: !!ctx.user && members.some((x) => x.id === ctx.user.id) };
     });
-    const photos = q(`SELECT p.id, p.file, p.caption, p.created_at, ${USER_COLS} FROM photos p JOIN users u ON u.id = p.user_id
+    // p.id is selected under another name: the user columns include u.id.
+    const photos = q(`SELECT p.id AS photo_id, p.file, p.caption, p.created_at, ${USER_COLS} FROM photos p JOIN users u ON u.id = p.user_id
                       WHERE p.conf_id = ? ORDER BY p.id DESC`).all(id)
-      .map((p) => ({ id: p.id, file: p.file, caption: p.caption, created_at: p.created_at, user: publicUser(p) }));
+      .map((p) => ({ id: p.photo_id, file: p.file, caption: p.caption, created_at: p.created_at, user: publicUser(p) }));
+    const tags = photoTags(photos.map((p) => p.id), ctx.user);
+    for (const p of photos) p.tags = tags[p.id] || [];
     const mine = ctx.user && q("SELECT status FROM attendance WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id);
     return {
       going: people.filter((p) => p.status === "going").map((p) => Object.assign(publicUser(p), { similarity: p._sim })),
@@ -1200,10 +1217,82 @@ function createApp(opts = {}) {
     return { ok: true };
   }, true);
 
+  /* ---------- people in photos ---------- */
+  // Tags of these photos as seen by the viewer: approved ones for everyone; a pending one
+  // only for the person tagged and the person who tagged them. Blocked people are left out.
+  function photoTags(photoIds, viewer) {
+    if (!photoIds.length) return {};
+    const rows = q(`SELECT t.photo_id, t.status, t.tagged_by, ${USER_COLS} FROM photo_tags t JOIN users u ON u.id = t.user_id
+                    WHERE t.photo_id IN (${photoIds.map(() => "?").join(",")}) AND u.banned = 0 ORDER BY t.created_at`).all(...photoIds);
+    const hidden = blockedSet(viewer && viewer.id);
+    const out = {};
+    for (const r of rows) {
+      if (hidden.has(r.id)) continue;
+      if (r.status !== "approved" && !(viewer && (viewer.id === r.id || viewer.id === r.tagged_by))) continue;
+      (out[r.photo_id] = out[r.photo_id] || []).push({ user: publicUser(r), status: r.status, by_me: !!viewer && viewer.id === r.tagged_by });
+    }
+    return out;
+  }
+  function photoOut(p, viewer) {
+    return { id: p.id, conf_id: p.conf_id, conf: confCard(p.conf_id), file: p.file, caption: p.caption, created_at: p.created_at,
+      user: p.uploader ? publicUser(p.uploader) : undefined, tags: photoTags([p.id], viewer)[p.id] || [] };
+  }
+
+  route("POST", "/api/photos/(\\d+)/tags", async (req, res, ctx, m) => {
+    limit(req, "tag", 60, 3600e3);
+    const photo = q("SELECT * FROM photos WHERE id = ?").get(+m[1]);
+    if (!photo) throw new HttpError(404, "photo_not_found");
+    const b = await json(req);
+    const who = q("SELECT id FROM users WHERE id = ? AND banned = 0").get(+b.user_id || 0);
+    if (!who) throw new HttpError(404, "user_not_found");
+    if (blockedSet(ctx.user.id).has(who.id)) throw new HttpError(403, "blocked");
+    const self = who.id === ctx.user.id;
+    // Others can be tagged only if they follow this conference, so strangers can't be tagged anywhere.
+    if (!self && !q("SELECT 1 FROM attendance WHERE user_id = ? AND conf_id = ?").get(who.id, photo.conf_id)) throw new HttpError(403, "not_following_conference");
+    if (q("SELECT COUNT(*) n FROM photo_tags WHERE photo_id = ?").get(photo.id).n >= 40) throw new HttpError(409, "too_many_tags");
+    const had = q("SELECT status FROM photo_tags WHERE photo_id = ? AND user_id = ?").get(photo.id, who.id);
+    if (!had) q("INSERT INTO photo_tags (photo_id, user_id, tagged_by, status) VALUES (?, ?, ?, ?)").run(photo.id, who.id, ctx.user.id, self ? "approved" : "pending");
+    else if (self && had.status === "pending") q("UPDATE photo_tags SET status = 'approved' WHERE photo_id = ? AND user_id = ?").run(photo.id, who.id);
+    if (!self && !had) {
+      // Tell the tagged person's open pages, so their badge updates at once.
+      const data = `event: tags\ndata: ${JSON.stringify({ pending: pendingTagCount(who.id) })}\n\n`;
+      for (const st of streams.get(who.id) || []) st.res.write(data);
+    }
+    return { tags: photoTags([photo.id], ctx.user)[photo.id] || [] };
+  }, true);
+
+  route("POST", "/api/photos/(\\d+)/tags/(\\d+)/approve", (req, res, ctx, m) => {
+    if (+m[2] !== ctx.user.id) throw new HttpError(403, "not_yours");
+    const r = q("UPDATE photo_tags SET status = 'approved' WHERE photo_id = ? AND user_id = ?").run(+m[1], ctx.user.id);
+    if (!r.changes) throw new HttpError(404, "tag_not_found");
+    return { ok: true };
+  }, true);
+
+  // The person tagged, whoever tagged them, or the photo's uploader can remove a tag.
+  route("DELETE", "/api/photos/(\\d+)/tags/(\\d+)", (req, res, ctx, m) => {
+    const t = q("SELECT t.*, p.user_id owner FROM photo_tags t JOIN photos p ON p.id = t.photo_id WHERE t.photo_id = ? AND t.user_id = ?").get(+m[1], +m[2]);
+    if (!t) throw new HttpError(404, "tag_not_found");
+    if (![t.user_id, t.tagged_by, t.owner].includes(ctx.user.id)) throw new HttpError(403, "not_yours");
+    q("DELETE FROM photo_tags WHERE photo_id = ? AND user_id = ?").run(t.photo_id, t.user_id);
+    return { ok: true };
+  }, true);
+
+  function pendingTagCount(userId) {
+    return q("SELECT COUNT(*) n FROM photo_tags WHERE user_id = ? AND status = 'pending'").get(userId).n;
+  }
+  // Photos others tagged me in, waiting for my yes or no.
+  route("GET", "/api/me/tags", (req, res, ctx) => {
+    const rows = q(`SELECT p.*, t.tagged_by FROM photo_tags t JOIN photos p ON p.id = t.photo_id
+                    WHERE t.user_id = ? AND t.status = 'pending' ORDER BY t.created_at DESC LIMIT 50`).all(ctx.user.id);
+    const hidden = blockedSet(ctx.user.id);
+    return { pending: rows.filter((r) => !hidden.has(r.tagged_by)).map((r) => Object.assign(photoOut(r, ctx.user),
+      { tagged_by: publicUser(q(`SELECT ${USER_COLS} FROM users u WHERE u.id = ?`).get(r.tagged_by)) })) };
+  }, true);
+
   route("GET", "/api/photos", (req, res, ctx, m, query) => {
-    const rows = q(`SELECT p.id, p.conf_id, p.file, p.caption, p.created_at, ${USER_COLS} FROM photos p JOIN users u ON u.id = p.user_id
+    const rows = q(`SELECT p.id AS photo_id, p.conf_id, p.file, p.caption, p.created_at, ${USER_COLS} FROM photos p JOIN users u ON u.id = p.user_id
                     ORDER BY p.id DESC LIMIT ?`).all(Math.min(60, parseInt(query.get("limit"), 10) || 24));
-    return { photos: rows.map((p) => ({ id: p.id, conf_id: p.conf_id, conf: confCard(p.conf_id), file: p.file, caption: p.caption, created_at: p.created_at, user: publicUser(p) })) };
+    return { photos: rows.map((p) => ({ id: p.photo_id, conf_id: p.conf_id, conf: confCard(p.conf_id), file: p.file, caption: p.caption, created_at: p.created_at, user: publicUser(p) })) };
   });
 
   function postMessage(room, userId, body, system) {

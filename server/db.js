@@ -99,6 +99,18 @@ CREATE TABLE IF NOT EXISTS photos (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
 );
 CREATE INDEX IF NOT EXISTS photo_conf ON photos(conf_id);
+
+-- People in conference photos. Tagging yourself counts at once; a tag by someone
+-- else waits until the tagged person approves it, and anyone can remove a tag of themselves.
+CREATE TABLE IF NOT EXISTS photo_tags (
+  photo_id   INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  tagged_by  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status     TEXT NOT NULL CHECK (status IN ('pending','approved')),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  PRIMARY KEY (photo_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS tag_user ON photo_tags(user_id, status);
 `;
 
 // Columns added after the first release; added to existing databases on start.

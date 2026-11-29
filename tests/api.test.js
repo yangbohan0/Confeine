@@ -296,3 +296,44 @@ test("mobile app: bearer token, CORS, device registration and push on new messag
   assert.equal((await (await fetch(base + "/api/me?access_token=" + j.token)).json()).user, null);
   void sender;
 });
+
+test("photo tags: self-tag counts at once, others need consent; shared history on profiles", async () => {
+  const pia = await register("pia"), quinn = await register("quinn"), rex = await register("rex");
+  const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489", "hex");
+  const PAST = confs.find((c) => c.end < new Date().toISOString().slice(0, 10)) || CONF;
+  for (const who of ["pia", "quinn"]) assert.equal((await call(who, "POST", `/api/conferences/${PAST.id}/attend`, { status: "going" })).status, 200);
+  const photo = (await call("pia", "POST", `/api/conferences/${PAST.id}/photos?caption=group`, png)).json;
+
+  // Tag myself: shows at once.
+  let r = await call("pia", "POST", `/api/photos/${photo.id}/tags`, { user_id: pia.id });
+  assert.equal(r.json.tags[0].status, "approved");
+  // Rex doesn't follow this conference, so he can't be tagged in its photos.
+  assert.equal((await call("pia", "POST", `/api/photos/${photo.id}/tags`, { user_id: rex.id })).status, 403);
+  // Tag Quinn: waits for Quinn.
+  r = await call("pia", "POST", `/api/photos/${photo.id}/tags`, { user_id: quinn.id });
+  assert.equal(r.json.tags.find((t) => t.user.id === quinn.id).status, "pending");
+  const seen = (await call("rex", "GET", `/api/conferences/${PAST.id}`)).json.photos.find((p) => p.id === photo.id);
+  assert.ok(seen, "photo ids in the conference album are photo ids");
+  assert.equal(seen.tags.length, 1, "others don't see pending tags");
+  assert.equal((await call("quinn", "GET", "/api/me")).json.pendingTags, 1);
+  assert.equal((await call("quinn", "GET", "/api/me/tags")).json.pending[0].id, photo.id);
+  // Only Quinn can approve.
+  assert.equal((await call("pia", "POST", `/api/photos/${photo.id}/tags/${quinn.id}/approve`)).status, 403);
+  assert.equal((await call("quinn", "POST", `/api/photos/${photo.id}/tags/${quinn.id}/approve`)).status, 200);
+  assert.equal((await call("quinn", "GET", "/api/me")).json.pendingTags, 0);
+
+  // Pia's view of Quinn: the conference they both went to and their photo together.
+  const prof = (await call("pia", "GET", `/api/users/${quinn.id}`)).json;
+  assert.ok(prof.together.conferences.some((c) => c.id === PAST.id));
+  assert.equal(prof.together.photos[0].id, photo.id);
+  assert.equal(prof.photos[0].id, photo.id, "the photo shows on Quinn's profile");
+  assert.equal((await call("quinn", "GET", `/api/users/${quinn.id}`)).json.together, null, "no 'together' on your own profile");
+
+  // Rex can't remove someone else's tag; Quinn can remove her own.
+  assert.equal((await call("rex", "DELETE", `/api/photos/${photo.id}/tags/${quinn.id}`)).status, 403);
+  assert.equal((await call("quinn", "DELETE", `/api/photos/${photo.id}/tags/${quinn.id}`)).status, 200);
+  assert.equal((await call("pia", "GET", `/api/users/${quinn.id}`)).json.together.photos.length, 0);
+  // Blocked people can't tag each other.
+  await call("quinn", "POST", `/api/blocks/${pia.id}`);
+  assert.equal((await call("pia", "POST", `/api/photos/${photo.id}/tags`, { user_id: quinn.id })).status, 403);
+});

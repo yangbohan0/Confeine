@@ -114,7 +114,7 @@
     var parts = [];
     if (st.going) parts.push(L(st.going + " 人参加", st.going + " going"));
     if (st.groups) parts.push(L(st.groups + " 个结伴小组", st.groups + " travel group" + (st.groups > 1 ? "s" : "")));
-    if (!st.going && st.interested) parts.push(L(st.interested + " 人感兴趣", st.interested + " interested"));
+    if (!st.going && st.interested) parts.push(L(st.interested + " 人感兴趣", st.interested + " interested")); // going already counts as interested
     return '<span class="who">' + (st.hot >= 3 ? CN.FLAME : "") + esc(parts.join(" · ")) + (st.week ? '<em class="week-up">' + esc(L(" 本周 +" + st.week, " +" + st.week + " this week")) + "</em>" : "") + "</span>";
   }
   function card(c) {
@@ -296,6 +296,7 @@
         e.preventDefault();
         if (!CN.requireLogin()) return;
         var id = fb.dataset.follow, cur = CN.myAttendance[id];
+        if (cur === "going" && !confirm(L("你已报名参加这场会议。取消关注会同时取消参加，确定吗？", "You're going to this conference. Unfollowing also removes \u201cI'm going\u201d. Continue?"))) return;
         CN.api("POST", "/api/conferences/" + encodeURIComponent(id) + "/attend", { status: cur ? null : "interested" }).then(function (j) {
           if (j.status) CN.myAttendance[id] = j.status; else delete CN.myAttendance[id];
           CN.toast(j.status ? L("已关注，这场会议的热度 +1", "Following. This conference just got hotter.") : L("已取消关注", "Unfollowed"));

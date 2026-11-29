@@ -104,6 +104,39 @@
       esc(CN.userLine(u) || CN.fieldName(u.field, u.sub) || "") + "</small></span></a>" + '<span class="person-meta">' + metricLine(u) + simBadge(u.similarity) + (extra || "") + "</span></li>";
   }
 
+  // A person tagged in a photo; pending tags (visible only to the two people involved) are marked.
+  function tagChip(photo, t) {
+    var canRemove = CN.me && (t.user.id === CN.me.id || t.by_me || (photo.user && photo.user.id === CN.me.id));
+    return '<span class="tag-chip' + (t.status === "pending" ? " pending" : "") + '"><a href="#/u/' + t.user.id + '">' + esc(t.user.name) + "</a>" +
+      (t.status === "pending" ? "<em>" + esc(L("待确认", "pending")) + "</em>" : "") +
+      (canRemove ? '<button type="button" data-untag="' + photo.id + ":" + t.user.id + '" title="' + esc(L("移除标记", "Remove tag")) + '">×</button>' : "") + "</span>";
+  }
+  // On someone else's profile: the conferences we both went to (or will both attend) and our photos together.
+  function togetherPanel(t, u) {
+    if (!t || (!t.conferences.length && !t.photos.length)) return "";
+    var confs = CN.remember(t.conferences.slice());
+    var past = confs.filter(function (c) { return c._status === "past"; }), next = confs.filter(function (c) { return c._status !== "past"; });
+    var list = function (cs) {
+      return '<ul class="mini-confs">' + cs.map(function (c) {
+        return '<li><a href="#/c/' + encodeURIComponent(c.id) + '">' + CN.coverHtml(c, "mini") + "<span><b>" + esc(c.acronym + " " + c.year) + "</b><small>" + esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</small></span></a></li>";
+      }).join("") + "</ul>";
+    };
+    return '<section class="panel together"><h2>' + esc(L("你和 " + u.name + " 的交集", "You and " + u.name)) + "</h2>" +
+      (past.length ? '<p class="together-count">' + esc(L("你们一起参加过 " + past.length + " 场会议", "You've been at " + past.length + " conference" + (past.length > 1 ? "s" : "") + " together")) + "</p>" + list(past) : "") +
+      (next.length ? '<p class="together-count">' + esc(L("你们都要去", "You're both going to")) + "</p>" + list(next) : "") +
+      (t.photos.length ? '<p class="together-count">' + esc(L("你们的合照", "Photos of you together")) + " <small class=\"muted\">" + t.photos.length + "</small></p>" + photoGrid(t.photos) : "") +
+      "</section>";
+  }
+
+  // Grid of conference photos for profiles: each links to its conference.
+  function photoGrid(list) {
+    return '<div class="photo-grid">' + list.map(function (p) {
+      return '<figure class="photo"><a href="#/c/' + encodeURIComponent(p.conf_id) + '"><img src="' + esc(CN.asset(p.file)) + '" alt="' + esc(p.caption) + '" loading="lazy"></a>' +
+        "<figcaption>" + (p.conf ? '<a href="#/c/' + encodeURIComponent(p.conf.id) + '">' + esc(p.conf.acronym + " " + p.conf.year) + "</a> " : "") +
+        '<span class="muted">' + esc(p.tags.filter(function (t) { return t.status === "approved"; }).map(function (t) { return t.user.name; }).join("、")) + "</span></figcaption></figure>";
+    }).join("") + "</div>";
+  }
+
   // Host-city photo: the conference has no official image, so say whose photo it is.
   function creditLine(cr) {
     var link = function (u, t) { return CN.safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + "</a>" : esc(t); };
@@ -172,15 +205,17 @@
       var mine = detail && detail.status;
       $("#att-actions").innerHTML =
         '<button class="btn sun' + (mine === "going" ? " on" : "") + '" data-attend="going">' + esc(mine === "going" ? L("✓ 我会参加", "✓ I'm going") : L("我要参加", "I'm going")) + "</button>" +
-        '<button class="btn glass' + (mine === "interested" ? " on" : "") + '" data-attend="interested">' + esc(mine === "interested" ? L("✓ 感兴趣", "✓ Interested") : L("感兴趣", "Interested")) + "</button>" +
+        // "I'm going" includes "interested".
+        '<button class="btn glass' + (mine ? " on" : "") + '" data-attend="interested">' + esc(mine ? L("✓ 感兴趣", "✓ Interested") : L("感兴趣", "Interested")) + "</button>" +
         (link ? '<a class="btn glass" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(L("官网 ↗", "Website ↗")) + "</a>" : "");
     }
     function renderPeople() {
       var g = detail.going, i = detail.interested;
-      $("#going-count").textContent = L(g.length + " 人参加 · " + i.length + " 人感兴趣", g.length + " going · " + i.length + " interested");
+      var fans = g.length + i.length; // everyone going is interested too
+      $("#going-count").textContent = L(g.length + " 人参加 · " + fans + " 人感兴趣", g.length + " going · " + fans + " interested");
       $("#attendees").innerHTML = (g.length ? '<ul class="people">' + g.map(function (u) { return personRow(u); }).join("") + "</ul>" :
         '<p class="muted">' + esc(L("还没有学者报名。点“我要参加”，让同行知道你会去。", "No one has signed up yet. Tap \u201cI'm going\u201d so peers know you'll be there.")) + "</p>") +
-        (i.length ? '<h3 class="sub-h">' + esc(L("感兴趣", "Interested")) + '</h3><div class="avatar-row">' + i.map(function (u) { return '<a href="#/u/' + u.id + '" title="' + esc(u.name) + '">' + CN.avatar(u, 32) + "</a>"; }).join("") + "</div>" : "");
+        (i.length ? '<h3 class="sub-h">' + esc(g.length ? L("还有这些人感兴趣", "Also interested") : L("感兴趣", "Interested")) + '</h3><div class="avatar-row">' + i.map(function (u) { return '<a href="#/u/' + u.id + '" title="' + esc(u.name) + '">' + CN.avatar(u, 32) + "</a>"; }).join("") + "</div>" : "");
     }
     function renderGroups() {
       var gs = detail.groups;
@@ -198,11 +233,24 @@
     }
     function renderPhotos() {
       $("#photos").innerHTML = detail.photos.length ? detail.photos.map(function (p) {
+        var meIn = CN.me && p.tags.some(function (t) { return t.user.id === CN.me.id; });
         return '<figure class="photo"><a href="' + esc(CN.asset(p.file)) + '" target="_blank" rel="noopener"><img src="' + esc(CN.asset(p.file)) + '" alt="' + esc(p.caption) + '" loading="lazy"></a>' +
-          "<figcaption>" + esc(p.caption || "") + ' <a href="#/u/' + p.user.id + '">' + esc(p.user.name) + "</a>" +
+          "<figcaption>" + esc(p.caption || "") + ' <span class="muted">' + esc(L("上传：", "By ")) + '</span><a href="#/u/' + p.user.id + '">' + esc(p.user.name) + "</a>" +
           (CN.me && CN.me.id === p.user.id ? ' <button class="linkbtn" data-delphoto="' + p.id + '">' + esc(L("删除", "Delete")) + "</button>" :
-            CN.me ? ' <button class="linkbtn muted" data-report="photo:' + p.id + '">' + esc(L("举报", "Report")) + "</button>" : "") + "</figcaption></figure>";
+            CN.me ? ' <button class="linkbtn muted" data-report="photo:' + p.id + '">' + esc(L("举报", "Report")) + "</button>" : "") + "</figcaption>" +
+          '<div class="photo-tags">' + (p.tags.length ? '<span class="muted small">' + esc(L("照片里有：", "In this photo: ")) + "</span>" : "") +
+            p.tags.map(function (t) { return tagChip(p, t); }).join("") +
+            (CN.me ? (meIn ? "" : '<button class="linkbtn small" data-tagme="' + p.id + '">' + esc(L("＋ 这里有我", "+ That's me")) + "</button>") +
+              '<button class="linkbtn small" data-tagpeer="' + p.id + '">' + esc(L("＋ 标记同行", "+ Tag a peer")) + "</button>" : "") + "</div></figure>";
       }).join("") : '<p class="muted">' + esc(L("还没有照片。去了会场，拍一张分享给大家。", "No photos yet. Share one from the venue.")) + "</p>";
+    }
+    // People a photo can be tagged with: scholars who follow this conference.
+    function tagPicker(photo) {
+      var tagged = {}; photo.tags.forEach(function (t) { tagged[t.user.id] = true; });
+      var people = detail.going.concat(detail.interested).filter(function (u) { return !tagged[u.id] && (!CN.me || u.id !== CN.me.id); });
+      if (!people.length) return '<span class="muted small">' + esc(L("只能标记关注了这场会议的学者，目前没有其他人可标记。", "You can tag scholars who follow this conference; there's no one else yet.")) + "</span>";
+      return '<select data-tagselect="' + photo.id + '"><option value="">' + esc(L("选择照片里的同行…", "Who's in the photo…")) + "</option>" +
+        people.map(function (u) { return '<option value="' + u.id + '">' + esc(u.name + (u.institution ? " · " + u.institution : "")) + "</option>"; }).join("") + "</select>";
     }
     function load() {
       return CN.api("GET", "/api/conferences/" + encodeURIComponent(id)).then(function (j) {
@@ -217,10 +265,17 @@
       var a = e.target.closest("[data-attend]");
       if (a) {
         if (!CN.requireLogin()) return;
-        var st = a.dataset.attend === detail.status ? null : a.dataset.attend;
+        var cur = detail.status, st;
+        // Going includes interested: un-going keeps "interested"; un-interested removes both.
+        if (a.dataset.attend === "going") st = cur === "going" ? "interested" : "going";
+        else {
+          if (cur === "going" && !confirm(L("取消“感兴趣”会同时取消“我会参加”，确定吗？", "Removing \u201cInterested\u201d also removes \u201cI'm going\u201d. Continue?"))) return;
+          st = cur ? null : "interested";
+        }
         CN.api("POST", "/api/conferences/" + encodeURIComponent(id) + "/attend", { status: st }).then(function (j) {
           if (j.status) CN.myAttendance[id] = j.status; else delete CN.myAttendance[id];
-          CN.toast(j.status === "going" ? L("已报名！参会学者列表里会显示你", "You're going! You now appear in the attendee list.") : j.status ? L("已标记感兴趣", "Marked as interested") : L("已取消", "Removed"));
+          CN.toast(j.status === "going" ? L("已报名，并标记为感兴趣！参会学者列表里会显示你", "You're going (and interested)! You now appear in the attendee list.") :
+            j.status ? (cur === "going" ? L("已取消参加，仍保留感兴趣", "No longer going; still interested") : L("已标记感兴趣", "Marked as interested")) : L("已取消", "Removed"));
           CN.refreshStats(); return load();
         }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
         return;
@@ -236,8 +291,34 @@
       if (lv) { CN.api("POST", "/api/groups/" + lv.dataset.leave + "/leave").then(load).catch(function (err) { CN.toast(CN.errText(err), "bad"); }); return; }
       var dp = e.target.closest("[data-delphoto]");
       if (dp) { CN.api("DELETE", "/api/photos/" + dp.dataset.delphoto).then(load); return; }
+      var tm = e.target.closest("[data-tagme]");
+      if (tm) {
+        CN.api("POST", "/api/photos/" + tm.dataset.tagme + "/tags", { user_id: CN.me.id })
+          .then(function () { CN.toast(L("已标记，这张照片会出现在你的主页上", "Tagged. This photo now shows on your profile.")); return load(); })
+          .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        return;
+      }
+      var tp = e.target.closest("[data-tagpeer]");
+      if (tp) {
+        var photo = detail.photos.filter(function (x) { return String(x.id) === tp.dataset.tagpeer; })[0];
+        if (photo) { tp.outerHTML = tagPicker(photo); var sel = view.querySelector('[data-tagselect="' + photo.id + '"]'); if (sel) sel.focus(); }
+        return;
+      }
+      var ut = e.target.closest("[data-untag]");
+      if (ut) {
+        var pu = ut.dataset.untag.split(":");
+        CN.api("DELETE", "/api/photos/" + pu[0] + "/tags/" + pu[1]).then(load).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        return;
+      }
       var rp = e.target.closest("[data-report]");
       if (rp) { var parts = rp.dataset.report.split(":"); CN.report(parts[0], parts[1], parts[0] === "photo" ? L("照片", "photo") : L("结伴小组", "travel group")); }
+    });
+    view.addEventListener("change", function (e) {
+      var sel = e.target.closest && e.target.closest("[data-tagselect]");
+      if (!sel || !sel.value) return;
+      CN.api("POST", "/api/photos/" + sel.dataset.tagselect + "/tags", { user_id: +sel.value })
+        .then(function () { CN.toast(L("已发送，对方确认后会显示在照片上", "Sent. The tag shows once they confirm it.")); return load(); })
+        .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
     });
     $("#new-group-btn").addEventListener("click", function () { if (!CN.requireLogin()) return; $("#group-form").hidden = false; $("#group-form [name=title]").focus(); });
     $("#group-cancel").addEventListener("click", function () { $("#group-form").hidden = true; });
@@ -395,6 +476,8 @@
             x = (x || "").trim().toLowerCase();
             return x && all.findIndex(function (y) { return (y || "").trim().toLowerCase() === x; }) === i;
           }).slice(0, 14).map(function (t) { return "<span>" + esc(t.trim()) + "</span>"; }).join("") + "</div></section>" : "") +
+        togetherPanel(j.together, u) +
+        (j.photos.length ? '<section class="panel"><h2>' + esc(self ? L("我的参会照片", "My conference photos") : L("TA 的参会照片", "Conference photos")) + ' <small class="muted">' + j.photos.length + "</small></h2>" + photoGrid(j.photos) + "</section>" : "") +
         '<section class="panel"><h2>' + esc(L("学术成果", "Publications")) + ' <small class="muted">' + j.publications.length + "</small></h2>" +
         (j.publications.length ? '<ol class="pubs">' + j.publications.map(function (p) {
           var href = CN.safeUrl(p.url);
@@ -566,7 +649,7 @@
   /* ============================================================== messages */
   CN.views.messages = function (view, query, room) {
     if (!CN.me) { location.hash = "#/login?next=" + encodeURIComponent("/messages"); return; }
-    view.innerHTML = '<div class="wrap page"><div class="inbox' + (room ? " has-room" : "") + '"><aside class="inbox-list"><h1>' + esc(L("消息", "Messages")) + '</h1><ul id="rooms"><li class="muted">…</li></ul></aside>' +
+    view.innerHTML = '<div class="wrap page"><div class="inbox' + (room ? " has-room" : "") + '"><aside class="inbox-list"><h1>' + esc(L("消息", "Messages")) + '</h1><div id="tag-requests"></div><ul id="rooms"><li class="muted">…</li></ul></aside>' +
       '<section class="inbox-room" id="room">' + (room ? "" : '<div class="empty"><h3>' + esc(L("选择一个对话", "Pick a conversation")) + "</h3><p>" +
         esc(L("去“学者”页找到方向相近的人，或在会议页加入结伴小组。", "Find similar scholars on the Scholars page, or join a travel group on a conference page.")) + '</p><div class="row-actions"><a class="btn" href="#/scholars?tab=similar">' + esc(L("找相似的学者", "Find similar scholars")) + "</a></div></div>") + "</section></div></div>";
     function loadRooms() {
@@ -582,6 +665,28 @@
       });
     }
     loadRooms();
+    // Photos someone tagged me in: I confirm or remove each tag.
+    function loadTagRequests() {
+      CN.api("GET", "/api/me/tags").then(function (j) {
+        CN.pendingTags = j.pending.length; if (CN.renderBadge) CN.renderBadge();
+        var box = $("#tag-requests"); if (!box) return;
+        box.innerHTML = j.pending.length ? '<section class="tag-requests"><h2>' + esc(L("有人在照片里标记了你", "You were tagged in photos")) + "</h2>" + j.pending.map(function (p) {
+          return '<div class="tag-req"><a href="#/c/' + encodeURIComponent(p.conf_id) + '"><img src="' + esc(CN.asset(p.file)) + '" alt=""></a><div><p class="small">' +
+            esc(L((p.tagged_by ? p.tagged_by.name : "") + " 说这张 " + (p.conf ? p.conf.acronym + " " + p.conf.year : "") + " 的照片里有你",
+              (p.tagged_by ? p.tagged_by.name : "Someone") + " says you're in this photo" + (p.conf ? " from " + p.conf.acronym + " " + p.conf.year : ""))) + '</p><div class="row-actions">' +
+            '<button class="btn sun small" data-approve="' + p.id + '">' + esc(L("是我", "That's me")) + '</button><button class="btn ghost small" data-reject="' + p.id + '">' + esc(L("不是我 / 不显示", "Not me / hide")) + "</button></div></div></div>";
+        }).join("") + '<p class="muted small">' + esc(L("确认后，照片会出现在你的主页上，也会出现在你们的“合照”里。", "Once you confirm, the photo shows on your profile and in photos with the people you're with.")) + "</p></section>" : "";
+      }).catch(function () {});
+    }
+    loadTagRequests();
+    view.addEventListener("click", function (e) {
+      var ap = e.target.closest("[data-approve]"), rj = e.target.closest("[data-reject]");
+      if (!ap && !rj) return;
+      var pid = (ap || rj).dataset[ap ? "approve" : "reject"];
+      CN.api(ap ? "POST" : "DELETE", "/api/photos/" + pid + "/tags/" + CN.me.id + (ap ? "/approve" : ""))
+        .then(function () { CN.toast(ap ? L("已确认", "Confirmed") : L("已移除标记", "Tag removed")); loadTagRequests(); })
+        .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
     // The open conversation refreshes the list itself once it has marked the message read.
     var offList = CN.onMessage(function (m) { if (m.room !== room) loadRooms(); });
     CN.cleanup.push(offList);
