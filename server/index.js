@@ -857,6 +857,57 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   // My circle, for the conference page and invitations: advisors, students and 同门 (registered people only).
   route("GET", "/api/me/circle", (req, res, ctx) => circleOf(ctx.user), true);
 
+  // Conferences my 师门 and friends are going to or interested in, so I can decide to come along.
+  // Everyone here already lists the conference publicly on its page; this only gathers them for me.
+  // My advisors/students/同门 come from circleOf (privacy choices and blocks apply); friends are confirmed
+  // friendships. Each person carries their closest role to me (advisor > student > 同门 > friend) and the
+  // travel group they're in, if any, so I can join the same one.
+  route("GET", "/api/me/circle/conferences", (req, res, ctx) => {
+    const me = ctx.user;
+    const block = blockedSet(me.id);
+    const c = circleOf(me);
+    const people = new Map(); // user id -> { user, role, relation }
+    const add = (u, role, relation) => { if (u && u.id !== me.id && !block.has(u.id) && !people.has(u.id)) people.set(u.id, { user: u, role, relation: relation || "" }); };
+    c.advisors.forEach((u) => add(u, "advisor"));
+    c.students.forEach((u) => add(u, "student"));
+    c.siblings.forEach((u) => add(u, "sibling"));
+    for (const r of q(`SELECT f.relation, f.relation_ok, ${USER_COLS} FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END
+                       WHERE (f.a = ? OR f.b = ?) AND f.status = 'accepted' AND u.banned = 0`).all(me.id, me.id, me.id)) {
+      add(publicUser(r), "friend", r.relation_ok && r.relation !== "advisor" ? r.relation : "");
+    }
+    const out = { people: {}, conferences: [] };
+    for (const [id, p] of people) out.people[id] = { role: p.role, relation: p.relation };
+    if (!people.size) return out;
+    const ids = [...people.keys()];
+    const marks = ids.map(() => "?").join(",");
+    const rows = q(`SELECT user_id, conf_id, status FROM attendance WHERE user_id IN (${marks}) ORDER BY created_at DESC`).all(...ids);
+    const groups = new Map(); // "conf|user" -> group
+    const myRooms = new Set(q("SELECT room FROM room_members WHERE user_id = ?").all(me.id).map((r) => r.room));
+    for (const g of q(`SELECT g.id, g.conf_id, g.title, g.capacity, rm.user_id, (SELECT COUNT(*) FROM room_members x WHERE x.room = rm.room) members
+                       FROM room_members rm JOIN groups g ON rm.room = 'group:' || g.id WHERE rm.user_id IN (${marks})`).all(...ids)) {
+      groups.set(g.conf_id + "|" + g.user_id, { id: g.id, title: g.title, members: g.members, capacity: g.capacity, joined: myRooms.has("group:" + g.id) });
+    }
+    const mine = new Map(q("SELECT conf_id, status FROM attendance WHERE user_id = ?").all(me.id).map((r) => [r.conf_id, r.status]));
+    const today = new Date().toISOString().slice(0, 10);
+    const byConf = new Map();
+    for (const r of rows) {
+      const card = confCard(r.conf_id);
+      if (!card || (card.end || card.start) < today) continue; // only what's still ahead
+      if (!byConf.has(r.conf_id)) byConf.set(r.conf_id, { conf: card, people: [], status: mine.get(r.conf_id) || null });
+      const p = people.get(r.user_id);
+      byConf.get(r.conf_id).people.push(Object.assign({}, p.user, { role: p.role, relation: p.relation, status: r.status, group: groups.get(r.conf_id + "|" + r.user_id) || null }));
+    }
+    const RANK = { advisor: 0, student: 1, sibling: 2, friend: 3 };
+    const weight = (x) => x.people.reduce((n, p) => n + (p.role === "advisor" ? 4 : p.role === "friend" ? 1 : 2) * (p.status === "going" ? 2 : 1), 0);
+    for (const x of byConf.values()) {
+      x.people.sort((a, b) => RANK[a.role] - RANK[b.role] || (a.status === "going" ? 0 : 1) - (b.status === "going" ? 0 : 1));
+      x.weight = weight(x);
+    }
+    // Soonest first among the ones that matter most to me: weight in coarse steps, then date.
+    out.conferences = [...byConf.values()].sort((a, b) => Math.min(b.weight, 8) - Math.min(a.weight, 8) || a.conf.start.localeCompare(b.conf.start));
+    return out;
+  }, true);
+
   // "People you may know", mainly right after sign-up: my advisor if they're already here, whoever put me
   // in their tree by name, and my advisor's other students (同门), same cohort first. Nothing here is
   // public: it only points people to each other, and any link still needs both sides to confirm.

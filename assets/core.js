@@ -312,6 +312,23 @@
     return [u.title, u.institution].filter(Boolean).join(" · ");
   };
 
+  /* ---------- my advisors, students, 同门 and friends at conferences ---------- */
+  // Loaded once and kept for half a minute; anything that changes attendance calls it with force.
+  var circleCache = null;
+  CN.circleConfs = function (force) {
+    if (!CN.me) return Promise.resolve({ people: {}, conferences: [], byId: {} });
+    if (circleCache && !force && Date.now() - circleCache.at < 30000) return circleCache.p;
+    var p = CN.api("GET", "/api/me/circle/conferences").then(function (j) {
+      j.byId = {};
+      j.conferences.forEach(function (x) { j.byId[x.conf.id] = x; });
+      return j;
+    }).catch(function () { circleCache = null; return { people: {}, conferences: [], byId: {} }; });
+    circleCache = { at: Date.now(), p: p };
+    return p;
+  };
+  CN.circleRoleName = function (role) {
+    return { advisor: L("导师", "Advisor"), student: L("学生", "Student"), sibling: L("同门", "Lab-mate"), friend: L("好友", "Friend") }[role] || "";
+  };
   /* ---------- ranks ---------- */
   CN.rankChips = function (c) {
     return Object.keys(c.rank || {}).map(function (k) {
