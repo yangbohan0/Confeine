@@ -250,7 +250,6 @@ const CITIES = {
   "kingston": "CA",
   "kit": "NL",
   "kitchener-waterloo": "CA",
-  "klcc": "MY",
   "kobe": "JP",
   "kochi": "IN",
   "kolkata": "IN",

@@ -15,6 +15,7 @@ const { sendMail } = require("./mailer");
 const registry = require("./registry");
 const tracker = require("./tracker");
 const search = require("./search");
+const cityphoto = require("./cityphoto");
 const discover = require("./tracker/discover");
 const moderation = require("./moderation");
 const { createPusher } = require("./push");
@@ -81,7 +82,8 @@ function createApp(opts = {}) {
   }
   function conferences() {
     syncBuild();
-    if (confCache.key !== String(registryVersion)) {
+    const cacheKey = registryVersion + ":" + cityphoto.stamp();
+    if (confCache.key !== cacheKey) {
       const build = JSON.parse(fs.readFileSync(confPath, "utf8"));
       const cutoff = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
       const data = {
@@ -91,9 +93,13 @@ function createApp(opts = {}) {
         conferences: registry.listConferences(db, cutoff),
       };
       const byId = new Map(), images = new Set();
-      for (const c of data.conferences) { byId.set(c.id, c); if (c.image) images.add(c.image); }
+      for (const c of data.conferences) {
+        // No share image on the official website: show a photo of the host city.
+        if (!c.image) { const p = cityphoto.photoFor(c); if (p) { c.image = p.url; c.imageCredit = p.credit; } }
+        byId.set(c.id, c); if (c.image) images.add(c.image);
+      }
       const meta = { generated: data.generated, fields: data.fields, continents: data.continents, countries: data.countries, sources: data.sources };
-      confCache = { key: String(registryVersion), byId, images, json: JSON.stringify(data), meta, index: search.buildIndex(data.conferences, meta) };
+      confCache = { key: cacheKey, byId, images, json: JSON.stringify(data), meta, index: search.buildIndex(data.conferences, meta) };
     }
     return confCache;
   }

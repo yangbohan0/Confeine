@@ -260,7 +260,12 @@
     var src = CN.coverOf(c);
     var gen = CN.coverSvg(c);
     return '<div class="cover ' + (cls || "") + '">' + gen +
-      (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="1">' : "") + "</div>";
+      (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="1"' +
+        (c.image && c.imageCredit ? ' title="' + esc(CN.creditText(c.imageCredit)) + '"' : "") + ">" : "") + "</div>";
+  };
+  // "Kuala Lumpur · Photo: Name, CC BY-SA 4.0, Wikimedia Commons"
+  CN.creditText = function (cr) {
+    return cr.city + " · " + L("照片：", "Photo: ") + [cr.author, cr.license].filter(Boolean).join(", ") + ", Wikimedia Commons";
   };
   // Images that fail to load reveal the generated cover underneath.
   document.addEventListener("error", function (e) {

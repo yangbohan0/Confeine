@@ -104,6 +104,13 @@
       esc(CN.userLine(u) || CN.fieldName(u.field, u.sub) || "") + "</small></span></a>" + '<span class="person-meta">' + metricLine(u) + simBadge(u.similarity) + (extra || "") + "</span></li>";
   }
 
+  // Host-city photo: the conference has no official image, so say whose photo it is.
+  function creditLine(cr) {
+    var link = function (u, t) { return CN.safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + "</a>" : esc(t); };
+    return '<p class="credit">' + esc(L("封面为举办城市照片（会议官网暂无宣传图）：", "Cover shows the host city (no image on the conference website): ")) +
+      link(cr.page, cr.city) + (cr.author ? " · " + esc(cr.author) : "") + (cr.license ? " · " + link(cr.licenseUrl, cr.license) : "") + " · Wikimedia Commons</p>";
+  }
+
   CN.views.conf = function (view, query, id) {
     view.innerHTML = '<div class="boot"><span class="boot-sun"></span></div>';
     CN.getConf(id).then(function (c) { if (view.isConnected) confPage(view, c, id); })
@@ -144,6 +151,7 @@
       '<section class="panel"><div class="panel-head"><h2>' + esc(L("参会学者", "Who's going")) + '</h2><span class="muted small" id="going-count"></span></div><div id="attendees"></div></section>' +
       '<section class="panel muted small">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已对照官网核实", "Dates checked on the official website")) + (c.verifiedOn ? esc(L("（" + c.verifiedOn.slice(0, 10) + "）", " (" + c.verifiedOn.slice(0, 10) + ")")) : "") +
         ' <a href="' + esc(c.verifiedAt) + '" target="_blank" rel="noopener">' + esc(L("来源", "source")) + "</a></p>" : "") +
+      (c.imageCredit ? creditLine(c.imageCredit) : "") +
       (c.source === "submission" ? "<p>" + esc(L("由学者或主办方提交，经 Confeine 审核。", "Submitted by a scholar or organizer and reviewed by Confeine.")) + "</p>" : "") +
       "<p>" + esc(L("日期与截止时间请以官网为准；截止时间已换算为你的本地时间。", "Confirm dates on the official website. Deadlines are in your local time.")) + "</p>" +
       (CN.APP ? "" : '<p><button type="button" class="linkbtn" id="ics">' + esc(L("加入我的日历", "Add to my calendar")) + "</button></p>") + "</section>" +

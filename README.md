@@ -138,3 +138,4 @@ tests/                  接口测试
 - 会议：[CCF Deadlines](https://github.com/ccfddl/ccf-deadlines)（MIT 协议），目前以计算机科学为主；其他学科由社区提交
 - 学术指标：[OpenAlex](https://openalex.org)（CC0）
 - 宣传图：各会议官网公开的分享图，图片链接回官网
+- 城市照片：会议官网没有宣传图时，用举办城市的照片（[Wikimedia Commons](https://commons.wikimedia.org)，CC 授权或公有领域），会议页面注明作者和授权（`scripts/fetch_city_images.js` → `data/city_images.json`）

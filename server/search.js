@@ -126,7 +126,9 @@ function highlights(index, ctx, loc) {
     if (near.length < 4) near = near.concat(active.filter((c) => distanceRank(c, loc, ctx.countries) === 1).slice(0, 8 - near.length));
   }
   const ranked = (c) => (c.rank && (c.rank.ccf === "A" || c.rank.core === "A*") ? 1 : 0);
-  const postcards = active.filter((c) => c.image).sort((a, b) => ((st[b.id] || {}).impact || 0) - ((st[a.id] || {}).impact || 0) || ranked(b) - ranked(a) || a.start.localeCompare(b.start)).slice(0, 4);
+  // Official conference images first; host-city photos fill in.
+  const official = (c) => (c.imageCredit ? 0 : 1);
+  const postcards = active.filter((c) => c.image).sort((a, b) => official(b) - official(a) || ((st[b.id] || {}).impact || 0) - ((st[a.id] || {}).impact || 0) || ranked(b) - ranked(a) || a.start.localeCompare(b.start)).slice(0, 4);
   return {
     live: active.filter((c) => c.start <= t).length,
     next30: active.filter((c) => { const d = dayDiff(t, c.start); return d >= 0 && d <= 30; }).length,
