@@ -28,7 +28,7 @@ const MAX_IMAGE = 6 * 1024 * 1024;
 
 const PUBLIC_FIELDS = ["id", "name", "institution", "title", "field", "sub", "country", "city", "bio",
   "interests", "scholar_url", "orcid", "openalex_id", "homepage", "avatar", "citations", "h_index", "i10_index", "works",
-  "is_demo", "facebook", "instagram", "twitter", "linkedin", "researchgate", "wechat", "metrics_updated"];
+  "is_demo", "facebook", "instagram", "twitter", "linkedin", "researchgate", "wechat", "metrics_updated", "cohort", "degree"];
 // Read with every user row; work_email and show_email never leave the server through publicUser().
 const USER_COLS = PUBLIC_FIELDS.concat(["topics", "work_email", "work_email_verified", "show_email", "show_advisors", "show_students"]).map((f) => "u." + f).join(", ");
 const SOCIAL_HOSTS = {
@@ -404,9 +404,10 @@ function createApp(opts = {}) {
     if (b.accept_terms !== true) throw new HttpError(400, "terms_required");
     screen(name);
     if (q("SELECT 1 FROM users WHERE email = ?").get(email)) throw new HttpError(409, "email_taken");
-    const r = q("INSERT INTO users (email, pass_hash, name, institution, field, sub, country, terms_accepted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    const mine = cohortDegree(b); // my own cohort as a student
+    const r = q("INSERT INTO users (email, pass_hash, name, institution, field, sub, country, terms_accepted_at, cohort, degree) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .run(email, hashPassword(password), name, str(b.institution, 120, "institution"), str(b.field, 20, "field"),
-        str(b.sub, 20, "sub"), str(b.country, 2, "country").toUpperCase(), now());
+        str(b.sub, 20, "sub"), str(b.country, 2, "country").toUpperCase(), now(), mine.cohort, mine.degree);
     const newId = Number(r.lastInsertRowid);
     // Optional: who my advisor is and which cohort I was. It goes into my tree as a not-yet-confirmed
     // placeholder, and drives the "people you may know" suggestions right after sign-up.
@@ -414,8 +415,9 @@ function createApp(opts = {}) {
     if (adv && str(adv.name, 80, "name")) {
       const an = str(adv.name, 80, "name"), ai = str(adv.institution, 120, "institution");
       screen(an, ai);
-      const { cohort, degree } = cohortDegree(adv);
-      q("INSERT INTO placeholders (created_by, role, name, institution, cohort, degree) VALUES (?, 'advisor', ?, ?, ?, ?)").run(newId, an, ai, cohort, degree);
+      const given = cohortDegree(adv);
+      q("INSERT INTO placeholders (created_by, role, name, institution, cohort, degree) VALUES (?, 'advisor', ?, ?, ?, ?)")
+        .run(newId, an, ai, given.cohort || mine.cohort, given.degree || mine.degree);
     }
     const token = startSession(req, res, newId);
     // Signed up from an invitation link: say yes to it straight away.
@@ -466,6 +468,7 @@ function createApp(opts = {}) {
       researchgate: (v) => url(v, "researchgate", SOCIAL_HOSTS.researchgate), wechat: (v) => str(v, 40, "wechat"),
       show_email: (v) => (v ? 1 : 0),
       show_advisors: (v) => (v ? 1 : 0), show_students: (v) => (v ? 1 : 0),
+      cohort: (v) => cohortDegree({ cohort: v }).cohort, degree: (v) => cohortDegree({ degree: v }).degree,
       work_email: (v) => {
         const e = str(v, 200, "work_email").toLowerCase();
         if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new HttpError(400, "invalid_work_email");
@@ -719,7 +722,7 @@ function createApp(opts = {}) {
   // A scholar's confirmed advisors and students as `viewer` may see them. Each scholar chooses whether
   // others see their advisors and their students; they always see their own. Blocked people are left out.
   function lineageOf(userId, viewer) {
-    const owner = q("SELECT show_advisors, show_students FROM users WHERE id = ?").get(userId);
+    const owner = q("SELECT show_advisors, show_students, cohort, degree FROM users WHERE id = ?").get(userId);
     const self = !!viewer && viewer.id === userId;
     const hidden = { advisors: !self && !owner.show_advisors, students: !self && !owner.show_students };
     const block = blockedSet(viewer && viewer.id);
@@ -728,7 +731,11 @@ function createApp(opts = {}) {
                     ORDER BY u.citations DESC, u.name`).all(userId, userId, userId).filter((r) => !block.has(r.id));
     const ph = q("SELECT * FROM placeholders WHERE created_by = ? ORDER BY id").all(userId).map((p) => placeholderOut(p, viewer));
     // cohort/degree: when the student started under that advisor, and for which degree.
-    const card = (r) => Object.assign(publicUser(r), { cohort: r.rel_cohort, degree: r.rel_degree });
+    // Unless the link itself says otherwise, it's the student's own cohort from their profile.
+    const card = (r) => {
+      const student = r.advisor === userId ? r : owner;
+      return Object.assign(publicUser(r), r.rel_cohort || r.rel_degree ? { cohort: r.rel_cohort, degree: r.rel_degree } : { cohort: student.cohort, degree: student.degree });
+    };
     const byCohort = (x, y) => (y.cohort || 0) - (x.cohort || 0);
     return {
       advisors: hidden.advisors ? [] : rows.filter((r) => r.advisor === r.id).map(card).concat(ph.filter((p) => p.role === "advisor")),
@@ -785,10 +792,10 @@ function createApp(opts = {}) {
     const myCohort = new Map(); // advisor name key -> my cohort under them
     const advisors = [];
     for (const p of myPh) {
-      myCohort.set(nameKey(p.name), p.cohort);
+      myCohort.set(nameKey(p.name), p.cohort || me.cohort);
       for (const u of people) {
         if (!skip(u.id) && nameKey(u.name) === nameKey(p.name) && sameInst(u.institution, p.institution)) {
-          advisors.push({ user: userById(u.id), pid: p.id, name: p.name, cohort: p.cohort, degree: p.degree });
+          advisors.push({ user: userById(u.id), pid: p.id, name: p.name, cohort: p.cohort || me.cohort, degree: p.degree || me.degree });
         }
       }
     }
@@ -817,7 +824,8 @@ function createApp(opts = {}) {
     const keys = [...myCohort.keys()].filter(Boolean);
     if (keys.length) {
       const insts = new Map(myPh.map((p) => [nameKey(p.name), p.institution]).concat(confirmed.map((a) => [nameKey(a.name), a.institution])));
-      for (const p of q(`SELECT p.* FROM placeholders p JOIN users u ON u.id = p.created_by
+      for (const p of q(`SELECT p.id, p.name, p.institution, p.created_by, COALESCE(p.cohort, u.cohort) AS cohort,
+                                CASE WHEN p.degree != '' THEN p.degree ELSE u.degree END AS degree FROM placeholders p JOIN users u ON u.id = p.created_by
                          WHERE p.role = 'advisor' AND p.created_by != ? AND u.banned = 0 AND u.show_advisors = 1`).all(me.id)) {
         const k = nameKey(p.name);
         if (myCohort.has(k) && sameInst(p.institution, insts.get(k))) addMate(userById(p.created_by), p.cohort, p.degree, p.name, myCohort.get(k));
@@ -949,6 +957,13 @@ function createApp(opts = {}) {
   }
   const RELATIONS = new Set(["colleague", "friend", "partner", "coauthor", "classmate", "advisor"]);
   const pair = (x, y) => (x < y ? [x, y] : [y, x]);
+  // The cohort of an advisor/student link: what the link says, else the student's own from their profile.
+  function relCohort(row) {
+    const f = q("SELECT cohort, degree FROM friends WHERE a = ? AND b = ?").get(row.a, row.b) || {};
+    if (f.cohort || f.degree) return { cohort: f.cohort, degree: f.degree };
+    const s = q("SELECT cohort, degree FROM users WHERE id = ?").get(row.advisor === row.a ? row.b : row.a) || {};
+    return { cohort: s.cohort ?? null, degree: s.degree || "" };
+  }
   function friendRow(x, y) { const [a, b] = pair(x, y); return q("SELECT * FROM friends WHERE a = ? AND b = ?").get(a, b); }
   // How a friendship looks to `me`: the relation as seen from my side ("advisor" = they are my advisor).
   function friendView(row, me) {
@@ -957,7 +972,7 @@ function createApp(opts = {}) {
     const status = row.status === "accepted" ? "friends" : row.requested_by === me ? "outgoing" : "incoming";
     let relation = row.relation;
     if (relation === "advisor") relation = row.advisor === other ? "advisor" : "student";
-    const extra = row.relation === "advisor" ? { cohort: row.cohort, degree: row.degree } : {};
+    const extra = row.relation === "advisor" ? relCohort(row) : {};
     return Object.assign({ status, relation, relation_ok: !!row.relation_ok, relation_by_me: row.relation_by === me, since: row.created_at }, extra);
   }
   // Counts that drive the badge: photo tags, friend requests and invitations waiting for an answer.
@@ -993,7 +1008,7 @@ function createApp(opts = {}) {
 
   route("GET", "/api/friends", (req, res, ctx) => {
     const me = ctx.user.id;
-    const rows = q(`SELECT f.*, ${USER_COLS} FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END
+    const rows = q(`SELECT f.a, f.b, f.requested_by, f.status, f.relation, f.advisor, f.relation_by, f.relation_ok, f.created_at, ${USER_COLS} FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END
                     WHERE (f.a = ? OR f.b = ?) AND u.banned = 0 ORDER BY f.created_at DESC`).all(me, me, me);
     const out = { friends: [], incoming: [], outgoing: [], claims: [] };
     // Someone says they are an advisor or student I added by name: waiting for me to confirm.

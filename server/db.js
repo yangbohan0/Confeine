@@ -178,6 +178,9 @@ const USER_COLUMNS = {
   // Who can see this scholar's advisors and students in the academic family tree (1 = everyone).
   show_advisors: "INTEGER NOT NULL DEFAULT 1",
   show_students: "INTEGER NOT NULL DEFAULT 1",
+  // As a student: the year I started and the degree (filled in at sign-up), used for every advisor/student link.
+  cohort: "INTEGER",
+  degree: "TEXT NOT NULL DEFAULT ''",
 };
 
 const EXTRA = `

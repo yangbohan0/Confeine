@@ -266,3 +266,19 @@ test("when my advisor already added me by name, claiming it is the only suggesti
   const t = (await call("wuwen", "GET", `/api/lineage/${wu.id}`)).json;
   assert.deepEqual(t.advisors.map((a) => [a.id, a.cohort, !!a.placeholder]), [[prof.id, 2025, false]]);
 });
+
+test("my cohort comes from sign-up: links use it without asking, and a profile edit shows everywhere", async () => {
+  const prof = await register("cohortprof2");
+  const r = await call("stu25", "POST", "/api/register", { email: "stu25@test.org", password: "password123", name: "Stu", accept_terms: true, cohort: 2025, degree: "master" });
+  const stu = r.json.user;
+  assert.deepEqual([stu.cohort, stu.degree], [2025, "master"]);
+  await call("cohortprof2", "POST", `/api/friends/${stu.id}`, { relation: "student" });
+  await call("stu25", "POST", `/api/friends/${prof.id}`, {});
+  const v = (await call("stu25", "GET", "/api/friends")).json.friends.find((f) => f.user.id === prof.id);
+  assert.deepEqual([v.relation, v.cohort, v.degree], ["advisor", 2025, "master"]);
+  await call("stu25", "POST", `/api/friends/${prof.id}/relation/confirm`);
+  await call("stu25", "PUT", "/api/me", { cohort: 2024, degree: "phd" });
+  const t = (await call("anon", "GET", `/api/lineage/${prof.id}`)).json;
+  assert.deepEqual(t.students.map((s) => [s.id, s.cohort, s.degree]), [[stu.id, 2024, "phd"]]);
+  assert.deepEqual((await call("anon", "GET", `/api/lineage/${stu.id}`)).json.advisors.map((a) => [a.id, a.cohort]), [[prof.id, 2024]]);
+});
