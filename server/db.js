@@ -129,6 +129,20 @@ CREATE TABLE IF NOT EXISTS friends (
 );
 CREATE INDEX IF NOT EXISTS friends_b ON friends(b);
 
+-- Advisors or students who aren't on Confeine yet, added by a scholar to their family tree by name.
+-- role is what the person is to created_by. When someone registers and claims one, the creator confirms
+-- (so nobody can step into another's tree), and it becomes a confirmed advisor/student friendship.
+CREATE TABLE IF NOT EXISTS placeholders (
+  id          INTEGER PRIMARY KEY,
+  created_by  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role        TEXT NOT NULL CHECK (role IN ('advisor','student')),
+  name        TEXT NOT NULL,
+  institution TEXT NOT NULL DEFAULT '',
+  claimed_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX IF NOT EXISTS placeholder_by ON placeholders(created_by);
+
 -- Invitations to a conference: to a scholar on the site (to_user), or a link anyone
 -- can open (token). Accepting marks the conference and joins the inviter's travel group.
 CREATE TABLE IF NOT EXISTS invites (

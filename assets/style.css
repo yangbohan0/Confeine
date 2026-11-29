@@ -715,3 +715,18 @@ span.rel-badge { cursor: default; }
 .tree-center { display: flex; justify-content: center; }
 .tree-line { width: 2px; height: 26px; background: var(--line); margin: 8px auto; }
 @media (max-width: 560px) { .tree-card { width: calc(50% - 5px); } }
+.tree-card.ph { border-style: dashed; background: #fbfcfe; }
+.tree-card .ph-tag { background: var(--tint); color: var(--muted); }
+.tree-card .row-actions { justify-content: center; }
+.tree-sibs { text-align: center; margin-top: 12px; }
+.tree-sibs h3 { font-size: 13px; margin: 0 0 6px; color: var(--muted); }
+.sib-row, .circle-box { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.sib { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font-size: 13px; }
+.sib:hover { text-decoration: none; border-color: var(--blue-2); }
+.sib small { display: block; color: var(--muted); font-size: 11px; line-height: 1.1; }
+.circle-box { justify-content: flex-start; align-items: center; padding: 10px; margin-bottom: 12px; border-radius: 12px; background: var(--sun-soft); }
+.circle-box > b { margin-right: 4px; }
+.tree-add { margin-top: 24px; }
+.ph-form { display: flex; flex-wrap: wrap; gap: 8px; }
+.ph-form select, .ph-form input { height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fff; }
+.ph-form input[name=name] { flex: 1 1 140px; } .ph-form input[name=institution] { flex: 2 1 200px; }

@@ -717,11 +717,30 @@ function createApp(opts = {}) {
     const rows = q(`SELECT f.advisor, ${USER_COLS} FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END
                     WHERE (f.a = ? OR f.b = ?) AND f.status = 'accepted' AND f.relation = 'advisor' AND f.relation_ok = 1 AND u.banned = 0
                     ORDER BY u.citations DESC, u.name`).all(userId, userId, userId).filter((r) => !block.has(r.id));
+    const ph = q("SELECT * FROM placeholders WHERE created_by = ? ORDER BY id").all(userId).map((p) => placeholderOut(p, viewer));
     return {
-      advisors: hidden.advisors ? [] : rows.filter((r) => r.advisor === r.id).map(publicUser),
-      students: hidden.students ? [] : rows.filter((r) => r.advisor === userId).map(publicUser),
+      advisors: hidden.advisors ? [] : rows.filter((r) => r.advisor === r.id).map(publicUser).concat(ph.filter((p) => p.role === "advisor")),
+      students: hidden.students ? [] : rows.filter((r) => r.advisor === userId).map(publicUser).concat(ph.filter((p) => p.role === "student")),
       hidden,
     };
+  }
+  // A not-yet-registered advisor or student as shown in a tree. Whether it's being claimed is only
+  // shown to the creator and to whoever claimed it.
+  function placeholderOut(p, viewer) {
+    const out = { placeholder: true, pid: p.id, role: p.role, name: p.name, institution: p.institution, created_by: p.created_by };
+    if (viewer && p.claimed_by && (viewer.id === p.created_by || viewer.id === p.claimed_by)) {
+      out.claim = { by_me: viewer.id === p.claimed_by, user: userById(p.claimed_by) };
+    }
+    return out;
+  }
+  // The people around me in the tree: my advisors, my students, and my advisors' other students (同门).
+  function circleOf(viewer) {
+    const mine = lineageOf(viewer.id, viewer);
+    const real = (l) => l.filter((x) => !x.placeholder);
+    const advisors = real(mine.advisors), students = real(mine.students);
+    const seen = new Set([viewer.id]), siblings = [];
+    for (const a of advisors) for (const s of real(lineageOf(a.id, viewer).students)) if (!seen.has(s.id)) { seen.add(s.id); siblings.push(s); }
+    return { advisors, students, siblings };
   }
   // One level of the tree: the scholar, their advisors above and their students below, with how many
   // each of those has in turn, so the page can show where it goes deeper.
@@ -730,8 +749,75 @@ function createApp(opts = {}) {
     if (!u || blockedSet(ctx.user && ctx.user.id).has(u.id)) throw new HttpError(404, "user_not_found");
     const l = lineageOf(u.id, ctx.user);
     const withCounts = (x) => { const k = lineageOf(x.id, ctx.user); return Object.assign(x, { advisor_count: k.advisors.length, student_count: k.students.length }); };
-    return { user: u, advisors: l.advisors.map(withCounts), students: l.students.map(withCounts), hidden: l.hidden };
+    const real = (list) => list.filter((x) => !x.placeholder);
+    // 同门: the other students of this scholar's advisors (each advisor's own privacy choice applies).
+    const seen = new Set([u.id]), siblings = [];
+    for (const a of real(l.advisors)) for (const x of real(lineageOf(a.id, ctx.user).students)) if (!seen.has(x.id)) { seen.add(x.id); siblings.push(x); }
+    const counts = (x) => x.placeholder ? x : withCounts(x);
+    return { user: u, advisors: l.advisors.map(counts), students: l.students.map(counts), siblings: siblings.slice(0, 60).map(withCounts), hidden: l.hidden };
   });
+  // My circle, for the conference page and invitations: advisors, students and 同门 (registered people only).
+  route("GET", "/api/me/circle", (req, res, ctx) => circleOf(ctx.user), true);
+
+  // Add an advisor or student who isn't on Confeine yet.
+  route("POST", "/api/placeholders", async (req, res, ctx) => {
+    limit(req, "placeholder", 30, 3600e3);
+    const b = await json(req);
+    const name = str(b.name, 80, "name"), institution = str(b.institution, 120, "institution");
+    if (!name) throw new HttpError(400, "missing_name");
+    if (!["advisor", "student"].includes(b.role)) throw new HttpError(400, "invalid_relation");
+    screen(name, institution);
+    if (q("SELECT COUNT(*) n FROM placeholders WHERE created_by = ?").get(ctx.user.id).n >= 30) throw new HttpError(409, "too_many_placeholders");
+    const r = q("INSERT INTO placeholders (created_by, role, name, institution) VALUES (?, ?, ?, ?)").run(ctx.user.id, b.role, name, institution);
+    return placeholderOut(q("SELECT * FROM placeholders WHERE id = ?").get(Number(r.lastInsertRowid)), ctx.user);
+  }, true);
+  function placeholderRow(id) {
+    const p = q("SELECT * FROM placeholders WHERE id = ?").get(+id);
+    if (!p) throw new HttpError(404, "not_found");
+    return p;
+  }
+  route("DELETE", "/api/placeholders/(\\d+)", (req, res, ctx, m) => {
+    const p = placeholderRow(m[1]);
+    if (p.created_by !== ctx.user.id) throw new HttpError(403, "not_yours");
+    q("DELETE FROM placeholders WHERE id = ?").run(p.id);
+    if (p.claimed_by) nudge(ctx.user.id);
+    return { ok: true };
+  }, true);
+  // "This is me": ask the person who added the placeholder to confirm.
+  route("POST", "/api/placeholders/(\\d+)/claim", (req, res, ctx, m) => {
+    limit(req, "claim", 20, 3600e3);
+    const p = placeholderRow(m[1]);
+    if (p.created_by === ctx.user.id) throw new HttpError(400, "invalid_user");
+    if (blockedSet(ctx.user.id).has(p.created_by)) throw new HttpError(403, "blocked");
+    if (p.claimed_by && p.claimed_by !== ctx.user.id) throw new HttpError(409, "already_claimed");
+    q("UPDATE placeholders SET claimed_by = ? WHERE id = ?").run(ctx.user.id, p.id);
+    nudge(p.created_by, { title: ctx.user.name, body: "says they are " + p.name + " in your academic family tree", data: { link: "#/friends" } });
+    return placeholderOut(q("SELECT * FROM placeholders WHERE id = ?").get(p.id), ctx.user);
+  }, true);
+  // The creator turns down a claim, or the claimer withdraws it.
+  route("DELETE", "/api/placeholders/(\\d+)/claim", (req, res, ctx, m) => {
+    const p = placeholderRow(m[1]);
+    if (!p.claimed_by || ![p.created_by, p.claimed_by].includes(ctx.user.id)) throw new HttpError(404, "nothing_to_confirm");
+    q("UPDATE placeholders SET claimed_by = NULL WHERE id = ?").run(p.id);
+    nudge(p.created_by);
+    return { ok: true };
+  }, true);
+  // The creator confirms: the placeholder becomes a real, confirmed advisor/student link between the two.
+  route("POST", "/api/placeholders/(\\d+)/claim/approve", (req, res, ctx, m) => {
+    const p = placeholderRow(m[1]);
+    if (p.created_by !== ctx.user.id) throw new HttpError(403, "not_yours");
+    if (!p.claimed_by) throw new HttpError(404, "nothing_to_confirm");
+    const other = otherUser(p.claimed_by, ctx.user);
+    const advisor = p.role === "advisor" ? other.id : ctx.user.id;
+    const [a, bb] = pair(ctx.user.id, other.id);
+    q(`INSERT INTO friends (a, b, requested_by, status, relation, advisor, relation_by, relation_ok) VALUES (?, ?, ?, 'accepted', 'advisor', ?, ?, 1)
+       ON CONFLICT(a, b) DO UPDATE SET status = 'accepted', relation = 'advisor', advisor = excluded.advisor, relation_by = excluded.relation_by, relation_ok = 1`)
+      .run(a, bb, ctx.user.id, advisor, ctx.user.id);
+    q("DELETE FROM placeholders WHERE id = ?").run(p.id);
+    nudge(ctx.user.id);
+    nudge(other.id, { title: ctx.user.name, body: "confirmed you in their academic family tree", data: { link: "#/tree/" + ctx.user.id } });
+    return { ok: true, user: userById(other.id) };
+  }, true);
 
   route("GET", "/api/users/(\\d+)", (req, res, ctx, m) => {
     const row = q(`SELECT ${USER_COLS} FROM users u WHERE id = ? AND banned = 0`).get(+m[1]);
@@ -784,7 +870,8 @@ function createApp(opts = {}) {
     return {
       tags: pendingTagCount(userId),
       friends: q("SELECT COUNT(*) n FROM friends WHERE (a = ? OR b = ?) AND status = 'pending' AND requested_by != ?").get(userId, userId, userId).n
-        + q("SELECT COUNT(*) n FROM friends WHERE (a = ? OR b = ?) AND status = 'accepted' AND relation != '' AND relation_ok = 0 AND relation_by != ?").get(userId, userId, userId).n,
+        + q("SELECT COUNT(*) n FROM friends WHERE (a = ? OR b = ?) AND status = 'accepted' AND relation != '' AND relation_ok = 0 AND relation_by != ?").get(userId, userId, userId).n
+        + q("SELECT COUNT(*) n FROM placeholders WHERE created_by = ? AND claimed_by IS NOT NULL").get(userId).n,
       invites: q("SELECT COUNT(*) n FROM invites WHERE to_user = ? AND status = 'pending'").get(userId).n,
     };
   }
@@ -813,7 +900,12 @@ function createApp(opts = {}) {
     const me = ctx.user.id;
     const rows = q(`SELECT f.*, ${USER_COLS} FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END
                     WHERE (f.a = ? OR f.b = ?) AND u.banned = 0 ORDER BY f.created_at DESC`).all(me, me, me);
-    const out = { friends: [], incoming: [], outgoing: [] };
+    const out = { friends: [], incoming: [], outgoing: [], claims: [] };
+    // Someone says they are an advisor or student I added by name: waiting for me to confirm.
+    for (const p of q("SELECT * FROM placeholders WHERE created_by = ? AND claimed_by IS NOT NULL").all(me)) {
+      const o = placeholderOut(p, ctx.user);
+      if (o.claim && o.claim.user && !blockedSet(me).has(o.claim.user.id)) out.claims.push(o);
+    }
     for (const r of rows) {
       const v = friendView(r, me);
       const item = Object.assign({ user: publicUser(r) }, v);

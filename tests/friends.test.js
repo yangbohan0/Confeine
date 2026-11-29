@@ -128,3 +128,60 @@ test("family tree: one level at a time with counts; each scholar can hide their 
   assert.equal((await call("anon", "GET", `/api/lineage/${s1.id}`)).json.advisors.length, 0);
   assert.equal((await call("anon", "GET", "/api/lineage/999999")).status, 404);
 });
+
+test("unregistered advisors: added by name, claimed by the real person, confirmed by the student who added them", async () => {
+  const kid = await register("kid"), other = await register("other");
+  // Kid adds an advisor who isn't on Confeine yet.
+  const ph = (await call("kid", "POST", "/api/placeholders", { name: "Prof. Old", institution: "Old U", role: "advisor" })).json;
+  assert.equal(ph.placeholder, true);
+  assert.equal((await call("kid", "POST", "/api/placeholders", { name: "", role: "advisor" })).status, 400);
+  assert.equal((await call("kid", "POST", "/api/placeholders", { name: "x", role: "boss" })).status, 400);
+  let t = (await call("anon", "GET", `/api/lineage/${kid.id}`)).json;
+  assert.equal(t.advisors[0].name, "Prof. Old");
+  assert.equal(t.advisors[0].claim, undefined);
+  // Only the creator can delete it.
+  assert.equal((await call("other", "DELETE", `/api/placeholders/${ph.pid}`)).status, 403);
+
+  // The real professor signs up and says "that's me". Someone else can't claim it at the same time.
+  const prof = await register("realprof");
+  assert.equal((await call("realprof", "POST", `/api/placeholders/${ph.pid}/claim`)).json.claim.by_me, true);
+  assert.equal((await call("other", "POST", `/api/placeholders/${ph.pid}/claim`)).status, 409);
+  assert.equal((await call("kid", "POST", `/api/placeholders/${ph.pid}/claim`)).status, 400, "the creator can't claim");
+  assert.equal((await call("kid", "GET", "/api/me")).json.pending.friends, 1);
+  assert.equal((await call("kid", "GET", "/api/friends")).json.claims[0].claim.user.id, prof.id);
+  // Only the creator confirms.
+  assert.equal((await call("realprof", "POST", `/api/placeholders/${ph.pid}/claim/approve`)).status, 403);
+  assert.equal((await call("kid", "POST", `/api/placeholders/${ph.pid}/claim/approve`)).json.ok, true);
+  t = (await call("anon", "GET", `/api/lineage/${kid.id}`)).json;
+  assert.deepEqual(t.advisors.map((x) => x.id), [prof.id], "the placeholder became the real person");
+  assert.equal((await call("anon", "GET", `/api/lineage/${prof.id}`)).json.students[0].id, kid.id);
+  assert.equal((await call("kid", "GET", "/api/me")).json.pending.friends, 0);
+  assert.equal((await call("kid", "GET", `/api/users/${prof.id}`)).json.friendship.status, "friends");
+
+  // A declined claim frees the placeholder again.
+  const ph2 = (await call("kid", "POST", "/api/placeholders", { name: "Little One", role: "student" })).json;
+  await call("other", "POST", `/api/placeholders/${ph2.pid}/claim`);
+  assert.equal((await call("kid", "DELETE", `/api/placeholders/${ph2.pid}/claim`)).status, 200);
+  assert.equal((await call("anon", "GET", `/api/lineage/${kid.id}`)).json.students[0].name, "Little One");
+  // Blocked people can't claim.
+  await call("kid", "POST", `/api/blocks/${other.id}`);
+  assert.equal((await call("other", "POST", `/api/placeholders/${ph2.pid}/claim`)).status, 403);
+});
+
+test("同门: an advisor's other students, and my circle for conferences", async () => {
+  const boss = await register("boss2"), s1 = await register("sib1"), s2 = await register("sib2"), s3 = await register("sib3");
+  for (const [who, s] of [["sib1", s1], ["sib2", s2], ["sib3", s3]]) {
+    await call("boss2", "POST", `/api/friends/${s.id}`, { relation: "student" });
+    await call(who, "POST", `/api/friends/${boss.id}`, {});
+    await call(who, "POST", `/api/friends/${boss.id}/relation/confirm`);
+  }
+  const t = (await call("anon", "GET", `/api/lineage/${s1.id}`)).json;
+  assert.deepEqual(t.siblings.map((x) => x.id).sort(), [s2.id, s3.id].sort());
+  const c = (await call("sib1", "GET", "/api/me/circle")).json;
+  assert.deepEqual(c.advisors.map((x) => x.id), [boss.id]);
+  assert.equal(c.siblings.length, 2);
+  // The advisor hides their students: no 同门 shown to others.
+  await call("boss2", "PUT", "/api/me", { show_students: false });
+  assert.equal((await call("anon", "GET", `/api/lineage/${s1.id}`)).json.siblings.length, 0);
+  assert.equal((await call("anon", "GET", "/api/me/circle")).status, 401);
+});
