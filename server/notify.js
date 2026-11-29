@@ -1,7 +1,7 @@
 "use strict";
 /*
  * Email reminders for things that wait on someone: a conference invitation, a friend request,
- * a relation to confirm (including "this is me" claims in a family tree) and a photo tag.
+ * a relation to confirm (including "this is me" claims in an academic lineage) and a photo tag.
  *
  * Nothing is sent at once. Reminders go into email_queue and a timer sends them in one digest:
  *   - a reminder waits EMAIL_DELAY_MINUTES (default 15) so people who are on the site handle it there;
