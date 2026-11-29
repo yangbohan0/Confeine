@@ -102,6 +102,7 @@ docker run -d -p 3000:3000 -v confeine-data:/data \
 | `ADMIN_EMAILS` | 管理员的登录邮箱（逗号分隔），这些账号可以进入数据中心 |
 | `ADMIN_PATH` | 数据中心（后台）的网址，默认 `/admin`。建议改成只有你知道的地址，比如 `/ops-7f3k` |
 | `TRACKER` | `1` 开启、`0` 关闭自动追踪；正式环境（`NODE_ENV=production`）默认开启，每小时检查一批 |
+| `TRACKER_BROWSER=1` | 追踪时对“能打开但内容靠脚本显示”的官网用模拟浏览器再读一次（需要 `npm install playwright && npx playwright install chromium`，或用 `BROWSER_PATH` 指向已有的 Chromium）。只用于正常可访问的页面，不会绕过拦截程序访问的网站 |
 | `IMAGE_PROXY=0` | 关闭图片代理（默认开启：由服务器转发并缓存会议宣传图，国内访问更稳定） |
 
 前面放一个 HTTPS 反向代理（如 Nginx、Caddy）。如果用 Nginx，`/api/stream` 需要关闭缓冲（服务器已发送 `X-Accel-Buffering: no`）。

@@ -11,6 +11,7 @@ const crypto = require("node:crypto");
 const { fetchPage } = require("./fetcher");
 const { readPage, extractEdition, editionLinks, nextYearUrls } = require("./extract");
 const registry = require("../registry");
+const browser = require("./browser");
 
 const DAY = 864e5;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -41,6 +42,7 @@ async function checkSeries(db, series, opts = {}) {
   const exclude = db.prepare("SELECT e.start, e.end, e.link FROM editions e WHERE e.series_id != ? AND e.start >= ?").all(series.id, t)
     .filter((e) => { try { return hosts.has(new URL(e.link).hostname); } catch { return false; } }).map((e) => e.start + "|" + e.end);
   const cities = opts.cities || cityHints(db);
+  const useBrowser = (opts.browser ?? process.env.TRACKER_BROWSER === "1") && browser.available();
 
   const targets = [];
   if (upcoming) targets.push({ kind: "verify", year: upcoming.year, edition: upcoming });
@@ -72,7 +74,18 @@ async function checkSeries(db, series, opts = {}) {
     for (let i = 0; i < urls.length; i++) {
       const p = await load(urls[i]);
       if (!p) continue;
-      const found = extractEdition(p.page, target.year, { names, cities, exclude, expect: expectFor(target.year) });
+      const xopts = { names, cities, exclude, expect: expectFor(target.year) };
+      let found = extractEdition(p.page, target.year, xopts);
+      // The page loaded but showed no dates: it may build its content with JavaScript. Render it once.
+      if (!found && useBrowser && !p.rendered) {
+        p.rendered = true;
+        const html = await browser.render(p.url);
+        if (html) {
+          p.page = readPage(html, p.url);
+          log.push({ url: p.url, status: 200, ok: true, reason: "rendered", hash: crypto.createHash("sha1").update(html).digest("hex") });
+          found = extractEdition(p.page, target.year, xopts);
+        }
+      }
       if (found && (!best || found.confidence > best.confidence)) best = Object.assign(found, { url: p.url });
       // Follow links from the series site that point at the target year.
       if (target.kind === "discover" && (i === urls.length - 1 || urls[i] === series.website)) {

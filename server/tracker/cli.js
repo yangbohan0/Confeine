@@ -7,6 +7,7 @@
  *   node --no-warnings server/tracker/cli.js --limit 100
  *   node --no-warnings server/tracker/cli.js --series aom-econ,egu-earth --dry-run
  *   node --no-warnings server/tracker/cli.js --auto-apply 0.9   # add new editions found with ≥90% confidence
+ *   node --no-warnings server/tracker/cli.js --browser          # render script-built pages (needs playwright)
  *
  * Uses DATA_DIR (default ./var) like the server.
  */
@@ -36,6 +37,7 @@ if (registry.getMeta(db, "build_mtime") !== String(st.mtimeMs)) {
   const results = await runDue(db, {
     keys, limit: +arg("limit", 30), concurrency: +arg("concurrency", 6), dryRun: flag("dry-run"),
     autoApply: arg("auto-apply") ? +arg("auto-apply") : null,
+    browser: flag("browser") || undefined,
     onResult: (r) => console.log(`${r.series.padEnd(28)} ${r.outcome}${(r.actions || []).filter((a) => a.type !== "confirmed")
       .map((a) => `\n    ${a.type}: ${a.to ? a.from.join("→") + " ⇒ " + a.to.join("→") : a.start + "→" + a.end + " " + (a.city || "")} (${a.confidence}) ${a.url}`).join("")}`),
   });
@@ -46,4 +48,7 @@ if (registry.getMeta(db, "build_mtime") !== String(st.mtimeMs)) {
   for (const r of results) for (const p of r.pages || []) if (!p.ok) fails[p.reason] = (fails[p.reason] || 0) + 1;
   const blocked = results.filter((r) => (r.pages || []).length && (r.pages || []).every((p) => !p.ok)).length;
   console.log("pages not readable:", JSON.stringify(fails), "| series with no readable page:", blocked);
+  const rendered = results.reduce((n, r) => n + (r.pages || []).filter((p) => p.reason === "rendered").length, 0);
+  if (rendered) console.log("pages rendered in the browser:", rendered);
+  await require("./browser").shutdown();
 })();
