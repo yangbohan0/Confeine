@@ -188,6 +188,10 @@
     invalid_link: ["官网链接需以 http:// 或 https:// 开头", "The website must start with http:// or https://"],
     invalid_website: ["官网链接需以 http:// 或 https:// 开头", "The website must start with http:// or https://"],
     invalid_field: ["请选择研究领域", "Please choose a field"],
+    blocked: ["你们之间有拉黑，不能进行这个操作", "One of you has blocked the other, so this isn't possible"],
+    nothing_to_confirm: ["这条请求已经不在了", "That request is no longer there"],
+    already_claimed: ["这位已经有人认领了，正在等待确认", "Someone has already claimed this person; it's waiting for confirmation"],
+    too_many_placeholders: ["最多添加 30 位未注册的导师和学生", "You can add up to 30 people who aren't on Confeine yet"],
   };
   CN.errText = function (e) {
     var m = e && ERRORS[e.code];
