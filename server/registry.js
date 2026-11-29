@@ -94,6 +94,22 @@ CREATE TABLE IF NOT EXISTS review_items (
 CREATE INDEX IF NOT EXISTS review_status ON review_items(status, id);
 
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+
+-- Pages that list many conferences (a society's meetings calendar, a university's events page).
+-- The discovery job reads them to find series we do not have yet.
+CREATE TABLE IF NOT EXISTS sources (
+  id              INTEGER PRIMARY KEY,
+  url             TEXT NOT NULL UNIQUE,
+  name            TEXT NOT NULL DEFAULT '',
+  field           TEXT NOT NULL DEFAULT '',
+  sub             TEXT NOT NULL DEFAULT '',
+  active          INTEGER NOT NULL DEFAULT 1,
+  last_checked_at TEXT,
+  next_check_at   TEXT,
+  last_outcome    TEXT NOT NULL DEFAULT '',
+  found_total     INTEGER NOT NULL DEFAULT 0,
+  created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
 `;
 
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");

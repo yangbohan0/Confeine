@@ -15,6 +15,7 @@ const { sendMail } = require("./mailer");
 const registry = require("./registry");
 const tracker = require("./tracker");
 const search = require("./search");
+const discover = require("./tracker/discover");
 
 const ROOT = path.join(__dirname, "..");
 const SESSION_DAYS = 30;
@@ -68,6 +69,7 @@ function createApp(opts = {}) {
     if (registry.getMeta(db, "build_mtime") === String(st.mtimeMs)) return;
     const counts = registry.importBuild(db, JSON.parse(fs.readFileSync(confPath, "utf8")));
     registry.setMeta(db, "build_mtime", st.mtimeMs);
+    discover.seedSources(db); // first run: the societies we track become discovery sources
     registryVersion++;
     if (counts.series || counts.editions) console.log("[registry] imported build:", JSON.stringify(counts));
   }
@@ -328,9 +330,20 @@ function createApp(opts = {}) {
   }
   // On by default in production, off in development and tests unless TRACKER=1.
   const trackerOn = opts.tracker ?? (process.env.TRACKER ? process.env.TRACKER === "1" : process.env.NODE_ENV === "production");
+  const discoverState = { running: false, lastRun: null };
+  async function runDiscovery(limit) {
+    if (discoverState.running) return;
+    discoverState.running = true;
+    try {
+      const r = await discover.runSources(db, { limit });
+      discoverState.lastRun = { at: now(), sources: r.length, proposed: r.reduce((n, x) => n + (x.proposed || 0), 0) };
+    } catch (e) { console.error("[discover]", e); } finally { discoverState.running = false; }
+  }
   if (trackerOn) {
     setTimeout(() => runTracker(40), 60e3).unref();
     setInterval(() => runTracker(40), 3600e3).unref();
+    setTimeout(() => runDiscovery(25), 5 * 60e3).unref();
+    setInterval(() => runDiscovery(25), 6 * 3600e3).unref();
   }
 
   /* ---------------- routes ---------------- */
@@ -627,6 +640,7 @@ function createApp(opts = {}) {
       byField: q("SELECT s.field, COUNT(DISTINCT s.id) series, COUNT(e.id) editions FROM series s LEFT JOIN editions e ON e.series_id = s.id AND e.end >= ? GROUP BY s.field")
         .all(new Date().toISOString().slice(0, 10)),
       trackerRunning: trackerState.running, trackerLastRun: trackerState.lastRun,
+      sources: one("SELECT COUNT(*) n FROM sources WHERE active = 1").n, discoverLastRun: discoverState.lastRun,
     };
   }, true);
 
@@ -648,7 +662,18 @@ function createApp(opts = {}) {
     const b = await json(req);
     const item = q("SELECT * FROM review_items WHERE id = ?").get(+m[1]);
     if (!item) throw new HttpError(404, "not_found");
-    if (b.action === "approve") {
+    if (b.action === "approve" && item.kind === "new_series") {
+      const p = Object.assign(registry.parseJson(item.proposal, {}), cleanEdition(b.edits || {}, true), cleanSeries(pick(b.edits || {}, ["acronym", "name", "organizer", "field", "sub"])));
+      if (!p.acronym || !p.name || !FIELD_SUBS[p.field]) throw new HttpError(400, "missing_name");
+      if (isBlocked(p.link, p.organizer, p.name)) throw new HttpError(400, "blocked_organizer");
+      let website = "";
+      try { website = new URL(p.link).origin + "/"; } catch { /* no link */ }
+      const sid = registry.createSeries(db, { acronym: p.acronym, name: registry.seriesName(p.name), organizer: p.organizer, website, field: p.field, sub: p.sub, origin: "discovered" });
+      registry.saveEdition(db, sid, { start: p.start, end: p.end, city: p.city, country: p.country, mode: p.mode, link: p.link,
+        verified_source: registry.parseJson(item.evidence, {}).url || p.link }, "discovered");
+      q("UPDATE review_items SET series_id = ? WHERE id = ?").run(sid, item.id);
+      touchRegistry();
+    } else if (b.action === "approve") {
       const p = Object.assign(registry.parseJson(item.proposal, {}), cleanEdition(b.edits || {}, true));
       registry.saveEdition(db, item.series_id, { id: item.edition_id || undefined, start: p.start, end: p.end, city: p.city, country: p.country,
         mode: p.mode, link: p.link, verified_source: registry.parseJson(item.evidence, {}).url || p.link }, b.edits ? "admin" : "tracker");
@@ -659,6 +684,7 @@ function createApp(opts = {}) {
     return { ok: true };
   }, true);
 
+  function pick(o, keys) { const out = {}; for (const k of keys) if (k in o) out[k] = o[k]; return out; }
   function cleanEdition(b, partial) {
     const out = {};
     const isDay = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x));
@@ -751,6 +777,40 @@ function createApp(opts = {}) {
     const r = await tracker.checkSeries(db, s, {});
     touchRegistry();
     return { outcome: r.outcome, actions: r.actions || [], pages: r.pages || [] };
+  }, true);
+
+  route("GET", "/api/admin/sources", (req, res, ctx) => {
+    requireAdmin(ctx);
+    return { sources: q("SELECT * FROM sources ORDER BY found_total DESC, id").all(), running: discoverState.running, lastRun: discoverState.lastRun };
+  }, true);
+  route("POST", "/api/admin/sources", async (req, res, ctx) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    const u = url(b.url, "url");
+    if (!u) throw new HttpError(400, "missing_link");
+    const f = str(b.field, 10, "field");
+    if (f && !FIELD_SUBS[f]) throw new HttpError(400, "invalid_field");
+    const r = q("INSERT OR IGNORE INTO sources (url, name, field, sub) VALUES (?, ?, ?, ?)").run(u, str(b.name, 160, "name"), f, str(b.sub, 10, "sub"));
+    if (!r.changes) throw new HttpError(409, "already_listed");
+    return { id: Number(r.lastInsertRowid) };
+  }, true);
+  route("PUT", "/api/admin/sources/(\\d+)", async (req, res, ctx, m) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    if ("active" in b) q("UPDATE sources SET active = ? WHERE id = ?").run(b.active ? 1 : 0, +m[1]);
+    return { ok: true };
+  }, true);
+  route("POST", "/api/admin/sources/(\\d+)/check", async (req, res, ctx, m) => {
+    requireAdmin(ctx);
+    const src = q("SELECT * FROM sources WHERE id = ?").get(+m[1]);
+    if (!src) throw new HttpError(404, "not_found");
+    const r = await discover.checkSource(db, src, {});
+    return { ok: r.ok, reason: r.reason || null, events: r.events || 0, found: (r.found || []).map((f) => ({ name: f.name, start: f.start, end: f.end, city: f.city })), proposed: r.proposed || 0 };
+  }, true);
+  route("POST", "/api/admin/discover/run", async (req, res, ctx) => {
+    requireAdmin(ctx);
+    runDiscovery(25);
+    return { started: true };
   }, true);
 
   route("POST", "/api/admin/tracker/run", async (req, res, ctx) => {

@@ -196,3 +196,17 @@ test("the conference database is served one page at a time", async () => {
   const meta = (await call("anon", "GET", "/api/meta?loc=MY")).json;
   assert.ok(meta.fields.length === 14 && meta.highlights.upcoming > 100 && !("conferences" in meta));
 });
+
+test("admin approves a discovered series: it becomes a series with its first edition", async () => {
+  app.db.prepare("INSERT INTO review_items (kind, proposal, evidence, confidence) VALUES ('new_series', ?, ?, 0.8)")
+    .run(JSON.stringify({ acronym: "", name: "Some long sentence about the 2027 Regional Soil Forum", organizer: "Soil Society", field: "agri", sub: "",
+      year: 2027, start: "2027-11-10", end: "2027-11-12", city: "Ipoh", country: "MY", link: "https://soil.example.org/forum2027" }), JSON.stringify({ url: "https://soil.example.org/events" }));
+  const item = (await call("boss", "GET", "/api/admin/review")).json.items.find((i) => i.kind === "new_series");
+  assert.ok(item);
+  // The name needs fixing before it is approved.
+  assert.equal((await call("boss", "POST", "/api/admin/review/" + item.id, { action: "approve" })).status, 400);
+  const r = await call("boss", "POST", "/api/admin/review/" + item.id, { action: "approve", edits: { acronym: "RSF", name: "Regional Soil Forum", field: "agri", sub: "CROP" } });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const found = (await call("anon", "GET", "/api/search?q=RSF")).json.items;
+  assert.ok(found.some((c) => c.acronym === "RSF" && c.city === "Ipoh" && c.sub === "CROP" && c.source === "discovered"));
+});

@@ -16,7 +16,7 @@
     }
     var tab = query.get("tab") || "review";
     var TABS = [["review", L("审核队列", "Review queue")], ["submissions", L("学者投稿", "Submissions")], ["series", L("会议系列", "Series")],
-      ["new", L("新建系列", "New series")], ["coverage", L("学科覆盖", "Coverage")]];
+      ["new", L("新建系列", "New series")], ["sources", L("发现来源", "Discovery sources")], ["coverage", L("学科覆盖", "Coverage")]];
     view.innerHTML = '<div class="wrap page"><div class="page-head admin-head"><div><p class="eyebrow">Confeine</p><h1>' + esc(L("数据中心", "Data center")) +
       '</h1><p class="muted">' + esc(L("核心会议数据库：追踪程序的发现、学者投稿和会议系列都在这里管理。", "The core conference database: tracker findings, submissions and series.")) + "</p></div>" +
       '<button class="btn sun" id="run-tracker">' + esc(L("立即运行一轮追踪", "Run the tracker now")) + "</button></div>" +
@@ -29,7 +29,7 @@
         function st(n, label, warn) { return '<div class="ov' + (warn && n ? " warn" : "") + '"><b>' + n + "</b><span>" + esc(label) + "</span></div>"; }
         $("#ov").innerHTML = st(o.series, L("会议系列", "series")) + st(o.tracked, L("自动追踪中", "tracked")) + st(o.upcoming, L("即将举办的届次", "upcoming editions")) +
           st(o.verified30, L("30 天内官网核实", "verified in 30 days")) + st(o.reviews, L("待审核发现", "findings to review"), true) +
-          st(o.submissions, L("待审投稿", "submissions to review"), true) + st(o.checks24h, L("24 小时内检查网页", "pages checked in 24h"));
+          st(o.submissions, L("待审投稿", "submissions to review"), true) + st(o.checks24h, L("24 小时内检查网页", "pages checked in 24h")) + st(o.sources, L("发现来源", "discovery sources"));
         if (tab === "coverage") coverage(o);
       });
     }
@@ -43,21 +43,27 @@
     else if (tab === "submissions") submissions();
     else if (tab === "series") seriesList(query.get("id"));
     else if (tab === "new") newSeries();
+    else if (tab === "sources") sources();
 
     /* ---------------- review queue ---------------- */
     function review() {
       CN.api("GET", "/api/admin/review").then(function (j) {
         if (!j.items.length) { body.innerHTML = '<div class="empty"><h3>' + esc(L("没有待审核的发现", "Nothing to review")) + "</h3><p>" + esc(L("追踪程序发现新届次或日期变动时，会出现在这里。", "New editions and date changes found by the tracker appear here.")) + "</p></div>"; return; }
         body.innerHTML = '<div class="review-list">' + j.items.map(function (it) {
-          var p = it.proposal, cur = it.current;
-          var kind = it.kind === "new_edition" ? L("发现新届次", "New edition") : L("日期可能变了", "Dates may have changed");
-          return '<article class="review" data-id="' + it.id + '"><div class="review-top"><span class="chip ' + (it.kind === "new_edition" ? "chip-top" : "warn-chip") + '">' + esc(kind) +
-            '</span><b>' + esc(it.series.acronym + " " + (p.year || "")) + '</b><span class="muted small">' + esc(it.series.name + " · " + fieldSubLabel(it.series.field, it.series.sub)) +
+          var p = it.proposal, cur = it.current, isNew = it.kind === "new_series";
+          var kind = isNew ? L("发现新会议系列", "New conference series") : it.kind === "new_edition" ? L("发现新届次", "New edition") : L("日期可能变了", "Dates may have changed");
+          var title = isNew ? (p.acronym || "?") + " " + (p.year || "") : it.series.acronym + " " + (p.year || "");
+          var sub = isNew ? p.name + (p.organizer ? " · " + p.organizer : "") + (p.field ? " · " + fieldSubLabel(p.field, p.sub) : "") : it.series.name + " · " + fieldSubLabel(it.series.field, it.series.sub);
+          return '<article class="review" data-id="' + it.id + '" data-kind="' + it.kind + '"><div class="review-top"><span class="chip ' + (it.kind === "changed_edition" ? "warn-chip" : "chip-top") + '">' + esc(kind) +
+            '</span><b>' + esc(title) + '</b><span class="muted small">' + esc(sub) +
             '</span><span class="conf-meter" title="' + esc(L("识别可信度", "Confidence")) + '">' + pct(it.confidence) + "</span></div>" +
             '<div class="review-body">' + (cur ? '<div><small class="muted">' + esc(L("现在", "Now")) + "</small><p>" + esc(dateRange(cur) + " · " + placeOf(cur)) + "</p></div>" : "") +
             '<div><small class="muted">' + esc(cur ? L("官网显示", "Website says") : L("识别结果", "Found")) + "</small><p><b>" + esc(dateRange(p)) + "</b> · " + esc(placeOf(p) || L("城市未识别", "city not found")) + "</p></div>" +
             '<blockquote>“…' + esc(it.evidence.snippet || "") + '…”</blockquote><a href="' + esc(CN.safeUrl(it.evidence.url) || "#") + '" target="_blank" rel="noopener" class="small">' + esc(L("打开官网核对 ↗", "Check the official page ↗")) + "</a></div>" +
-            '<form class="review-edit" hidden><input name="start" type="date" value="' + esc(p.start) + '"><input name="end" type="date" value="' + esc(p.end) + '">' +
+            '<form class="review-edit" hidden>' + (isNew ? '<input name="acronym" value="' + esc(p.acronym || "") + '" placeholder="' + esc(L("简称", "Acronym")) + '">' +
+              '<input name="name" class="wide-in" value="' + esc(p.name || "") + '" placeholder="' + esc(L("会议全称（不含年份）", "Name (no year)")) + '">' +
+              '<select name="fieldsub"><option value="">' + esc(L("选择领域", "Field")) + "</option>" + CN.fieldOptions(p.field ? (p.sub ? p.field + ":" + p.sub : p.field) : "", true) + "</select>" : "") +
+            '<input name="start" type="date" value="' + esc(p.start) + '"><input name="end" type="date" value="' + esc(p.end) + '">' +
             '<input name="city" value="' + esc(p.city || "") + '" placeholder="' + esc(L("城市", "City")) + '"><select name="country"><option value="">—</option>' + CN.countryOptions(p.country || "") + "</select>" +
             '<input name="link" value="' + esc(p.link || "") + '"></form>' +
             '<div class="row-actions"><button class="btn small" data-act="approve">' + esc(L("通过", "Approve")) + '</button><button class="btn ghost small" data-act="edit">' + esc(L("修改", "Edit")) +
@@ -69,7 +75,12 @@
         var card = b.closest(".review"), id = card.dataset.id, form = $(".review-edit", card), act = b.dataset.act;
         if (act === "edit") { form.hidden = !form.hidden; b.textContent = form.hidden ? L("修改", "Edit") : L("收起", "Close"); return; }
         var payload = { action: act };
-        if (act === "approve" && !form.hidden) payload.edits = { start: form.start.value, end: form.end.value, city: form.city.value, country: form.country.value, link: form.link.value };
+        if (act === "approve" && !form.hidden) {
+          payload.edits = { start: form.start.value, end: form.end.value, city: form.city.value, country: form.country.value, link: form.link.value };
+          if (form.acronym) { var fs = form.fieldsub.value.split(":"); Object.assign(payload.edits, { acronym: form.acronym.value, name: form.name.value, field: fs[0], sub: fs[1] || "" }); }
+        } else if (act === "approve" && card.dataset.kind === "new_series" && !/^[A-Za-z]/.test(($(".review-top b", card).textContent || "").trim())) {
+          form.hidden = false; CN.toast(L("请先补上简称和名称", "Add an acronym and name first"), "bad"); return;
+        }
         CN.api("POST", "/api/admin/review/" + id, payload).then(function () {
           card.remove(); CN.toast(act === "approve" ? L("已更新到数据库", "Saved to the database") : L("已拒绝", "Rejected")); overview(); CN.reloadData();
         }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
@@ -205,6 +216,49 @@
         CN.api("POST", "/api/admin/series", payload).then(function (j) {
           CN.toast(L("系列已创建", "Series created")); CN.reloadData(); location.hash = "#/?tab=series&id=" + j.id;
         }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+      };
+    }
+
+    /* ---------------- discovery sources ---------------- */
+    function sources() {
+      body.innerHTML = '<div class="panel"><div class="panel-head"><h2>' + esc(L("发现来源", "Discovery sources")) + '</h2><button class="btn small" id="run-discover">' + esc(L("立即运行一轮发现", "Run discovery now")) + "</button></div>" +
+        '<p class="muted small">' + esc(L("这些页面会被定期读取（每 6 小时一批，每个来源约每周一次），从中找出数据库里还没有的会议，作为“新会议系列”进入审核队列。最好添加学会的“会议日历 / Events”页面。",
+          "These pages are read regularly (a batch every 6 hours, each source about weekly) to find conferences we don't have yet; they arrive in the review queue as new series. A society's meetings or events page works best.")) + "</p>" +
+        '<form id="srcform" class="inline-form wrapy"><input name="url" type="url" required placeholder="https://society.org/events"><input name="name" placeholder="' + esc(L("学会 / 机构名", "Society or institution")) + '">' +
+        '<select name="fieldsub"><option value="">' + esc(L("领域（可选）", "Field (optional)")) + "</option>" + CN.fieldOptions("", true) + '</select><button class="btn small" type="submit">' + esc(L("添加来源", "Add source")) + "</button></form></div>" +
+        '<div class="table-scroll"><table class="stable"><thead><tr><th>' + esc(L("来源", "Source")) + "</th><th>" + esc(L("领域", "Field")) + "</th><th>" + esc(L("上次读取", "Last read")) + "</th><th>" +
+        esc(L("结果", "Result")) + "</th><th>" + esc(L("累计发现", "Found")) + "</th><th></th></tr></thead><tbody id=\"srows\"></tbody></table></div><div id=\"src-result\"></div>";
+      function load() {
+        CN.api("GET", "/api/admin/sources").then(function (j) {
+          $("#srows").innerHTML = j.sources.map(function (r) {
+            return '<tr data-src="' + r.id + '"><td><b>' + esc(r.name || "—") + '</b><small><a href="' + esc(CN.safeUrl(r.url) || "#") + '" target="_blank" rel="noopener">' + esc(r.url) + "</a></small></td><td>" +
+              esc(r.field ? fieldSubLabel(r.field, r.sub) : "—") + "</td><td>" + esc(r.last_checked_at ? r.last_checked_at.slice(0, 10) : L("未读取", "never")) + "</td><td><small>" + esc(r.last_outcome || "") + "</small></td><td>" + r.found_total +
+              '</td><td class="nowrap"><button class="linkbtn small" data-check="' + r.id + '">' + esc(L("立即读取", "Read now")) + '</button> <label class="small"><input type="checkbox" data-active="' + r.id + '"' + (r.active ? " checked" : "") + "> " + esc(L("启用", "On")) + "</label></td></tr>";
+          }).join("");
+        });
+      }
+      load();
+      $("#srcform").onsubmit = function (e) {
+        e.preventDefault();
+        var fm = e.target, fs = fm.fieldsub.value.split(":");
+        CN.api("POST", "/api/admin/sources", { url: fm.url.value, name: fm.name.value, field: fs[0] || "", sub: fs[1] || "" })
+          .then(function () { fm.reset(); CN.toast(L("已添加", "Added")); load(); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+      };
+      $("#run-discover").onclick = function () { CN.api("POST", "/api/admin/discover/run").then(function () { CN.toast(L("发现任务已开始，结果会进入审核队列", "Discovery started; results go to the review queue")); }); };
+      body.onclick = function (e) {
+        var c = e.target.closest("[data-check]");
+        if (c) {
+          $("#src-result").innerHTML = '<p class="muted small">' + esc(L("正在读取…", "Reading…")) + "</p>";
+          CN.api("POST", "/api/admin/sources/" + c.dataset.check + "/check").then(function (r) {
+            $("#src-result").innerHTML = '<div class="check-box"><b>' + esc(r.ok ? L("读到 " + r.events + " 条会议，新的 " + r.found.length + " 条，已提交审核 " + r.proposed + " 条", r.events + " events, " + r.found.length + " new, " + r.proposed + " sent to review") : L("读取失败：", "Failed: ") + r.reason) +
+              "</b>" + r.found.map(function (f) { return "<p>" + esc(f.start + " " + f.name + (f.city ? " · " + f.city : "")) + "</p>"; }).join("") + "</div>";
+            load(); overview();
+          }).catch(function (err) { $("#src-result").innerHTML = '<p class="muted">' + esc(CN.errText(err)) + "</p>"; });
+        }
+      };
+      body.onchange = function (e) {
+        var a = e.target.closest("[data-active]");
+        if (a) CN.api("PUT", "/api/admin/sources/" + a.dataset.active, { active: a.checked });
       };
     }
 
