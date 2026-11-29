@@ -155,12 +155,25 @@
       '<select name="degree"><option value="">' + esc(L("学位", "Degree")) + "</option>" + DEGREES.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === degree ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>";
   }
   CN.cohortSelects = cohortSelects;
-  // The label next to a friend's name: confirmed, waiting for them, or a prompt to add one. Clicking it opens the picker.
+  // The label next to a friend's name: one colour per kind of relation, the cohort in its own half
+  // ("学生 | 23级博士"), dashed while waiting for confirmation. Clicking it opens the picker.
+  function shortCohort(f) {
+    if (f.relation !== "student" && f.relation !== "advisor") return "";
+    var y = f.cohort ? String(f.cohort).slice(2) : "";
+    return (y ? L(y + "级", "'" + y + " ") : "") + degreeText(f.degree);
+  }
+  function relPill(f, note) {
+    var kind = { colleague: L("同事", "Colleague"), friend: L("朋友", "Friend"), partner: L("伴侣", "Partner"), coauthor: L("合作者", "Co-author"),
+      classmate: L("同学", "Classmate"), advisor: L("导师", "Advisor"), student: L("学生", "Student") }[f.relation] || "";
+    var c = shortCohort(f);
+    return '<span class="rk">' + esc(kind) + "</span>" + (c ? '<span class="rc">' + esc(c.trim()) + "</span>" : "") + (note ? "<em>" + esc(note) + "</em>" : "");
+  }
   function relBadge(f, uid) {
     if (!f.relation) return '<button type="button" class="rel-badge add" data-relpick="' + uid + '">' + esc(L("＋ 关系", "+ Relation")) + "</button>";
-    if (f.relation_ok) return '<button type="button" class="rel-badge" data-relpick="' + uid + '" title="' + esc(L("修改关系", "Change")) + '">' + esc(relText(f)) + "</button>";
-    if (f.relation_by_me) return '<button type="button" class="rel-badge pending" data-relpick="' + uid + '">' + esc(relText(f)) + "<em>" + esc(L("待确认", "pending")) + "</em></button>";
-    return '<span class="rel-badge pending">' + esc(relText(f)) + "<em>" + esc(L("待你确认", "needs you")) + "</em></span>";
+    var cls = "rel-badge r-" + f.relation + (f.relation_ok ? "" : " pending"), title = ' title="' + esc(relText(f)) + '"';
+    if (f.relation_ok) return '<button type="button" class="' + cls + '" data-relpick="' + uid + '"' + title + ">" + relPill(f) + "</button>";
+    if (f.relation_by_me) return '<button type="button" class="' + cls + '" data-relpick="' + uid + '"' + title + ">" + relPill(f, L("待确认", "pending")) + "</button>";
+    return '<span class="' + cls + '"' + title + ">" + relPill(f, L("待你确认", "needs you")) + "</span>";
   }
   // "They are my: colleague / friend / student / …" as a row of choices, hidden until the badge is clicked.
   function relPicker(uid, cur, f) {

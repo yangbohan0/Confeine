@@ -663,10 +663,22 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /* Friends and invitations */
 .friend-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .friend-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.rel-badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--blue-soft); background: var(--blue-soft); color: var(--blue); font: 600 12px/1 var(--sans); cursor: pointer; }
-.rel-badge.add { background: #fff; border: 1px dashed var(--line); color: var(--muted); font-weight: 500; }
-.rel-badge.pending { background: #fff; border: 1px dashed var(--sun); color: #8a5a00; }
-.rel-badge em { font-style: normal; font-weight: 400; color: var(--muted); }
+.rel-badge { display: inline-flex; align-items: stretch; height: 22px; padding: 0; overflow: hidden; border-radius: 999px; border: 1px solid var(--rb, var(--blue-soft)); background: #fff; color: var(--rf, var(--blue)); font: 600 12px/20px var(--sans); cursor: pointer; }
+.rel-badge > span, .rel-badge > em { padding: 0 9px; white-space: nowrap; }
+.rel-badge .rk { background: var(--rbg, var(--blue-soft)); }
+.rel-badge .rc { font-weight: 500; padding: 0 8px; }
+.rel-badge em { font-style: normal; font-weight: 400; color: #8a5a00; padding: 0 8px; }
+.rel-badge.add { padding: 0 9px; border: 1px dashed var(--line); color: var(--muted); font-weight: 500; }
+.rel-badge.soft { padding: 0 9px; }
+.rel-badge.pending { border-style: dashed; }
+/* One colour per relation: advisor gold, student green, colleague blue, friend purple, partner pink, co-author teal. */
+.r-advisor { --rbg: #fff4de; --rf: #8a5a00; --rb: #f0dcae; }
+.r-student { --rbg: #e3f6ee; --rf: #137a55; --rb: #bfe5d3; }
+.r-colleague { --rbg: #e8f0fd; --rf: #2357b5; --rb: #c9dbf7; }
+.r-friend { --rbg: #f0eafc; --rf: #6440b8; --rb: #dacff3; }
+.r-partner { --rbg: #fde8f0; --rf: #b0336a; --rb: #f3c9da; }
+.r-coauthor { --rbg: #e2f5f8; --rf: #0d7488; --rb: #bde3ea; }
+.r-classmate { --rbg: #eef1f5; --rf: #4a5a70; --rb: #d6dde6; }
 span.rel-badge { cursor: default; }
 .rel-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; flex-basis: 100%; }
 .rel-picker[hidden] { display: none; }
