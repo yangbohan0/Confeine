@@ -181,6 +181,13 @@ const USER_COLUMNS = {
   // As a student: the year I started and the degree (filled in at sign-up), used for every advisor/student link.
   cohort: "INTEGER",
   degree: "TEXT NOT NULL DEFAULT ''",
+  // Email reminders (server/notify.js): one switch per kind, the unsubscribe-link token, and when the last digest went out.
+  email_invite: "INTEGER NOT NULL DEFAULT 1",
+  email_friend: "INTEGER NOT NULL DEFAULT 1",
+  email_relation: "INTEGER NOT NULL DEFAULT 1",
+  email_photo: "INTEGER NOT NULL DEFAULT 1",
+  email_token: "TEXT NOT NULL DEFAULT ''",
+  last_email_at: "INTEGER NOT NULL DEFAULT 0",
 };
 
 const EXTRA = `
@@ -223,6 +230,20 @@ CREATE TABLE IF NOT EXISTS devices (
   last_seen  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
 );
 CREATE INDEX IF NOT EXISTS device_user ON devices(user_id);
+-- Email reminders waiting to go out in the next digest (see server/notify.js).
+CREATE TABLE IF NOT EXISTS email_queue (
+  id         INTEGER PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL,
+  actor_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ref        TEXT NOT NULL,
+  zh         TEXT NOT NULL,
+  en         TEXT NOT NULL,
+  link       TEXT NOT NULL DEFAULT '#/messages',
+  created_at INTEGER NOT NULL,
+  sent_at    INTEGER
+);
+CREATE INDEX IF NOT EXISTS email_queue_user ON email_queue(user_id, sent_at);
 CREATE TABLE IF NOT EXISTS email_tokens (
   token_hash TEXT PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

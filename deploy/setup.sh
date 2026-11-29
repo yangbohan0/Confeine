@@ -85,9 +85,12 @@ ADMIN_EMAILS=$ADMIN_EMAIL
 ADMIN_PATH=$ADMIN_PATH
 TRACKER=1
 TRUST_PROXY=1
-# Mail service for work-email verification (see server/mailer.js):
-# MAIL_WEBHOOK_URL=
-# MAIL_WEBHOOK_TOKEN=
+# Mail service for work-email verification and reminder emails (see server/mailer.js and DEPLOY.md):
+# SMTP_HOST=
+# SMTP_PORT=465
+# SMTP_USER=
+# SMTP_PASS=
+# MAIL_FROM=Confeine <notify@mail.example.com>
 # Encrypts the nightly database backups. Keep a copy somewhere safe: without it backups can't be opened.
 BACKUP_PASSPHRASE=$(openssl rand -base64 33 | tr -d '\n')
 EOF

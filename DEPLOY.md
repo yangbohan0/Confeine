@@ -81,7 +81,27 @@ sudo cp /tmp/confeine.db /var/lib/confeine/confeine.db && sudo cp -r /tmp/upload
 sudo chown -R confeine:confeine /var/lib/confeine && sudo systemctl start confeine
 ```
 
+## 开通邮件
+
+网站用 SMTP 发信，任何发信服务都可以（阿里云邮件推送 DirectMail、Amazon SES、SendGrid、Resend 等）。
+
+1. 在发信服务里添加发信域名（建议用子域名，如 `mail.confeine.com`），按它的提示在域名解析里加 SPF、DKIM（最好再加 DMARC）记录，等验证通过。
+2. 建一个发信地址（如 `notify@mail.confeine.com`），设置 SMTP 密码。
+3. 在服务器上编辑 `sudo nano /etc/confeine.env`，加上（服务器地址和端口以发信服务控制台显示的为准）：
+
+   ```
+   SMTP_HOST=smtpdm-ap-southeast-1.aliyun.com
+   SMTP_PORT=465
+   SMTP_USER=notify@mail.confeine.com
+   SMTP_PASS=你在发信服务里设置的 SMTP 密码
+   MAIL_FROM=Confeine <notify@mail.confeine.com>
+   ```
+
+4. `sudo systemctl restart confeine`。在个人设置里给自己的工作邮箱点“发送验证邮件”，收到就说明配置好了；`journalctl -u confeine | grep -i mail` 可以看发信错误。
+
+邮件提醒的规则：有人邀请参会、加好友、请你确认关系（含学术谱系认领）或在照片里标记你，先等 15 分钟（`EMAIL_DELAY_MINUTES`），期间在网站上处理了就不发；同一个人至少隔 6 小时（`EMAIL_GAP_HOURS`）才收下一封，中间的提醒合并成一封。每封邮件都有按类型退订和全部退订的链接，个人设置里也能开关。
+
 ## 可选功能
 
-- **工作邮箱验证邮件**：需要一个发信服务（如阿里云邮件推送 DirectMail、SendGrid、Resend），在 `/etc/confeine.env` 中设置 `MAIL_WEBHOOK_URL`，见 `server/mailer.js`
+- **发邮件（工作邮箱验证 + 邀请/好友/关系确认/照片标记的邮件提醒）**：见下面“开通邮件”。不开通时网站照常运行，只是不发邮件
 - **模拟浏览器读取官网**：`cd /opt/confeine && sudo -u confeine npm install playwright && sudo -u confeine npx playwright install chromium`，然后在设置里加 `TRACKER_BROWSER=1` 并重启（会多占约 300 MB 内存）

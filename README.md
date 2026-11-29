@@ -102,7 +102,9 @@ docker run -d -p 3000:3000 -v confeine-data:/data \
 | `DATA_DIR` | 数据库和上传文件目录，默认 `./var`，务必持久化并备份 |
 | `PUBLIC_URL` | 网站地址，用于验证邮件里的链接 |
 | `COOKIE_SECURE=1` | 使用 HTTPS 时开启 |
-| `MAIL_WEBHOOK_URL` / `MAIL_WEBHOOK_TOKEN` | 发送验证邮件的接口（见 `server/mailer.js`）。正式环境未配置时无法验证工作邮箱 |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `MAIL_FROM` | 发信服务（SMTP，见 `server/mailer.js`）：工作邮箱验证邮件，以及邀请、好友请求、关系确认、照片标记的邮件提醒。端口默认 465（全程加密）；587 会自动升级 STARTTLS。不配置时不发任何邮件，网站照常运行 |
+| `MAIL_WEBHOOK_URL` / `MAIL_WEBHOOK_TOKEN` | 不用 SMTP 时的另一种发信方式：一个接收 JSON 的接口 |
+| `EMAIL_DELAY_MINUTES` / `EMAIL_GAP_HOURS` | 邮件提醒先等多久再发（默认 15 分钟，期间在网站上处理了就不发），以及同一个人两封提醒之间至少隔多久（默认 6 小时，期间的提醒合并成一封） |
 | `ADMIN_EMAILS` | 管理员的登录邮箱（逗号分隔），这些账号可以进入数据中心 |
 | `ADMIN_PATH` | 数据中心（后台）的网址，默认 `/admin`。建议改成只有你知道的地址，比如 `/ops-7f3k` |
 | `TRACKER` | `1` 开启、`0` 关闭自动追踪；正式环境（`NODE_ENV=production`）默认开启，每小时检查一批 |
