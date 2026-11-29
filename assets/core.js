@@ -326,43 +326,6 @@
   CN.circleRoleName = function (role) {
     return { advisor: L("导师", "Advisor"), student: L("学生", "Student"), sibling: L("同门", "Lab-mate"), friend: L("好友", "Friend") }[role] || "";
   };
-  // "你的导师和 3 位同门要去，另有 1 人感兴趣": roles and counts only. Names (often long) are listed
-  // separately, so the line stays short whatever the names are.
-  CN.circleSummary = function (people) {
-    var zh = CN.lang === "zh";
-    function phrase(list) {
-      var by = {}, order = [];
-      list.forEach(function (p) { if (!by[p.role]) { by[p.role] = 0; order.push(p.role); } by[p.role]++; });
-      var parts = order.map(function (r) {
-        var n = by[r];
-        if (zh) return n === 1 ? CN.circleRoleName(r) : n + " 位" + CN.circleRoleName(r);
-        var w = r === "sibling" ? "lab-mate" : r;
-        return n === 1 ? w : n + " " + w + "s";
-      });
-      var last = parts.pop();
-      return parts.length ? parts.join(zh ? "、" : ", ") + (zh ? "和 " : " and ") + last : last;
-    }
-    var going = people.filter(function (p) { return p.status === "going"; });
-    var rest = people.length - going.length;
-    if (zh) {
-      var t = going.length ? "你的" + phrase(going) + "要去" + (rest ? "，另有 " + rest + " 人感兴趣" : "") : "你的" + phrase(people) + "感兴趣";
-      return t.replace(/([\u4e00-\u9fff])(\d)/g, "$1 $2").replace(/(\d)([\u4e00-\u9fff])/g, "$1 $2").replace(/  +/g, " ");
-    }
-    var verb = function (n) { return n === 1 ? " is " : " are "; };
-    return going.length ? "Your " + phrase(going) + verb(going.length) + "going" + (rest ? ", " + rest + " more interested" : "")
-      : "Your " + phrase(people) + verb(people.length) + "interested";
-  };
-  // The travel group a circle member has started or joined there, the one worth joining (advisor's first).
-  CN.circleGroup = function (x) {
-    var p = (x.people || []).filter(function (p) { return p.group && p.group.members < p.group.capacity || p.group && p.group.joined; })[0];
-    return p ? { group: p.group, by: p } : null;
-  };
-  CN.circleFaces = function (people, n, size) {
-    var shown = people.slice(0, n || 4);
-    return '<span class="faces">' + shown.map(function (p) { return CN.avatar(p, size || 24); }).join("") +
-      (people.length > shown.length ? '<span class="more">+' + (people.length - shown.length) + "</span>" : "") + "</span>";
-  };
-
   /* ---------- ranks ---------- */
   CN.rankChips = function (c) {
     return Object.keys(c.rank || {}).map(function (k) {

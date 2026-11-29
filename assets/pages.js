@@ -98,8 +98,9 @@
     a.download = c.id + ".ics"; document.body.appendChild(a); a.click(); a.remove();
   }
 
-  function personRow(u, extra) {
-    return '<li class="person"><a href="#/u/' + u.id + '">' + CN.avatar(u, 40) + '<span class="person-who"><b>' + esc(u.name) +
+  // `tag`: already-escaped HTML after the name, e.g. how this person relates to me.
+  function personRow(u, extra, tag) {
+    return '<li class="person"><a href="#/u/' + u.id + '">' + CN.avatar(u, 40) + '<span class="person-who"><b>' + esc(u.name) + (tag || "") +
       (u.work_domain ? ' <i class="verified" title="' + esc(L("已验证工作邮箱", "Verified work email")) + '">✓</i>' : "") + "</b><small>" +
       esc(CN.userLine(u) || CN.fieldName(u.field, u.sub) || "") + "</small></span></a>" + '<span class="person-meta">' + metricLine(u) + simBadge(u.similarity) + (extra || "") + "</span></li>";
   }
@@ -321,33 +322,25 @@
       var p = near.people[uid];
       return p ? (p.relation ? relLabel(p.relation) : CN.circleRoleName(p.role)) : "";
     }
-    function circleBox() {
-      if (!circle && !Object.keys(near.people).length) return "";
-      var all = detail.going.concat(detail.interested).filter(function (x) { return circleRole(x.id); });
-      var size = circle ? circle.advisors.length + circle.students.length + circle.siblings.length : 0;
-      if (!all.length && !size) return "";
-      var x = { people: all.map(function (u) {
-        var p = near.people[u.id] || {};
-        var g = detail.groups.filter(function (gr) { return gr.members.some(function (m) { return m.id === u.id; }); })[0];
-        return Object.assign({}, u, { role: p.role || "sibling", status: detail.going.some(function (y) { return y.id === u.id; }) ? "going" : "interested",
-          group: g ? { id: g.id, title: g.title, members: g.members.length, capacity: g.capacity, joined: g.joined } : null });
-      }) };
-      var cg = CN.circleGroup(x), act = "";
-      if (all.length && detail.status !== "going") act += '<button class="btn sun small" data-attend="going">' + esc(L("我也去", "I'll go too")) + "</button>";
-      if (cg && !cg.group.joined) act += '<button class="btn ghost small" data-join="' + cg.group.id + '">' + esc(L("加入" + CN.circleRoleName(cg.by.role) + "的小组", "Join their group")) + "</button>";
-      return '<div class="circle-box"><b>' + esc(L("师门和好友", "Your people")) + "</b>" +
-        (all.length ? all.map(function (u) { return '<a href="#/u/' + u.id + '" class="sib">' + CN.avatar(u, 28) + "<span>" + esc(u.name) + "<small>" + esc(circleRole(u.id)) + "</small></span></a>"; }).join("") +
-            '<span class="circle-go"><span class="small">' + esc(CN.circleSummary(x.people)) + "</span>" + act + "</span>"
-          : '<span class="muted small">' + esc(L("师门和好友里还没有人报名这场会议", "None of your people are going yet")) + "</span>") +
-        (size ? '<button class="btn ghost small" data-invite-circle>' + esc(L("邀请师门一起去", "Invite your academic family")) + "</button>" : "") + "</div>";
+    // How each attendee relates to me (导师 / 学生 / 同门 / 好友 or the confirmed relation), as a small tag by
+    // the name. My people come first in each list; there's no separate box, the list itself tells me.
+    function relTag(u) {
+      var r = circleRole(u.id);
+      return r ? '<span class="me-rel r-' + ((near.people[u.id] || {}).role || "sibling") + '">' + esc(r) + "</span>" : "";
+    }
+    function minesFirst(list) {
+      return list.filter(function (u) { return circleRole(u.id); }).concat(list.filter(function (u) { return !circleRole(u.id); }));
     }
     function renderPeople() {
-      var g = detail.going, i = detail.interested;
+      var g = minesFirst(detail.going), i = detail.interested;
       var fans = g.length + i.length; // everyone going is interested too
+      var iMine = i.filter(function (u) { return circleRole(u.id); }), iRest = i.filter(function (u) { return !circleRole(u.id); });
       $("#going-count").textContent = L(g.length + " 人参加 · " + fans + " 人感兴趣", g.length + " going · " + fans + " interested");
-      $("#attendees").innerHTML = circleBox() + (g.length ? '<ul class="people">' + g.map(function (u) { return personRow(u); }).join("") + "</ul>" :
+      $("#attendees").innerHTML = (g.length ? '<ul class="people">' + g.map(function (u) { return personRow(u, "", relTag(u)); }).join("") + "</ul>" :
         '<p class="muted">' + esc(L("还没有学者报名。点“我要参加”，让同行知道你会去。", "No one has signed up yet. Tap \u201cI'm going\u201d so peers know you'll be there.")) + "</p>") +
-        (i.length ? '<h3 class="sub-h">' + esc(g.length ? L("还有这些人感兴趣", "Also interested") : L("感兴趣", "Interested")) + '</h3><div class="avatar-row">' + i.map(function (u) { return '<a href="#/u/' + u.id + '" title="' + esc(u.name) + '">' + CN.avatar(u, 32) + "</a>"; }).join("") + "</div>" : "");
+        (i.length ? '<h3 class="sub-h">' + esc(g.length ? L("还有这些人感兴趣", "Also interested") : L("感兴趣", "Interested")) + "</h3>" +
+          (iMine.length ? '<ul class="people">' + iMine.map(function (u) { return personRow(u, "", relTag(u)); }).join("") + "</ul>" : "") +
+          (iRest.length ? '<div class="avatar-row">' + iRest.map(function (u) { return '<a href="#/u/' + u.id + '" title="' + esc(u.name) + '">' + CN.avatar(u, 32) + "</a>"; }).join("") + "</div>" : "") : "");
     }
     function renderGroups() {
       var gs = detail.groups;
