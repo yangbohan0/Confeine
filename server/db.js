@@ -129,6 +129,20 @@ CREATE TABLE IF NOT EXISTS friends (
 );
 CREATE INDEX IF NOT EXISTS friends_b ON friends(b);
 
+-- Advisors or students who aren't on Confeine yet, added by a scholar to their family tree by name.
+-- role is what the person is to created_by. When someone registers and claims one, the creator confirms
+-- (so nobody can step into another's tree), and it becomes a confirmed advisor/student friendship.
+CREATE TABLE IF NOT EXISTS placeholders (
+  id          INTEGER PRIMARY KEY,
+  created_by  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role        TEXT NOT NULL CHECK (role IN ('advisor','student')),
+  name        TEXT NOT NULL,
+  institution TEXT NOT NULL DEFAULT '',
+  claimed_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX IF NOT EXISTS placeholder_by ON placeholders(created_by);
+
 -- Invitations to a conference: to a scholar on the site (to_user), or a link anyone
 -- can open (token). Accepting marks the conference and joins the inviter's travel group.
 CREATE TABLE IF NOT EXISTS invites (
@@ -161,6 +175,12 @@ const USER_COLUMNS = {
   metrics_updated: "TEXT NOT NULL DEFAULT ''",
   banned: "INTEGER NOT NULL DEFAULT 0",
   terms_accepted_at: "TEXT NOT NULL DEFAULT ''",
+  // Who can see this scholar's advisors and students in the academic family tree (1 = everyone).
+  show_advisors: "INTEGER NOT NULL DEFAULT 1",
+  show_students: "INTEGER NOT NULL DEFAULT 1",
+  // As a student: the year I started and the degree (filled in at sign-up), used for every advisor/student link.
+  cohort: "INTEGER",
+  degree: "TEXT NOT NULL DEFAULT ''",
 };
 
 const EXTRA = `
@@ -211,6 +231,13 @@ CREATE TABLE IF NOT EXISTS email_tokens (
 );
 `;
 
+// Advisor/student relations carry the student's cohort (year they started) and degree,
+// so an advisor's many students can be told apart and classmates can find each other.
+const TABLE_COLUMNS = {
+  friends: { cohort: "INTEGER", degree: "TEXT NOT NULL DEFAULT ''" },
+  placeholders: { cohort: "INTEGER", degree: "TEXT NOT NULL DEFAULT ''" },
+};
+
 function open(file) {
   const db = new DatabaseSync(file);
   db.exec(SCHEMA);
@@ -219,6 +246,16 @@ function open(file) {
     if (!have.has(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
   }
   db.exec(EXTRA);
+  // Columns added to other tables after their first release.
+  for (const [table, cols] of Object.entries(TABLE_COLUMNS)) {
+    const got = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
+    for (const [col, def] of Object.entries(cols)) {
+      if (!got.has(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+    }
+  }
+  // Blocking ends a friendship (and the relation on it); clear any left from before that rule.
+  db.exec(`DELETE FROM friends WHERE EXISTS (SELECT 1 FROM blocks k WHERE (k.user_id = friends.a AND k.blocked_id = friends.b)
+                                                                  OR (k.user_id = friends.b AND k.blocked_id = friends.a))`);
   return db;
 }
 
