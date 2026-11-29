@@ -65,7 +65,9 @@
   CN.me = null;          // signed-in user
   CN.myAttendance = {};  // confId -> going | interested
   CN.unread = 0;
-  CN.pendingTags = 0; // photos others tagged me in, waiting for my answer
+  // Things waiting for my answer: photo tags, friend requests (and relations to confirm), invitations.
+  CN.pending = { tags: 0, friends: 0, invites: 0 };
+  CN.pendingTotal = function () { return (CN.pending.tags || 0) + (CN.pending.friends || 0) + (CN.pending.invites || 0); };
   CN.blocked = {};       // userId -> true, people I blocked
   CN.config = { imageProxy: true };
 
@@ -216,10 +218,11 @@
       var msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
       listeners.forEach(function (fn) { fn(msg); });
     });
-    // Someone tagged me in a photo: update the badge.
-    es.addEventListener("tags", function (ev) {
-      try { CN.pendingTags = JSON.parse(ev.data).pending || 0; } catch (e) { return; }
+    // A tag, friend request or invitation arrived: update the badge.
+    es.addEventListener("pending", function (ev) {
+      try { CN.pending = JSON.parse(ev.data) || CN.pending; } catch (e) { return; }
       if (CN.renderBadge) CN.renderBadge();
+      if (CN.onPending) CN.onPending();
     });
   };
 

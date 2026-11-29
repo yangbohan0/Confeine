@@ -28,6 +28,7 @@
     Push.addListener("pushNotificationActionPerformed", function (a) {
       var data = (a && a.notification && a.notification.data) || {};
       if (data.room) location.hash = "#/messages/" + encodeURIComponent(data.room);
+      else if (data.link && /^#\//.test(data.link)) location.hash = data.link; // friend requests, invitations, photo tags
     });
     if (platform === "android" && Push.createChannel) {
       Push.createChannel({ id: "messages", name: "Messages", description: "Direct and group messages", importance: 4, visibility: 1 }).catch(function () {});

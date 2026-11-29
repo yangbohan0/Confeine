@@ -111,6 +111,38 @@ CREATE TABLE IF NOT EXISTS photo_tags (
   PRIMARY KEY (photo_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS tag_user ON photo_tags(user_id, status);
+
+-- Friends: one row per pair (a < b). A relation (colleague, co-author, classmate,
+-- advisor and student) is proposed by one of them and shown only once the other confirms.
+CREATE TABLE IF NOT EXISTS friends (
+  a            INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  b            INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  requested_by INTEGER NOT NULL,
+  status       TEXT NOT NULL CHECK (status IN ('pending','accepted')),
+  relation     TEXT NOT NULL DEFAULT '',
+  advisor      INTEGER,
+  relation_by  INTEGER,
+  relation_ok  INTEGER NOT NULL DEFAULT 0,
+  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  PRIMARY KEY (a, b),
+  CHECK (a < b)
+);
+CREATE INDEX IF NOT EXISTS friends_b ON friends(b);
+
+-- Invitations to a conference: to a scholar on the site (to_user), or a link anyone
+-- can open (token). Accepting marks the conference and joins the inviter's travel group.
+CREATE TABLE IF NOT EXISTS invites (
+  id         INTEGER PRIMARY KEY,
+  conf_id    TEXT NOT NULL,
+  from_user  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  to_user    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  token      TEXT UNIQUE,
+  group_id   INTEGER,
+  status     TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','declined')),
+  uses       INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX IF NOT EXISTS inv_to ON invites(to_user, status);
 `;
 
 // Columns added after the first release; added to existing databases on start.

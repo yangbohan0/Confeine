@@ -405,8 +405,12 @@ function createApp(opts = {}) {
     const r = q("INSERT INTO users (email, pass_hash, name, institution, field, sub, country, terms_accepted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
       .run(email, hashPassword(password), name, str(b.institution, 120, "institution"), str(b.field, 20, "field"),
         str(b.sub, 20, "sub"), str(b.country, 2, "country").toUpperCase(), now());
-    const token = startSession(req, res, Number(r.lastInsertRowid));
-    return Object.assign({ user: selfUser(Number(r.lastInsertRowid)) }, token ? { token } : {});
+    const newId = Number(r.lastInsertRowid);
+    const token = startSession(req, res, newId);
+    // Signed up from an invitation link: say yes to it straight away.
+    let joined = null;
+    if (b.invite) { try { joined = acceptLink(linkInvite(String(b.invite)), selfUser(newId), "going"); } catch { joined = null; } }
+    return Object.assign({ user: selfUser(newId), joined }, token ? { token } : {});
   });
 
   route("POST", "/api/login", async (req, res) => {
@@ -432,7 +436,7 @@ function createApp(opts = {}) {
                       WHERE rm.user_id = ? AND m.id > rm.last_read AND m.user_id != ? AND rm.room NOT LIKE 'conf:%'`).get(ctx.user.id, ctx.user.id).n;
     const going = q("SELECT conf_id, status FROM attendance WHERE user_id = ?").all(ctx.user.id);
     const blocked = q(`SELECT ${USER_COLS} FROM blocks b JOIN users u ON u.id = b.blocked_id WHERE b.user_id = ?`).all(ctx.user.id).map(publicUser);
-    return { user: ctx.user, unread, pendingTags: pendingTagCount(ctx.user.id), attendance: Object.fromEntries(going.map((g) => [g.conf_id, g.status])), blocked };
+    return { user: ctx.user, unread, pending: pendingCounts(ctx.user.id), attendance: Object.fromEntries(going.map((g) => [g.conf_id, g.status])), blocked };
   });
 
   route("PUT", "/api/me", async (req, res, ctx) => {
@@ -717,12 +721,254 @@ function createApp(opts = {}) {
                         AND p.id IN (SELECT photo_id FROM photo_tags WHERE user_id = ? AND status = 'approved') ORDER BY p.id DESC LIMIT 24`).all(ctx.user.id, u.id);
       const ids = new Set(q(`SELECT a1.conf_id FROM attendance a1 JOIN attendance a2 ON a2.conf_id = a1.conf_id
                              WHERE a1.user_id = ? AND a2.user_id = ? AND a1.status = 'going' AND a2.status = 'going'`).all(ctx.user.id, u.id).map((r) => r.conf_id));
-      for (const p of both) ids.add(p.conf_id);
+      for (const p of both) if (p.conf_id) ids.add(p.conf_id);
       together = { conferences: [...ids].map(confCard).filter(Boolean).sort((a, b) => b.start.localeCompare(a.start)), photos: both.map((p) => photoOut(p, ctx.user)) };
     }
+    // Advisors and students both sides confirmed are public; so is the number of friends.
+    const rel = q(`SELECT f.advisor, ${USER_COLS} FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END
+                   WHERE (f.a = ? OR f.b = ?) AND f.status = 'accepted' AND f.relation = 'advisor' AND f.relation_ok = 1 AND u.banned = 0`).all(u.id, u.id, u.id);
+    const relations = { advisors: rel.filter((r) => r.advisor === r.id).map(publicUser), students: rel.filter((r) => r.advisor === u.id).map(publicUser) };
+    const friendCount = q("SELECT COUNT(*) n FROM friends WHERE (a = ? OR b = ?) AND status = 'accepted'").get(u.id, u.id).n;
+    const friendship = ctx.user && ctx.user.id !== u.id ? friendView(friendRow(ctx.user.id, u.id), ctx.user.id) : null;
     return { user: u, publications: pubs, attendance: att.map((a) => Object.assign(a, { conf: confCard(a.conf_id) })),
-      photos: theirPhotos.map((p) => photoOut(p, ctx.user)), together };
+      photos: theirPhotos.map((p) => photoOut(p, ctx.user)), together, friendship, relations, friend_count: friendCount };
   });
+
+
+  /* ---------------- friends ---------------- */
+  const RELATIONS = new Set(["colleague", "coauthor", "classmate", "advisor"]);
+  const pair = (x, y) => (x < y ? [x, y] : [y, x]);
+  function friendRow(x, y) { const [a, b] = pair(x, y); return q("SELECT * FROM friends WHERE a = ? AND b = ?").get(a, b); }
+  // How a friendship looks to `me`: the relation as seen from my side ("advisor" = they are my advisor).
+  function friendView(row, me) {
+    if (!row) return { status: "none" };
+    const other = row.a === me ? row.b : row.a;
+    const status = row.status === "accepted" ? "friends" : row.requested_by === me ? "outgoing" : "incoming";
+    let relation = row.relation;
+    if (relation === "advisor") relation = row.advisor === other ? "advisor" : "student";
+    return { status, relation, relation_ok: !!row.relation_ok, relation_by_me: row.relation_by === me, since: row.created_at };
+  }
+  // Counts that drive the badge: photo tags, friend requests and invitations waiting for an answer.
+  function pendingCounts(userId) {
+    return {
+      tags: pendingTagCount(userId),
+      friends: q("SELECT COUNT(*) n FROM friends WHERE (a = ? OR b = ?) AND status = 'pending' AND requested_by != ?").get(userId, userId, userId).n
+        + q("SELECT COUNT(*) n FROM friends WHERE (a = ? OR b = ?) AND status = 'accepted' AND relation != '' AND relation_ok = 0 AND relation_by != ?").get(userId, userId, userId).n,
+      invites: q("SELECT COUNT(*) n FROM invites WHERE to_user = ? AND status = 'pending'").get(userId).n,
+    };
+  }
+  // Tell someone's open pages (badge) and phones about something new for them.
+  function nudge(userId, note) {
+    const data = `event: pending\ndata: ${JSON.stringify(pendingCounts(userId))}\n\n`;
+    for (const st of streams.get(userId) || []) st.res.write(data);
+    if (!note) return;
+    const devices = q("SELECT token, platform FROM devices WHERE user_id = ?").all(userId);
+    if (devices.length) pusher.send(devices, note).then((bad) => { for (const t of bad) q("DELETE FROM devices WHERE token = ?").run(t); }).catch(() => {});
+  }
+  function otherUser(id, me) {
+    const row = q(`SELECT ${USER_COLS} FROM users u WHERE u.id = ? AND u.banned = 0`).get(+id || 0);
+    if (!row) throw new HttpError(404, "user_not_found");
+    if (row.id === me.id) throw new HttpError(400, "cannot_befriend_yourself");
+    if (blockedSet(me.id).has(row.id)) throw new HttpError(403, "blocked");
+    return row;
+  }
+  function makeFriends(x, y, requestedBy) {
+    const [a, b] = pair(x, y);
+    q(`INSERT INTO friends (a, b, requested_by, status) VALUES (?, ?, ?, 'accepted')
+       ON CONFLICT(a, b) DO UPDATE SET status = 'accepted'`).run(a, b, requestedBy);
+  }
+
+  route("GET", "/api/friends", (req, res, ctx) => {
+    const me = ctx.user.id;
+    const rows = q(`SELECT f.*, ${USER_COLS} FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END
+                    WHERE (f.a = ? OR f.b = ?) AND u.banned = 0 ORDER BY f.created_at DESC`).all(me, me, me);
+    const out = { friends: [], incoming: [], outgoing: [] };
+    for (const r of rows) {
+      const v = friendView(r, me);
+      const item = Object.assign({ user: publicUser(r) }, v);
+      (v.status === "friends" ? out.friends : v.status === "incoming" ? out.incoming : out.outgoing).push(item);
+    }
+    return out;
+  }, true);
+
+  // Send a friend request (accepts theirs if they already asked). Optional relation proposal.
+  route("POST", "/api/friends/(\\d+)", async (req, res, ctx, m) => {
+    limit(req, "friend", 60, 3600e3);
+    const other = otherUser(m[1], ctx.user);
+    const b = await json(req);
+    const row = friendRow(ctx.user.id, other.id);
+    if (row && row.status === "accepted") return friendView(row, ctx.user.id);
+    if (row && row.requested_by !== ctx.user.id) {
+      q("UPDATE friends SET status = 'accepted' WHERE a = ? AND b = ?").run(row.a, row.b);
+      nudge(other.id, { title: ctx.user.name, body: "accepted your friend request on Confeine", data: { link: "#/u/" + ctx.user.id } });
+    } else if (!row) {
+      const [a, bb] = pair(ctx.user.id, other.id);
+      q("INSERT INTO friends (a, b, requested_by, status) VALUES (?, ?, ?, 'pending')").run(a, bb, ctx.user.id);
+      nudge(other.id, { title: ctx.user.name, body: "wants to be your friend on Confeine", data: { link: "#/friends" } });
+    }
+    if (b.relation) setRelation(ctx.user, other.id, b.relation);
+    return friendView(friendRow(ctx.user.id, other.id), ctx.user.id);
+  }, true);
+
+  // Remove a friend, cancel my request or decline theirs.
+  route("DELETE", "/api/friends/(\\d+)", (req, res, ctx, m) => {
+    const [a, b] = pair(ctx.user.id, +m[1]);
+    q("DELETE FROM friends WHERE a = ? AND b = ?").run(a, b);
+    return { status: "none" };
+  }, true);
+
+  // Propose how we know each other. relation: colleague | coauthor | classmate | advisor (they are my advisor) | student (they are my student) | "" (none).
+  function setRelation(me, otherId, relation) {
+    const row = friendRow(me.id, otherId);
+    if (!row) throw new HttpError(404, "not_friends");
+    if (!relation) { q("UPDATE friends SET relation = '', advisor = NULL, relation_by = NULL, relation_ok = 0 WHERE a = ? AND b = ?").run(row.a, row.b); return; }
+    const kind = relation === "student" ? "advisor" : relation;
+    if (!RELATIONS.has(kind)) throw new HttpError(400, "invalid_relation");
+    const advisor = relation === "advisor" ? otherId : relation === "student" ? me.id : null;
+    q("UPDATE friends SET relation = ?, advisor = ?, relation_by = ?, relation_ok = 0 WHERE a = ? AND b = ?").run(kind, advisor, me.id, row.a, row.b);
+    if (row.status === "accepted") nudge(otherId, { title: me.name, body: "asked you to confirm how you know each other", data: { link: "#/friends" } });
+  }
+  route("PUT", "/api/friends/(\\d+)/relation", async (req, res, ctx, m) => {
+    const other = otherUser(m[1], ctx.user);
+    setRelation(ctx.user, other.id, str((await json(req)).relation, 20, "relation"));
+    return friendView(friendRow(ctx.user.id, other.id), ctx.user.id);
+  }, true);
+  route("POST", "/api/friends/(\\d+)/relation/confirm", (req, res, ctx, m) => {
+    const row = friendRow(ctx.user.id, +m[1]);
+    if (!row || row.status !== "accepted" || !row.relation || row.relation_by === ctx.user.id) throw new HttpError(404, "nothing_to_confirm");
+    q("UPDATE friends SET relation_ok = 1 WHERE a = ? AND b = ?").run(row.a, row.b);
+    return friendView(friendRow(ctx.user.id, +m[1]), ctx.user.id);
+  }, true);
+
+  // A photo of the two of us, not tied to a conference (or tied to one with ?conf=).
+  route("POST", "/api/friends/(\\d+)/photos", async (req, res, ctx, m, query) => {
+    limit(req, "upload", 30, 3600e3);
+    const other = otherUser(m[1], ctx.user);
+    const row = friendRow(ctx.user.id, other.id);
+    if (!row || row.status !== "accepted") throw new HttpError(403, "not_friends");
+    const confId = str(query.get("conf"), 80, "conf");
+    if (confId) conf(confId);
+    const caption = str(query.get("caption"), 140, "caption");
+    screen(caption);
+    const file = await saveUpload(req);
+    const id = Number(q("INSERT INTO photos (conf_id, user_id, file, caption) VALUES (?, ?, ?, ?)").run(confId || "", ctx.user.id, file, caption).lastInsertRowid);
+    q("INSERT INTO photo_tags (photo_id, user_id, tagged_by, status) VALUES (?, ?, ?, 'approved')").run(id, ctx.user.id, ctx.user.id);
+    q("INSERT INTO photo_tags (photo_id, user_id, tagged_by, status) VALUES (?, ?, ?, 'pending')").run(id, other.id, ctx.user.id);
+    nudge(other.id, { title: ctx.user.name, body: "shared a photo of you two", data: { link: "#/messages" } });
+    return { id, file };
+  }, true);
+
+  /* ---------------- conference invitations ---------------- */
+  function inviteOut(inv, viewer) {
+    const from = q(`SELECT ${USER_COLS} FROM users u WHERE u.id = ?`).get(inv.from_user);
+    const g = inv.group_id && q("SELECT * FROM groups WHERE id = ?").get(inv.group_id);
+    return { id: inv.id, conf_id: inv.conf_id, conf: confCard(inv.conf_id), from: publicUser(from), status: inv.status, created_at: inv.created_at,
+      group: g ? { id: g.id, title: g.title, members: q("SELECT COUNT(*) n FROM room_members WHERE room = ?").get("group:" + g.id).n, capacity: g.capacity } : null };
+  }
+  // The travel group invitees join: the one I'm in for this conference, or a new one.
+  function inviteGroup(user, confId, b) {
+    if (b.group === "none") return null;
+    const mine = q(`SELECT g.id FROM groups g JOIN room_members rm ON rm.room = 'group:' || g.id AND rm.user_id = ?
+                    WHERE g.conf_id = ? ORDER BY g.id LIMIT 1`).get(user.id, confId);
+    if (mine) return mine.id;
+    if (b.group !== "new") return null;
+    const title = str(b.group_title, 80, "group_title") || user.name + " +";
+    screen(title);
+    const gid = Number(q("INSERT INTO groups (conf_id, owner_id, title, capacity) VALUES (?, ?, ?, ?)").run(confId, user.id, title, 12).lastInsertRowid);
+    join("group:" + gid, user.id);
+    q("INSERT INTO attendance (user_id, conf_id, status) VALUES (?, ?, 'going') ON CONFLICT(user_id, conf_id) DO UPDATE SET status = 'going'").run(user.id, confId);
+    join("conf:" + confId, user.id);
+    return gid;
+  }
+  // Saying yes: mark the conference, join its discussion and the inviter's group.
+  function acceptInvite(inv, user, status) {
+    const st = status === "interested" ? "interested" : "going";
+    q(`INSERT INTO attendance (user_id, conf_id, status) VALUES (?, ?, ?)
+       ON CONFLICT(user_id, conf_id) DO UPDATE SET status = CASE WHEN attendance.status = 'going' THEN 'going' ELSE excluded.status END`).run(user.id, inv.conf_id, st);
+    join("conf:" + inv.conf_id, user.id);
+    let room = null;
+    const g = inv.group_id && q("SELECT * FROM groups WHERE id = ?").get(inv.group_id);
+    if (g && st === "going") {
+      room = "group:" + g.id;
+      if (!isMember(room, user.id) && q("SELECT COUNT(*) n FROM room_members WHERE room = ?").get(room).n < g.capacity) {
+        join(room, user.id);
+        postMessage(room, user.id, "👋 " + user.name + " joined", true);
+      } else if (!isMember(room, user.id)) room = null;
+    }
+    invalidateStats();
+    return { status: st, room };
+  }
+
+  // Invite scholars on the site (by id: from search or from my friends).
+  route("POST", "/api/conferences/([^/]+)/invites", async (req, res, ctx, m) => {
+    limit(req, "invite", 100, 3600e3);
+    const id = decodeURIComponent(m[1]);
+    const c = conf(id);
+    const b = await json(req);
+    const ids = [...new Set((Array.isArray(b.user_ids) ? b.user_ids : []).map(Number).filter(Boolean))].slice(0, 50);
+    if (!ids.length) throw new HttpError(400, "nobody_to_invite");
+    const groupId = inviteGroup(ctx.user, id, b);
+    const hidden = blockedSet(ctx.user.id);
+    let sent = 0;
+    for (const uid of ids) {
+      if (uid === ctx.user.id || hidden.has(uid) || !q("SELECT 1 FROM users WHERE id = ? AND banned = 0").get(uid)) continue;
+      if (q("SELECT 1 FROM invites WHERE conf_id = ? AND from_user = ? AND to_user = ? AND status = 'pending'").get(id, ctx.user.id, uid)) continue;
+      q("INSERT INTO invites (conf_id, from_user, to_user, group_id) VALUES (?, ?, ?, ?)").run(id, ctx.user.id, uid, groupId);
+      nudge(uid, { title: ctx.user.name, body: `invites you to ${c.acronym} ${c.year}`, data: { link: "#/messages" } });
+      sent++;
+    }
+    return { sent, group_id: groupId };
+  }, true);
+
+  // A link for people who aren't on Confeine yet (or anyone): opening it, signing up and saying yes
+  // marks the conference, joins my group and makes us friends.
+  route("POST", "/api/conferences/([^/]+)/invite-link", async (req, res, ctx, m) => {
+    limit(req, "invite", 100, 3600e3);
+    const id = decodeURIComponent(m[1]);
+    conf(id);
+    const b = await json(req);
+    const groupId = inviteGroup(ctx.user, id, b);
+    let inv = q("SELECT * FROM invites WHERE conf_id = ? AND from_user = ? AND token IS NOT NULL AND group_id IS ?").get(id, ctx.user.id, groupId);
+    if (!inv) {
+      const token = crypto.randomBytes(9).toString("base64url");
+      q("INSERT INTO invites (conf_id, from_user, token, group_id) VALUES (?, ?, ?, ?)").run(id, ctx.user.id, token, groupId);
+      inv = q("SELECT * FROM invites WHERE token = ?").get(token);
+    }
+    return { token: inv.token, group_id: groupId };
+  }, true);
+
+  route("GET", "/api/invites", (req, res, ctx) => {
+    const rows = q("SELECT * FROM invites WHERE to_user = ? AND status = 'pending' ORDER BY id DESC LIMIT 50").all(ctx.user.id);
+    const hidden = blockedSet(ctx.user.id);
+    return { invites: rows.filter((r) => !hidden.has(r.from_user) && confCard(r.conf_id)).map((r) => inviteOut(r, ctx.user)) };
+  }, true);
+  route("POST", "/api/invites/(\\d+)/(accept|decline)", async (req, res, ctx, m) => {
+    const inv = q("SELECT * FROM invites WHERE id = ? AND to_user = ?").get(+m[1], ctx.user.id);
+    if (!inv) throw new HttpError(404, "invite_not_found");
+    if (m[2] === "decline") { q("UPDATE invites SET status = 'declined' WHERE id = ?").run(inv.id); return { ok: true }; }
+    const out = acceptInvite(inv, ctx.user, (await json(req)).status);
+    q("UPDATE invites SET status = 'accepted' WHERE id = ?").run(inv.id);
+    nudge(inv.from_user, { title: ctx.user.name, body: "accepted your invitation", data: { link: "#/c/" + inv.conf_id } });
+    return out;
+  }, true);
+
+  // The page behind an invitation link (public, so people can see it before signing up).
+  function linkInvite(token) {
+    const inv = /^[A-Za-z0-9_-]{8,40}$/.test(token || "") && q("SELECT * FROM invites WHERE token = ?").get(token);
+    if (!inv || !confCard(inv.conf_id)) throw new HttpError(404, "invite_not_found");
+    return inv;
+  }
+  route("GET", "/api/join/([^/]+)", (req, res, ctx, m) => ({ invite: inviteOut(linkInvite(m[1]), ctx.user) }));
+  function acceptLink(inv, user, status) {
+    const out = acceptInvite(inv, user, status);
+    if (inv.from_user !== user.id) {
+      if (!blockedSet(user.id).has(inv.from_user)) makeFriends(user.id, inv.from_user, inv.from_user);
+      q("UPDATE invites SET uses = uses + 1 WHERE id = ?").run(inv.id);
+      nudge(inv.from_user, { title: user.name, body: "joined from your invitation", data: { link: "#/u/" + user.id } });
+    }
+    return out;
+  }
+  route("POST", "/api/join/([^/]+)", async (req, res, ctx, m) => acceptLink(linkInvite(m[1]), ctx.user, (await json(req)).status), true);
 
   /* ---------------- conference submissions ---------------- */
   const FIELD_SUBS = (() => {
@@ -1253,11 +1499,7 @@ function createApp(opts = {}) {
     const had = q("SELECT status FROM photo_tags WHERE photo_id = ? AND user_id = ?").get(photo.id, who.id);
     if (!had) q("INSERT INTO photo_tags (photo_id, user_id, tagged_by, status) VALUES (?, ?, ?, ?)").run(photo.id, who.id, ctx.user.id, self ? "approved" : "pending");
     else if (self && had.status === "pending") q("UPDATE photo_tags SET status = 'approved' WHERE photo_id = ? AND user_id = ?").run(photo.id, who.id);
-    if (!self && !had) {
-      // Tell the tagged person's open pages, so their badge updates at once.
-      const data = `event: tags\ndata: ${JSON.stringify({ pending: pendingTagCount(who.id) })}\n\n`;
-      for (const st of streams.get(who.id) || []) st.res.write(data);
-    }
+    if (!self && !had) nudge(who.id, { title: ctx.user.name, body: "tagged you in a conference photo", data: { link: "#/messages" } });
     return { tags: photoTags([photo.id], ctx.user)[photo.id] || [] };
   }, true);
 
@@ -1464,6 +1706,9 @@ function createApp(opts = {}) {
     if (pathname === "/" || pathname === "/index.html") return sendFile(res, path.join(ROOT, "index.html"), "no-cache");
     // Plain addresses for app-store listings: privacy policy, terms and support.
     const SHORT = { "/privacy": "/#/privacy", "/terms": "/#/terms", "/support": "/#/support" };
+    // Invitation links: confeine.com/j/<token> opens the invitation page.
+    const jm = /^\/j\/([A-Za-z0-9_-]{8,40})$/.exec(pathname);
+    if (jm) { res.writeHead(302, { Location: "/#/join/" + jm[1] }); res.end(); return; }
     if (SHORT[pathname.replace(/\/$/, "")]) { res.writeHead(302, { Location: SHORT[pathname.replace(/\/$/, "")] }); res.end(); return; }
     if (pathname === adminPath || pathname === adminPath + "/") {
       res.setHeader("X-Robots-Tag", "noindex, nofollow");

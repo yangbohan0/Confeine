@@ -10,7 +10,7 @@
   CN.setBlocked = setBlocked;
   CN.refreshUnread = function () {
     if (!CN.me) return Promise.resolve();
-    return CN.api("GET", "/api/me").then(function (j) { CN.unread = j.unread || 0; CN.pendingTags = j.pendingTags || 0; CN.myAttendance = j.attendance || {}; setBlocked(j.blocked); renderBadge(); }).catch(function () {});
+    return CN.api("GET", "/api/me").then(function (j) { CN.unread = j.unread || 0; CN.pending = j.pending || CN.pending; CN.myAttendance = j.attendance || {}; setBlocked(j.blocked); renderBadge(); }).catch(function () {});
   };
   // In the mobile apps the main sections sit in a bottom tab bar, as in other phone apps.
   var TAB_ICONS = {
@@ -36,7 +36,7 @@
 
   // Unread messages plus photo tags waiting for an answer.
   function renderBadge() {
-    var n = (CN.unread || 0) + (CN.pendingTags || 0), txt = n > 99 ? "99+" : n;
+    var n = (CN.unread || 0) + CN.pendingTotal(), txt = n > 99 ? "99+" : n;
     var b = $("#nav-unread");
     if (b) { b.textContent = txt; b.hidden = !n; }
     var t = $("#tab-unread");
@@ -72,7 +72,7 @@
     if (lo) lo.addEventListener("click", function () {
       (CN.mobile ? CN.mobile.signOut() : Promise.resolve()).then(function () { return CN.api("POST", "/api/logout"); }).then(function () {
         if (CN.APP) CN.setToken(null);
-        CN.me = null; CN.unread = 0; CN.pendingTags = 0; CN.myAttendance = {}; CN.watchRooms([]); location.hash = "#/"; route();
+        CN.me = null; CN.unread = 0; CN.pending = { tags: 0, friends: 0, invites: 0 }; CN.myAttendance = {}; CN.watchRooms([]); location.hash = "#/"; route();
       });
     });
   };
@@ -93,7 +93,7 @@
     var query = new URLSearchParams(qs.split("#")[0]);
     var parts = path.split("/").filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
     var name = parts[0] || "home", arg = parts.slice(1).join("/");
-    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", terms: "terms", privacy: "privacy", support: "support" };
+    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join" };
     return { name: map[name] || "missing", arg: arg, query: query, path: path };
   }
 
@@ -129,7 +129,7 @@
       CN.api("GET", "/api/stats").catch(function () { return { conferences: {}, scholars: 0 }; }),
       CN.api("GET", "/api/config").catch(function () { return {}; }),
     ]).then(function (r) {
-      CN.me = r[0].user || null; CN.unread = r[0].unread || 0; CN.pendingTags = r[0].pendingTags || 0; CN.myAttendance = r[0].attendance || {}; setBlocked(r[0].blocked);
+      CN.me = r[0].user || null; CN.unread = r[0].unread || 0; CN.pending = r[0].pending || CN.pending; CN.myAttendance = r[0].attendance || {}; setBlocked(r[0].blocked);
       CN.stats = r[1]; CN.config = Object.assign(CN.config, r[2]);
       if (CN.me) CN.watchRooms([]);
     });

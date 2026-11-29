@@ -315,12 +315,12 @@ test("photo tags: self-tag counts at once, others need consent; shared history o
   const seen = (await call("rex", "GET", `/api/conferences/${PAST.id}`)).json.photos.find((p) => p.id === photo.id);
   assert.ok(seen, "photo ids in the conference album are photo ids");
   assert.equal(seen.tags.length, 1, "others don't see pending tags");
-  assert.equal((await call("quinn", "GET", "/api/me")).json.pendingTags, 1);
+  assert.equal((await call("quinn", "GET", "/api/me")).json.pending.tags, 1);
   assert.equal((await call("quinn", "GET", "/api/me/tags")).json.pending[0].id, photo.id);
   // Only Quinn can approve.
   assert.equal((await call("pia", "POST", `/api/photos/${photo.id}/tags/${quinn.id}/approve`)).status, 403);
   assert.equal((await call("quinn", "POST", `/api/photos/${photo.id}/tags/${quinn.id}/approve`)).status, 200);
-  assert.equal((await call("quinn", "GET", "/api/me")).json.pendingTags, 0);
+  assert.equal((await call("quinn", "GET", "/api/me")).json.pending.tags, 0);
 
   // Pia's view of Quinn: the conference they both went to and their photo together.
   const prof = (await call("pia", "GET", `/api/users/${quinn.id}`)).json;
@@ -336,4 +336,63 @@ test("photo tags: self-tag counts at once, others need consent; shared history o
   // Blocked people can't tag each other.
   await call("quinn", "POST", `/api/blocks/${pia.id}`);
   assert.equal((await call("pia", "POST", `/api/photos/${photo.id}/tags`, { user_id: quinn.id })).status, 403);
+});
+
+test("friends: request, accept, relation needs the other's confirmation; advisor shows on both profiles", async () => {
+  const prof = await register("prof"), stu = await register("stu");
+  let r = await call("prof", "POST", `/api/friends/${stu.id}`, { relation: "student" }); // "stu is my student"
+  assert.equal(r.json.status, "outgoing");
+  assert.equal((await call("stu", "GET", "/api/me")).json.pending.friends, 1);
+  r = await call("stu", "GET", "/api/friends");
+  assert.equal(r.json.incoming[0].user.id, prof.id);
+  r = await call("stu", "POST", `/api/friends/${prof.id}`, {}); // accepting = asking back
+  assert.equal(r.json.status, "friends");
+  assert.equal(r.json.relation, "advisor", "from stu's side, prof is the advisor");
+  assert.equal(r.json.relation_ok, false);
+  // Not public until stu confirms.
+  assert.equal((await call("x", "GET", `/api/users/${stu.id}`)).json.relations.advisors.length, 0);
+  assert.equal((await call("prof", "POST", `/api/friends/${stu.id}/relation/confirm`)).status, 404, "the proposer can't confirm");
+  assert.equal((await call("stu", "POST", `/api/friends/${prof.id}/relation/confirm`)).json.relation_ok, true);
+  assert.equal((await call("x", "GET", `/api/users/${stu.id}`)).json.relations.advisors[0].id, prof.id);
+  assert.equal((await call("x", "GET", `/api/users/${prof.id}`)).json.relations.students[0].id, stu.id);
+  assert.equal((await call("x", "GET", `/api/users/${prof.id}`)).json.friend_count, 1);
+  // A photo of the two of them, outside any conference: stu confirms it.
+  const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489", "hex");
+  const ph = (await call("prof", "POST", `/api/friends/${stu.id}/photos?caption=lab`, png)).json;
+  await call("stu", "POST", `/api/photos/${ph.id}/tags/${stu.id}/approve`);
+  assert.equal((await call("prof", "GET", `/api/users/${stu.id}`)).json.together.photos[0].id, ph.id);
+  // Changing the relation needs confirming again; removing the friend removes it.
+  await call("stu", "PUT", `/api/friends/${prof.id}/relation`, { relation: "coauthor" });
+  assert.equal((await call("x", "GET", `/api/users/${stu.id}`)).json.relations.advisors.length, 0);
+  await call("prof", "DELETE", `/api/friends/${stu.id}`);
+  assert.equal((await call("stu", "GET", `/api/users/${prof.id}`)).json.friendship.status, "none");
+});
+
+test("invitations: on-site invite joins the conference and the group; a link signs people up into it", async () => {
+  const host = await register("host"), guest = await register("guest");
+  const UP = confs.find((c) => c.start > new Date().toISOString().slice(0, 10) && c.id !== CONF.id) || CONF;
+  let r = await call("host", "POST", `/api/conferences/${UP.id}/invites`, { user_ids: [guest.id], group: "new", group_title: "Host's group" });
+  assert.equal(r.json.sent, 1);
+  const gid = r.json.group_id;
+  assert.ok(gid, "a travel group was started");
+  assert.equal((await call("guest", "GET", "/api/me")).json.pending.invites, 1);
+  const inv = (await call("guest", "GET", "/api/invites")).json.invites[0];
+  assert.equal(inv.group.title, "Host's group");
+  r = await call("guest", "POST", `/api/invites/${inv.id}/accept`, { status: "going" });
+  assert.equal(r.json.room, "group:" + gid);
+  const detail = (await call("guest", "GET", `/api/conferences/${UP.id}`)).json;
+  assert.equal(detail.status, "going");
+  assert.ok(detail.groups.find((g) => g.id === gid).joined);
+
+  // Invitation link: someone new signs up from it.
+  r = await call("host", "POST", `/api/conferences/${UP.id}/invite-link`, { group: "mine" });
+  const token = r.json.token;
+  assert.equal(r.json.group_id, gid);
+  assert.equal((await call("anon", "GET", `/api/join/${token}`)).json.invite.from.id, host.id);
+  assert.equal((await fetch(base + "/j/" + token, { redirect: "manual" })).headers.get("location"), "/#/join/" + token);
+  r = await call("newbie", "POST", "/api/register", { email: "newbie@test.org", password: "password123", name: "newbie", accept_terms: true, invite: token });
+  assert.equal(r.json.joined.room, "group:" + gid);
+  assert.equal((await call("newbie", "GET", `/api/users/${host.id}`)).json.friendship.status, "friends");
+  assert.equal((await call("newbie", "GET", `/api/conferences/${UP.id}`)).json.status, "going");
+  assert.equal((await call("anon", "GET", "/api/join/not-a-real-token")).status, 404);
 });
