@@ -721,15 +721,16 @@ function createApp(opts = {}) {
   /* ---------- academic family tree: confirmed advisors and students ---------- */
   // A scholar's confirmed advisors and students as `viewer` may see them. Each scholar chooses whether
   // others see their advisors and their students; they always see their own. Blocked people are left out.
-  function lineageOf(userId, viewer) {
+  // With asPublic, the owner sees their tree as everyone else does (for share images that leave the site).
+  function lineageOf(userId, viewer, asPublic) {
     const owner = q("SELECT show_advisors, show_students, cohort, degree FROM users WHERE id = ?").get(userId);
-    const self = !!viewer && viewer.id === userId;
+    const self = !asPublic && !!viewer && viewer.id === userId;
     const hidden = { advisors: !self && !owner.show_advisors, students: !self && !owner.show_students };
     const block = blockedSet(viewer && viewer.id);
     const rows = q(`SELECT f.advisor, f.cohort AS rel_cohort, f.degree AS rel_degree, ${USER_COLS} FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END
                     WHERE (f.a = ? OR f.b = ?) AND f.status = 'accepted' AND f.relation = 'advisor' AND f.relation_ok = 1 AND u.banned = 0
                     ORDER BY u.citations DESC, u.name`).all(userId, userId, userId).filter((r) => !block.has(r.id));
-    const ph = q("SELECT * FROM placeholders WHERE created_by = ? ORDER BY id").all(userId).map((p) => placeholderOut(p, viewer));
+    const ph = q("SELECT * FROM placeholders WHERE created_by = ? ORDER BY id").all(userId).map((p) => placeholderOut(p, asPublic ? null : viewer));
     // cohort/degree: when the student started under that advisor, and for which degree.
     // Unless the link itself says otherwise, it's the student's own cohort from their profile.
     const card = (r) => {
@@ -763,15 +764,18 @@ function createApp(opts = {}) {
   }
   // One level of the tree: the scholar, their advisors above and their students below, with how many
   // each of those has in turn, so the page can show where it goes deeper.
-  route("GET", "/api/lineage/(\\d+)", (req, res, ctx, m) => {
+  route("GET", "/api/lineage/(\\d+)", (req, res, ctx, m, query) => {
     const u = q("SELECT 1 FROM users WHERE id = ? AND banned = 0").get(+m[1]) ? userById(+m[1]) : null;
     if (!u || blockedSet(ctx.user && ctx.user.id).has(u.id)) throw new HttpError(404, "user_not_found");
-    const l = lineageOf(u.id, ctx.user);
-    const withCounts = (x) => { const k = lineageOf(x.id, ctx.user); return Object.assign(x, { advisor_count: k.advisors.length, student_count: k.students.length }); };
+    // ?share=1: what a share image may show, i.e. exactly what the public sees (the owner's own
+    // "hide my advisors/students" choice applies to them too), minus anyone the requester has blocked.
+    const pub = query.get("share") === "1";
+    const l = lineageOf(u.id, ctx.user, pub);
+    const withCounts = (x) => { const k = lineageOf(x.id, ctx.user, pub); return Object.assign(x, { advisor_count: k.advisors.length, student_count: k.students.length }); };
     const real = (list) => list.filter((x) => !x.placeholder);
     // 同门: the other students of this scholar's advisors (each advisor's own privacy choice applies).
     const seen = new Set([u.id]), siblings = [];
-    for (const a of real(l.advisors)) for (const x of real(lineageOf(a.id, ctx.user).students)) if (!seen.has(x.id)) { seen.add(x.id); siblings.push(x); }
+    for (const a of real(l.advisors)) for (const x of real(lineageOf(a.id, ctx.user, pub).students)) if (!seen.has(x.id)) { seen.add(x.id); siblings.push(x); }
     const counts = (x) => x.placeholder ? x : withCounts(x);
     return { user: u, advisors: l.advisors.map(counts), students: l.students.map(counts), siblings: siblings.slice(0, 60).map(withCounts), hidden: l.hidden };
   });
@@ -1947,6 +1951,9 @@ function createApp(opts = {}) {
     // Invitation links: confeine.com/j/<token> opens the invitation page.
     const jm = /^\/j\/([A-Za-z0-9_-]{8,40})$/.exec(pathname);
     if (jm) { res.writeHead(302, { Location: "/#/join/" + jm[1] }); res.end(); return; }
+    // Family-tree links from share images: confeine.com/t/<id> opens that scholar's tree.
+    const tm = /^\/t\/(\d{1,9})$/.exec(pathname);
+    if (tm) { res.writeHead(302, { Location: "/#/tree/" + tm[1] }); res.end(); return; }
     if (SHORT[pathname.replace(/\/$/, "")]) { res.writeHead(302, { Location: SHORT[pathname.replace(/\/$/, "")] }); res.end(); return; }
     if (pathname === adminPath || pathname === adminPath + "/") {
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
@@ -1971,7 +1978,8 @@ function createApp(opts = {}) {
       "default-src 'self'; img-src 'self' data: blob: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'");
     const u = new URL(req.url, "http://x");
     const origin = req.headers.origin;
-    if (origin && appOrigins.has(origin) && u.pathname.startsWith("/api/")) {
+    // Uploaded photos too, so the app can draw avatars onto a share image without tainting the canvas.
+    if (origin && appOrigins.has(origin) && (u.pathname.startsWith("/api/") || u.pathname.startsWith("/uploads/"))) {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Vary", "Origin");
       if (req.method === "OPTIONS") {

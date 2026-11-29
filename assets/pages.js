@@ -1082,7 +1082,8 @@
         '<button class="btn small" type="submit">' + esc(L("添加", "Add")) + "</button></form>" +
         '<p class="muted small">' + esc(L("TA 以后注册了，可以在你的谱系里点“这是我”认领，你确认后就变成正式的导师/学生关系。", "If they join later, they can tap “This is me” in your tree; once you confirm, it becomes a real advisor/student link.")) + "</p></section>" : "";
       view.innerHTML = '<div class="wrap page narrow tree"><div class="page-head"><h1>' + esc(L("学术谱系", "Academic family tree")) + '</h1><p class="muted">' +
-        esc(L("经双方确认的导师与学生关系。点任何一位，就能顺着 TA 继续往上找导师、往下看学生。", "Advisor and student links both people confirmed. Tap anyone to follow the tree up to their advisors or down to their students.")) + "</p></div>" +
+        esc(L("经双方确认的导师与学生关系。点任何一位，就能顺着 TA 继续往上找导师、往下看学生。", "Advisor and student links both people confirmed. Tap anyone to follow the tree up to their advisors or down to their students.")) + "</p>" +
+        '<button class="btn sun small tree-share" data-share-tree="' + u.id + '">' + esc(self ? L("生成我的师门图", "Share my family tree") : L("生成师门图", "Share as image")) + "</button></div>" +
         tier(L("导师", "Advisors"), j.advisors, j.hidden.advisors, self ? L("还没有确认的导师", "No confirmed advisors yet") : L("暂无", "None yet")) +
         '<div class="tree-line" aria-hidden="true"></div><div class="tree-center">' + card(u, true) + "</div>" + siblings + '<div class="tree-line" aria-hidden="true"></div>' +
         tier(L("学生", "Students"), j.students, j.hidden.students, self ? L("还没有确认的学生", "No confirmed students yet") : L("暂无", "None yet"), true) +
@@ -1096,6 +1097,8 @@
       });
     }).catch(function (e) { notFound(view, e.status === 404 ? L("没有找到这位学者", "Scholar not found") : CN.errText(e)); });
     view.addEventListener("click", function (e) {
+      var sh = e.target.closest("[data-share-tree]");
+      if (sh) { CN.shareTree(+sh.dataset.shareTree); return; }
       var b = e.target.closest("[data-ph-claim],[data-ph-approve],[data-ph-reject],[data-ph-delete]"); if (!b) return;
       if (!CN.requireLogin()) return;
       var d = b.dataset, call;
