@@ -783,6 +783,14 @@
       '<small id="we-status">' + (u.work_email ? (u.work_email_verified ? '<i class="verified">✓</i> ' + esc(L("已验证", "Verified")) : esc(L("未验证 · ", "Not verified · ")) + '<button type="button" class="linkbtn" id="verify-btn">' + esc(L("发送验证邮件", "Send verification email")) + "</button>") : esc(L("验证后主页会显示“已验证 @学校域名”", "Once verified, your profile shows your institution's domain"))) + "</small></label>" +
       '<label class="f-check wide"><input type="checkbox" name="show_email"' + (u.show_email ? " checked" : "") + "><span>" + esc(L("允许已登录的学者看到我的工作邮箱", "Let signed-in scholars see my work email")) + "</span></label>" +
       input("wechat", L("微信号", "WeChat ID"), u.wechat, 'maxlength="40"') +
+      '<h2 class="wide">' + esc(L("邮件提醒", "Email reminders")) + "</h2>" +
+      '<p class="muted small wide">' + esc(L("有人邀请你参会、加你好友或请你确认时，如果你没在网站上处理，我们会发邮件到登录邮箱提醒你。多条提醒会合并成一封，最多每 6 小时一封。",
+        "If someone invites you, adds you or asks you to confirm something and you haven't seen it on the site, we email your sign-in address. Reminders are combined, at most one email every 6 hours.")) +
+        (u.email_enabled === false ? " " + esc(L("（网站的发信服务开通后才会发送。）", "(Emails start once the site's mail service is set up.)")) : "") + "</p>" +
+      [["invite", L("参会邀请", "Conference invitations")], ["friend", L("好友请求", "Friend requests")],
+        ["relation", L("关系确认（导师、学生、同事等，以及学术谱系认领）", "Relationship confirmations (advisor, student, colleague…, and lineage claims)")], ["photo", L("照片标记", "Photo tags")]].map(function (k) {
+        return '<label class="f-check wide"><input type="checkbox" name="email_' + k[0] + '"' + (!u.email_prefs || u.email_prefs[k[0]] ? " checked" : "") + "><span>" + esc(k[1]) + "</span></label>";
+      }).join("") +
       '<h2 class="wide">' + esc(L("学术谱系", "Academic Lineage")) + "</h2>" +
       '<p class="muted small wide">' + esc(L("经双方确认的导师和学生会出现在你的学术谱系里。你可以决定别人能不能看到。", "Advisors and students you've both confirmed appear in your academic lineage. Choose what others can see.")) + "</p>" +
       '<div class="f wide"><span>' + esc(L("我是哪一届（读研或读博时的入学年份和学位）", "My cohort (year I started my graduate degree)")) + '</span><div class="reg-cohort">' + cohortSelects(u.cohort, u.degree) + "</div></div>" +
@@ -840,6 +848,7 @@
       body.show_email = f.show_email.checked;
       body.show_advisors = f.show_advisors.checked;
       body.show_students = f.show_students.checked;
+      body.email_prefs = { invite: f.email_invite.checked, friend: f.email_friend.checked, relation: f.email_relation.checked, photo: f.email_photo.checked };
       body.cohort = Number(f.cohort.value) || null; body.degree = f.degree.value;
       CN.api("PUT", "/api/me", body).then(function (j) { CN.me = j.user; CN.toast(L("资料已保存", "Profile saved")); CN.renderNav(); CN.views.me(view, new URLSearchParams()); })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
