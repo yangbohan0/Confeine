@@ -48,7 +48,13 @@ const US_STATES = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", 
   OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas",
   UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming", DC: "D.C." };
 // Article titles for names that mean something else on their own.
-const TITLES = { "new york|US": "New York City", "washington|US": "Washington, D.C.", "washington dc|US": "Washington, D.C." };
+const TITLES = {
+  "new york|US": "New York City", "washington|US": "Washington, D.C.", "washington dc|US": "Washington, D.C.",
+  // Same-named places: the US city that hosts conferences (universities), unless a state is given.
+  "new brunswick|US": "New Brunswick, New Jersey", "rochester|US": "Rochester, New York", "columbus|US": "Columbus, Ohio",
+  "burlington|US": "Burlington, Vermont", "notre dame|US": "Notre Dame, Indiana", "santa clara|US": "Santa Clara, California",
+  "cambridge|US": "Cambridge, Massachusetts", "princeton|US": "Princeton, New Jersey", "ithaca|US": "Ithaca, New York",
+};
 
 // The US state after a city ("Boulder, CO, USA" → "Colorado"), so "Boulder, Colorado" finds the right article.
 function regionAfter(parts, i, country) {
@@ -73,7 +79,12 @@ function photoFor(c) {
   if (!place) return null;
   const p = photos()[place.key];
   if (!p || !p.url) return null;
-  return { url: p.url, credit: { author: p.author || "", license: p.license || "", licenseUrl: p.licenseUrl || "", page: p.page || "", city: p.title || place.name } };
+  // Conferences in the same city take turns among its photos; each keeps the same one.
+  const all = [p].concat(p.alts || []);
+  let h = 0;
+  for (const ch of String(c.id || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const pick = all[h % all.length];
+  return { url: pick.url, credit: { author: pick.author || "", license: pick.license || "", licenseUrl: pick.licenseUrl || "", page: pick.page || "", city: p.title || place.name } };
 }
 
 // Changes whenever data/city_images.json changes, so caches built from it can be renewed.
