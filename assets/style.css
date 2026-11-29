@@ -788,3 +788,8 @@ span.rel-badge { cursor: default; }
 .autofilled { background-color: #fffbea !important; border-color: var(--sun) !important; }
 .reg-extra { display: flex; flex-direction: column; gap: 12px; }
 .reg-extra[hidden] { display: none; }
+
+/* ---------- my 师门 and friends at a conference ---------- */
+.r-sibling { --rbg: #e2f5f8; --rf: #0d7488; --rb: #bde3ea; }
+.me-rel { display: inline-flex; margin-left: 6px; padding: 0 6px; border-radius: 5px; background: var(--rbg); color: var(--rf); font: 600 11px/18px var(--sans, inherit); vertical-align: 1px; }
+.group-circle { display: inline-flex; margin-left: 6px; padding: 0 7px; border-radius: 5px; background: var(--rbg); color: var(--rf); font-size: 11px; line-height: 18px; font-weight: 600; vertical-align: 2px; }
