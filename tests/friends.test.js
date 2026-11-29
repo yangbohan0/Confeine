@@ -282,3 +282,47 @@ test("my cohort comes from sign-up: links use it without asking, and a profile e
   assert.deepEqual(t.students.map((s) => [s.id, s.cohort, s.degree]), [[stu.id, 2024, "phd"]]);
   assert.deepEqual((await call("anon", "GET", `/api/lineage/${stu.id}`)).json.advisors.map((a) => [a.id, a.cohort]), [[prof.id, 2024]]);
 });
+
+test("share image data (?share=1) shows only what the public sees, even to the owner, and leaves out blocked 同门", async () => {
+  const boss = await register("sboss"), me = await register("sme"), mate = await register("smate"), foe = await register("sfoe"), kid = await register("skid");
+  const link = async (aWho, a, bWho, b) => {
+    await call(aWho, "POST", `/api/friends/${b.id}`, { relation: "student" });
+    await call(bWho, "POST", `/api/friends/${a.id}`, {});
+    await call(bWho, "POST", `/api/friends/${a.id}/relation/confirm`);
+  };
+  await link("sboss", boss, "sme", me); await link("sboss", boss, "smate", mate); await link("sboss", boss, "sfoe", foe); await link("sme", me, "skid", kid);
+  await call("sme", "POST", "/api/placeholders", { name: "Not Here Yet", role: "student" });
+  let t = (await call("sme", "GET", `/api/lineage/${me.id}?share=1`)).json;
+  assert.deepEqual(t.advisors.map((x) => x.id), [boss.id]);
+  assert.deepEqual(t.siblings.map((x) => x.id).sort(), [mate.id, foe.id].sort());
+  assert.equal(t.students.length, 2, "registered student and the placeholder");
+
+  // I hide my students: the page still shows them to me, the share image doesn't.
+  await call("sme", "PUT", "/api/me", { show_students: false });
+  assert.equal((await call("sme", "GET", `/api/lineage/${me.id}`)).json.students.length, 2);
+  t = (await call("sme", "GET", `/api/lineage/${me.id}?share=1`)).json;
+  assert.equal(t.students.length, 0); assert.equal(t.hidden.students, true);
+  // Our advisor hides their students: no 同门 on the image either.
+  await call("sboss", "PUT", "/api/me", { show_students: false });
+  assert.equal((await call("sme", "GET", `/api/lineage/${me.id}?share=1`)).json.siblings.length, 0);
+  await call("sboss", "PUT", "/api/me", { show_students: true });
+  // A 同门 I blocked (or who blocked me) is left out.
+  await call("sfoe", "POST", `/api/blocks/${me.id}`);
+  t = (await call("sme", "GET", `/api/lineage/${me.id}?share=1`)).json;
+  assert.deepEqual(t.siblings.map((x) => x.id), [mate.id]);
+
+  // A placeholder's claim status is never on the image.
+  const ph = (await call("sme", "POST", "/api/placeholders", { name: "Old Prof", role: "advisor" })).json;
+  await call("skid", "POST", `/api/placeholders/${ph.pid}/claim`);
+  assert.ok((await call("sme", "GET", `/api/lineage/${me.id}`)).json.advisors.some((x) => x.claim));
+  assert.ok(!(await call("sme", "GET", `/api/lineage/${me.id}?share=1`)).json.advisors.some((x) => x.claim));
+});
+
+test("tree short links from share images redirect to the tree page", async () => {
+  const r = await fetch(base + "/t/42", { redirect: "manual" });
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get("location"), "/#/tree/42");
+  assert.equal((await fetch(base + "/t/abc", { redirect: "manual" })).status, 404);
+  const img = await fetch(base + "/assets/qrcode.js");
+  assert.equal(img.status, 200);
+});
