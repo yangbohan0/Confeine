@@ -12,7 +12,7 @@ set -euo pipefail
 
 DOMAIN="${1:-}"
 ADMIN_EMAIL="${2:-}"
-REPO="${REPO:-git@github.com:yangbohan0/WeChat.git}"
+REPO="${REPO:-git@github.com:yangbohan0/confeine.git}"
 BRANCH="${BRANCH:-main}"
 APP_DIR=/opt/confeine
 DATA_DIR=/var/lib/confeine
