@@ -1,0 +1,77 @@
+# Confeine：给 Claude 的项目说明
+
+Confeine（confeine.com）是给学者用的学术会议社区：查全球学术会议（按国家、领域、月份），看同行去哪，加好友，结伴参会，聊天，学者影响力排行。一人公司项目，面向国际市场，主要不在中国大陆。种子用户来自马来亚大学和博特拉大学。
+
+## 和用户合作的约定
+
+- **一律用简体中文回复用户**，代码、注释、提交信息用英文。
+- 商定好的下一步直接做完，不要每步都问；只有花钱、命名、账号、法律、产品方向这类事情才停下来问。
+- **后台（数据中心）必须和公开网站完全分开**：后台页面在 `admin.html` + `assets/admin*.js`，地址是随机的 `ADMIN_PATH`；公开页面和 App 里不能出现任何后台入口或后台代码（`scripts/build_app.js` 会把它们排除）。
+- **不做人脸识别**（用户已决定）。照片里的人靠"标记 + 本人确认"。
+- 涉及别人的信息一律"对方确认后才公开"：照片标记、好友关系标注（导师/学生等）都是这个模式，新功能照此设计。
+- 不依赖别人的会议 API 或聚合站：会议数据由我们自己的登记库 + 爬取官网的追踪器维护，完整数据库不对外开放。
+- 改完要跑测试（`npm test`），能在浏览器里走一遍的就用 Playwright 走一遍，再提交推送。
+
+## 技术栈
+
+- Node.js ≥ 22.13，零依赖服务器（`node:http`、`node:sqlite`），前端是原生 JS 单页应用（hash 路由），不需要构建。
+- 数据库：SQLite（`DATA_DIR/confeine.db`），表结构在 `server/db.js`（用户、社交）和 `server/registry.js`（会议登记库）。新表直接加 `CREATE TABLE IF NOT EXISTS`；给旧表加列用 `db.js` 里的迁移列表。
+- 实时消息：SSE（`/api/stream`）。手机推送：`server/push.js`（FCM + APNs，无依赖）。
+- 手机 App：Capacitor 8（`ios/`、`android/`），App 内容由 `scripts/build_app.js` 生成到 `app-web/`。
+
+## 目录
+
+```
+server/index.js        所有接口、实时消息、静态文件、图片代理（createApp）
+server/db.js           用户与社交表：users, sessions, attendance, groups, messages,
+                       photos, photo_tags, friends, invites, blocks, reports, devices …
+server/registry.js     会议登记库：series（会议系列）/ editions（每届）/ 追踪记录 / 审核队列
+server/search.js       服务器端搜索、分页、筛选、热度和"附近"推荐
+server/tracker/        自有追踪器：抓官网（遵守 robots.txt）、抽取日期地点、发现新会议
+server/cityphoto.js    官网没有宣传图时，用举办城市照片（data/city_images.json）
+server/similarity.js   研究方向相似度；server/moderation.js 内容过滤；server/mailer.js 邮件
+assets/core.js         公共：多语言 L()、API、SSE、封面图、领域两级菜单 CN.fieldPicker
+assets/home.js         首页会议墙；assets/pages.js 其他页面（会议、学者、主页、消息、好友、邀请…）
+assets/app.js          路由、导航、角标；assets/mobile.js 仅 App 使用（推送、返回键）
+assets/legal.js        用户协议、隐私政策、帮助页（草稿，方括号处待公司注册后补全）
+data/                  conferences.json（生成，勿手改）、curated/*.yml、manual.yml、images.json、
+                       city_images.json、blocklist.json（掠夺性会议）、moderation.json
+scripts/               build_data.py、fetch_images.py、fetch_city_images.js、seed_demo.js（仅本地）、
+                       build_app.js、store_shots.js、version.js
+deploy/                setup.sh（一键安装）、update.sh（更新）、backup.sh、refresh-data.sh（每周）
+tests/                 node --test：api / extract / tracker / push / imgproxy
+DEPLOY.md              服务器上线手册（中文）    APP.md  上架 App Store / Google Play 手册（中文）
+```
+
+## 常用命令
+
+```bash
+npm test                         # 全部测试（不需要联网）
+npm run demo                     # 本地带示例数据启动（示例学者，密码 demo12345；绝不能在正式服务器运行）
+npm start                        # 启动（PORT、DATA_DIR、ADMIN_EMAILS、ADMIN_PATH 等见 README）
+python3 scripts/build_data.py    # 重新生成 data/conferences.json
+node --no-warnings scripts/fetch_city_images.js   # 补城市照片
+node server/tracker/cli.js --dry-run              # 试跑追踪器
+npm run app:sync / app:ios / app:android          # 打包 App（iOS 需要 Mac）
+npm run app:shots / app:version 1.0.1             # 商店截图 / 改版本号
+```
+
+## 部署现状（2026-11-29）
+
+- 正式网站已上线：阿里云吉隆坡服务器，Ubuntu + Caddy + systemd，代码在 `/opt/confeine`，数据在 `/var/lib/confeine`，每晚加密备份。
+- 服务器跟踪的分支是 `claude/laughing-hamilton-dx2cld`（目前仓库唯一的分支，也是默认分支）。
+- 更新正式网站：在服务器上运行 `sudo bash /opt/confeine/deploy/update.sh`（会跟随服务器当前所在的分支）。开发环境连不上服务器，更新要用户或 Codex 在服务器上执行。
+- 推送通知、工作邮箱验证的邮件服务都还没配置（缺 Firebase / APNs 密钥和邮件服务）。
+
+## 已完成的主要功能
+
+会议墙（全学科 14 个领域 / 84 个细分方向，服务器端搜索、分页、热度、附近）、会议详情（报名"我会参加"自动包含"感兴趣"、结伴小组、讨论区、现场相册）、照片标记（本人确认）、好友与关系标注（对方确认，导师/学生公开显示）、邀请参会（站内搜人、好友勾选、站外链接 `/j/<token>`，接受后自动成组）、私信与群聊、学者主页（OpenAlex 指标、相似度、共同参会、合照）、排行榜、举报/拉黑/内容过滤/注销账号、会议投稿与审核、自有追踪器与发现、后台数据中心、App 外壳与上架资料。
+
+## 还没做 / 待用户决定
+
+- 用户试用反馈（用户正邀请几位学者试用）。
+- App 上架：注册开发者账号（个人还是公司待定）、Firebase/APNs、在 Mac 上打包，见 `APP.md`。
+- 用户协议和隐私政策要请律师审阅，并补全公司名称、地址和适用法律。
+- 邮件服务（工作邮箱验证、邀请邮件）。
+- 未来可选："帮我找照片"的自愿人脸匹配，用户已决定暂不做。
+- 商店宣传图美化、Google Play 横幅图。
