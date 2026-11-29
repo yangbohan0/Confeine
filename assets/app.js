@@ -6,9 +6,11 @@
   CN.refreshStats = function () {
     return CN.api("GET", "/api/stats").then(function (s) { CN.stats = s; }).catch(function () {});
   };
+  function setBlocked(list) { CN.blocked = {}; (list || []).forEach(function (u) { CN.blocked[u.id] = true; }); CN.blockedList = list || []; }
+  CN.setBlocked = setBlocked;
   CN.refreshUnread = function () {
     if (!CN.me) return Promise.resolve();
-    return CN.api("GET", "/api/me").then(function (j) { CN.unread = j.unread || 0; CN.myAttendance = j.attendance || {}; renderBadge(); }).catch(function () {});
+    return CN.api("GET", "/api/me").then(function (j) { CN.unread = j.unread || 0; CN.myAttendance = j.attendance || {}; setBlocked(j.blocked); renderBadge(); }).catch(function () {});
   };
   function renderBadge() {
     var b = $("#nav-unread");
@@ -49,7 +51,8 @@
     $("#foot").innerHTML = '<div class="wrap foot-row"><p><b>Confeine</b> · ' + esc(L("每天一剂学术连接。查会议、找同行、结伴出发。", "Your daily dose of academic connection. Find conferences, meet peers, travel together.")) + "</p>" +
       "<p>" + esc(L("会议数据：", "Conference data: ")) + '<a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener">CCF Deadlines</a> (MIT)' +
       esc(L("，每周更新" + (gen ? "，最近 " + gen : ""), ", updated weekly" + (gen ? ", last " + gen : ""))) + " · " + esc(L("学术指标：", "Metrics: ")) +
-      '<a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> · <a href="' + CN.SUBMIT_URL + '">' + esc(L("提交会议", "Submit a conference")) + "</a></p></div>";
+      '<a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> · <a href="' + CN.SUBMIT_URL + '">' + esc(L("提交会议", "Submit a conference")) + "</a></p>" +
+      '<p><a href="#/terms">' + esc(L("用户协议", "Terms of Use")) + '</a> · <a href="#/privacy">' + esc(L("隐私政策", "Privacy Policy")) + "</a></p></div>";
   }
 
   function currentRoute() {
@@ -59,7 +62,7 @@
     var query = new URLSearchParams(qs.split("#")[0]);
     var parts = path.split("/").filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
     var name = parts[0] || "home", arg = parts.slice(1).join("/");
-    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit" };
+    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", terms: "terms", privacy: "privacy" };
     return { name: map[name] || "missing", arg: arg, query: query, path: path };
   }
 
@@ -82,7 +85,7 @@
 
   // New messages for you anywhere on the site: badge + toast.
   CN.onMessage(function (m) {
-    if (!CN.me || !m.user || m.user.id === CN.me.id || m.room.indexOf("conf:") === 0) return;
+    if (!CN.me || !m.user || m.user.id === CN.me.id || m.room.indexOf("conf:") === 0 || CN.blocked[m.user.id]) return;
     var r = currentRoute();
     if (r.name === "messages" && r.arg === m.room) return;
     CN.unread++; renderBadge();
@@ -95,7 +98,7 @@
       CN.api("GET", "/api/stats").catch(function () { return { conferences: {}, scholars: 0 }; }),
       CN.api("GET", "/api/config").catch(function () { return {}; }),
     ]).then(function (r) {
-      CN.me = r[0].user || null; CN.unread = r[0].unread || 0; CN.myAttendance = r[0].attendance || {};
+      CN.me = r[0].user || null; CN.unread = r[0].unread || 0; CN.myAttendance = r[0].attendance || {}; setBlocked(r[0].blocked);
       CN.stats = r[1]; CN.config = Object.assign(CN.config, r[2]);
       if (CN.me) CN.watchRooms([]);
     });

@@ -36,7 +36,8 @@
         (mine ? "" : '<a href="#/u/' + m.user.id + '" class="msg-av">' + CN.avatar(m.user, 34) + "</a>") +
         '<div class="msg-main">' + (mine ? "" : '<a class="msg-name" href="#/u/' + m.user.id + '">' + esc(m.user.name) +
           (m.user.institution ? "<small>" + esc(m.user.institution) + "</small>" : "") + "</a>") +
-        '<div class="msg-body">' + esc(m.body).replace(/\n/g, "<br>") + '</div><time>' + esc(CN.fmtTime(m.created_at).slice(-5)) + "</time></div></div>";
+        '<div class="msg-body">' + esc(m.body).replace(/\n/g, "<br>") + '</div><time>' + esc(CN.fmtTime(m.created_at).slice(-5)) + "</time>" +
+        (mine || !CN.me ? "" : '<button type="button" class="msg-report" data-report-msg="' + m.id + '">' + esc(L("举报", "Report")) + "</button>") + "</div></div>";
     }
     function load() {
       return CN.api("GET", "/api/rooms/" + encodeURIComponent(room) + "/messages").then(function (j) {
@@ -45,17 +46,22 @@
         log.innerHTML = j.messages.length ? j.messages.map(bubble).join("") :
           '<p class="muted center empty-chat">' + esc(opts.empty || L("还没有消息，打个招呼吧。", "No messages yet. Say hello.")) + "</p>";
         oldest = j.messages.length ? j.messages[0].id : null;
+        if (CN.me && j.canWrite === false) form.outerHTML = '<p class="chat-closed muted small">' + esc(L("你们之间有一方已拉黑对方，不能再发消息。", "One of you has blocked the other, so messages can't be sent.")) + "</p>";
         log.scrollTop = log.scrollHeight;
         if (opts.onInfo) opts.onInfo(j);
       }).catch(function (e) { log.innerHTML = '<p class="muted center">' + esc(CN.errText(e)) + "</p>"; });
     }
     var off = CN.onMessage(function (m) {
-      if (m.room !== room || !alive || $('[data-id="' + m.id + '"]', log)) return;
+      if (m.room !== room || !alive || $('[data-id="' + m.id + '"]', log) || (m.user && CN.blocked[m.user.id])) return;
       var near = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
       var empty = $(".empty-chat", log); if (empty) empty.remove();
       log.insertAdjacentHTML("beforeend", bubble(m));
       if (near || (CN.me && m.user.id === CN.me.id)) log.scrollTop = log.scrollHeight;
       if (CN.me) CN.api("POST", "/api/rooms/" + encodeURIComponent(room) + "/read").then(function () { CN.refreshUnread(); if (opts.onRead) opts.onRead(); }).catch(function () {});
+    });
+    log.addEventListener("click", function (e) {
+      var r = e.target.closest("[data-report-msg]");
+      if (r) CN.report("message", r.dataset.reportMsg, L("消息", "message"));
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -179,14 +185,15 @@
           (g.depart_date ? esc(L(g.depart_date + " 出发", "leaves " + g.depart_date)) : "") + "</p>" +
           (g.note ? '<p class="group-note">' + esc(g.note) + "</p>" : "") +
           '<div class="group-foot"><div class="avatar-row">' + g.members.map(function (u) { return '<a href="#/u/' + u.id + '" title="' + esc(u.name) + '">' + CN.avatar(u, 30) + "</a>"; }).join("") +
-          '</div><div class="row-actions">' + btn + "</div></div></article>";
+          '</div><div class="row-actions">' + btn + (CN.me && CN.me.id !== g.owner_id ? '<button class="linkbtn small muted" data-report="group:' + g.id + '">' + esc(L("举报", "Report")) + "</button>" : "") + "</div></div></article>";
       }).join("") : '<p class="muted empty-groups">' + esc(L("还没有结伴小组。发起第一个，约同行一起出发。", "No travel groups yet. Start the first one.")) + "</p>";
     }
     function renderPhotos() {
       $("#photos").innerHTML = detail.photos.length ? detail.photos.map(function (p) {
         return '<figure class="photo"><a href="' + esc(p.file) + '" target="_blank" rel="noopener"><img src="' + esc(p.file) + '" alt="' + esc(p.caption) + '" loading="lazy"></a>' +
           "<figcaption>" + esc(p.caption || "") + ' <a href="#/u/' + p.user.id + '">' + esc(p.user.name) + "</a>" +
-          (CN.me && CN.me.id === p.user.id ? ' <button class="linkbtn" data-delphoto="' + p.id + '">' + esc(L("删除", "Delete")) + "</button>" : "") + "</figcaption></figure>";
+          (CN.me && CN.me.id === p.user.id ? ' <button class="linkbtn" data-delphoto="' + p.id + '">' + esc(L("删除", "Delete")) + "</button>" :
+            CN.me ? ' <button class="linkbtn muted" data-report="photo:' + p.id + '">' + esc(L("举报", "Report")) + "</button>" : "") + "</figcaption></figure>";
       }).join("") : '<p class="muted">' + esc(L("还没有照片。去了会场，拍一张分享给大家。", "No photos yet. Share one from the venue.")) + "</p>";
     }
     function load() {
@@ -220,7 +227,9 @@
       var lv = e.target.closest("[data-leave]");
       if (lv) { CN.api("POST", "/api/groups/" + lv.dataset.leave + "/leave").then(load).catch(function (err) { CN.toast(CN.errText(err), "bad"); }); return; }
       var dp = e.target.closest("[data-delphoto]");
-      if (dp) { CN.api("DELETE", "/api/photos/" + dp.dataset.delphoto).then(load); }
+      if (dp) { CN.api("DELETE", "/api/photos/" + dp.dataset.delphoto).then(load); return; }
+      var rp = e.target.closest("[data-report]");
+      if (rp) { var parts = rp.dataset.report.split(":"); CN.report(parts[0], parts[1], parts[0] === "photo" ? L("照片", "photo") : L("结伴小组", "travel group")); }
     });
     $("#new-group-btn").addEventListener("click", function () { if (!CN.requireLogin()) return; $("#group-form").hidden = false; $("#group-form [name=title]").focus(); });
     $("#group-cancel").addEventListener("click", function () { $("#group-form").hidden = true; });
@@ -353,12 +362,14 @@
         '<p class="profile-line muted">' + esc([u.city, CN.countryName(u.country), CN.fieldName(u.field, u.sub)].filter(Boolean).join(" · ")) + "</p>" +
         (u.work_domain ? '<p class="verified-line"><i class="verified">✓</i> ' + esc(L("已验证工作邮箱 @" + u.work_domain, "Verified work email @" + u.work_domain)) + "</p>" : "") +
         '<div class="socials">' + links + "</div></div>" +
-        '<div class="profile-actions">' + (self ? '<a class="btn" href="#/me">' + esc(L("编辑资料", "Edit profile")) + "</a>" : '<button class="btn sun" data-dm="' + u.id + '">' + esc(L("发消息", "Message")) + "</button>") +
+        '<div class="profile-actions">' + (self ? '<a class="btn" href="#/me">' + esc(L("编辑资料", "Edit profile")) + "</a>" : (CN.blocked[u.id] ? "" : '<button class="btn sun" data-dm="' + u.id + '">' + esc(L("发消息", "Message")) + "</button>")) +
         '<div class="share"><span class="muted small">' + esc(L("分享主页", "Share")) + '</span>' +
         '<a href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl) + '" target="_blank" rel="noopener">Facebook</a>' +
         '<a href="https://x.com/intent/post?url=' + encodeURIComponent(shareUrl) + "&text=" + encodeURIComponent(shareText) + '" target="_blank" rel="noopener">X</a>' +
         '<a href="https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(shareUrl) + '" target="_blank" rel="noopener">LinkedIn</a>' +
-        '<button type="button" class="linkbtn" id="copy-link">' + esc(L("复制链接", "Copy link")) + "</button></div></div>" +
+        '<button type="button" class="linkbtn" id="copy-link">' + esc(L("复制链接", "Copy link")) + "</button></div>" +
+        (!self && CN.me ? '<div class="share"><button type="button" class="linkbtn small muted" id="block-btn">' + esc(CN.blocked[u.id] ? L("取消拉黑", "Unblock") : L("拉黑", "Block")) +
+          '</button><button type="button" class="linkbtn small muted" id="report-user">' + esc(L("举报", "Report")) + "</button></div>" : "") + "</div>" +
         "</div></div>" +
         '<div class="wrap profile-grid"><div class="profile-main">' +
         '<section class="panel metrics-panel">' + (u.metrics_verified ?
@@ -388,6 +399,16 @@
         '<section class="panel"><h2>' + esc(L("将要参加的会议", "Upcoming conferences")) + "</h2>" + (upcoming.length ? '<ul class="mini-confs">' + upcoming.map(function (c) {
           return '<li><a href="#/c/' + encodeURIComponent(c.id) + '">' + CN.coverHtml(c, "mini") + "<span><b>" + esc(c.acronym + " " + c.year) + "</b><small>" + esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</small></span></a></li>";
         }).join("") + "</ul>" : '<p class="muted small">' + esc(L("还没有报名会议", "No conferences yet")) + "</p>") + "</section></aside></div>";
+      var bb = $("#block-btn");
+      if (bb) bb.addEventListener("click", function () {
+        var on = !CN.blocked[u.id];
+        CN.api(on ? "POST" : "DELETE", "/api/blocks/" + u.id).then(function () {
+          CN.toast(on ? L("已拉黑。对方不能再给你发消息，你也不会再看到对方。", "Blocked. They can't message you and you won't see them.") : L("已取消拉黑", "Unblocked"));
+          return CN.refreshUnread();
+        }).then(function () { if (on) location.hash = "#/scholars"; else CN.views.user(view, query, id); });
+      });
+      var ru = $("#report-user");
+      if (ru) ru.addEventListener("click", function () { CN.report("user", u.id, u.name); });
       var cp = $("#copy-link");
       if (cp) cp.addEventListener("click", function () {
         (navigator.clipboard ? navigator.clipboard.writeText(shareUrl) : Promise.reject()).then(function () { CN.toast(L("链接已复制", "Link copied")); })
@@ -452,7 +473,14 @@
 
       '<section class="panel"><h2>' + esc(L("我的论文", "My publications")) + '</h2><ul class="my-pubs" id="my-pubs"></ul>' +
       '<form id="pub-form" class="inline-form wrapy"><input name="title" required maxlength="300" placeholder="' + esc(L("手动添加：论文标题", "Add manually: title")) + '"><input name="venue" maxlength="200" placeholder="' + esc(L("期刊 / 会议", "Venue")) + '">' +
-      '<input name="year" type="number" min="1900" max="2100" placeholder="' + esc(L("年份", "Year")) + '"><input name="url" maxlength="500" placeholder="https://"><button class="btn ghost" type="submit">' + esc(L("添加", "Add")) + "</button></form></section></div>";
+      '<input name="year" type="number" min="1900" max="2100" placeholder="' + esc(L("年份", "Year")) + '"><input name="url" maxlength="500" placeholder="https://"><button class="btn ghost" type="submit">' + esc(L("添加", "Add")) + "</button></form></section>" +
+      '<section class="panel"><h2>' + esc(L("已拉黑的学者", "Blocked scholars")) + '</h2><ul class="admin-list" id="blocked-list">' + ((CN.blockedList || []).length ? CN.blockedList.map(function (b) {
+        return "<li><span><b>" + esc(b.name) + "</b><small>" + esc(CN.userLine(b)) + '</small></span><button class="linkbtn" data-unblock="' + b.id + '">' + esc(L("取消拉黑", "Unblock")) + "</button></li>";
+      }).join("") : '<li class="muted">' + esc(L("没有拉黑任何人", "You haven't blocked anyone")) + "</li>") + "</ul></section>" +
+      '<section class="panel danger-zone"><h2>' + esc(L("注销账号", "Delete account")) + '</h2><p class="muted small">' +
+      esc(L("注销后，你的资料、论文、关注记录、结伴小组、消息和照片都会被永久删除，无法恢复。", "This permanently deletes your profile, publications, follows, travel groups, messages and photos. It can't be undone.")) + "</p>" +
+      '<form id="delete-form" class="inline-form wrapy"><input name="password" type="password" required autocomplete="current-password" placeholder="' + esc(L("输入密码确认", "Enter your password to confirm")) + '">' +
+      '<button class="btn danger" type="submit">' + esc(L("永久删除我的账号", "Delete my account permanently")) + "</button></form></section></div>";
 
     function loadPubs() {
       CN.api("GET", "/api/users/" + u.id).then(function (j) {
@@ -508,6 +536,16 @@
       var im = e.target.closest("[data-import]"); if (im) { importAuthor(im.dataset.import); return; }
       if (e.target.id === "refresh-oa") { importAuthor(u.openalex_id); return; }
       var dp = e.target.closest("[data-delpub]"); if (dp) CN.api("DELETE", "/api/me/publications/" + dp.dataset.delpub).then(loadPubs);
+    });
+    $("#delete-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      CN.api("DELETE", "/api/me", { password: e.target.password.value }).then(function () {
+        CN.me = null; CN.myAttendance = {}; CN.toast(L("账号已删除", "Your account has been deleted")); location.hash = "#/";
+      }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
+    $("#blocked-list").addEventListener("click", function (e) {
+      var ub = e.target.closest("[data-unblock]");
+      if (ub) CN.api("DELETE", "/api/blocks/" + ub.dataset.unblock).then(CN.refreshUnread).then(function () { ub.closest("li").remove(); CN.toast(L("已取消拉黑", "Unblocked")); });
     });
     $("#pub-form").addEventListener("submit", function (e) {
       e.preventDefault();
@@ -590,12 +628,14 @@
       '<label class="f"><span>' + esc(L("研究领域", "Field")) + '</span><select name="fieldsub"><option value="">—</option>' + fieldOptions("", true) + "</select></label>" +
       '<label class="f"><span>' + esc(L("邮箱", "Email")) + '</span><input name="email" type="email" required autocomplete="email"></label>' +
       '<label class="f"><span>' + esc(L("密码（至少 8 位）", "Password (8+ characters)")) + '</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>' +
+      '<label class="f-check terms-check"><input type="checkbox" name="terms" required><span>' + L('我已阅读并同意 <a href="#/terms" target="_blank">用户协议</a> 和 <a href="#/privacy" target="_blank">隐私政策</a>',
+        'I agree to the <a href="#/terms" target="_blank">Terms of Use</a> and <a href="#/privacy" target="_blank">Privacy Policy</a>') + "</span></label>" +
       '<button class="btn sun block" type="submit">' + esc(L("注册", "Create account")) + '</button><p class="muted small center">' + esc(L("已有账号？", "Already have an account? ")) +
       '<a href="#/login">' + esc(L("登录", "Sign in")) + "</a></p></form>");
     $("#auth-form").addEventListener("submit", function (e) {
       e.preventDefault();
       var f = e.target, fs = f.fieldsub.value.split(":");
-      CN.api("POST", "/api/register", { name: f.name.value, institution: f.institution.value, field: fs[0] || "", sub: fs[1] || "", email: f.email.value, password: f.password.value })
+      CN.api("POST", "/api/register", { name: f.name.value, institution: f.institution.value, field: fs[0] || "", sub: fs[1] || "", email: f.email.value, password: f.password.value, accept_terms: f.terms.checked })
         .then(function (j) { CN.toast(L("欢迎加入！完善资料，让同行找到你", "Welcome! Complete your profile so peers can find you.")); afterAuth(query, j, "/me"); })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
     });

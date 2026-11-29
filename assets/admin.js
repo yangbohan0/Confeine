@@ -15,7 +15,7 @@
       return;
     }
     var tab = query.get("tab") || "review";
-    var TABS = [["review", L("审核队列", "Review queue")], ["submissions", L("学者投稿", "Submissions")], ["series", L("会议系列", "Series")],
+    var TABS = [["review", L("审核队列", "Review queue")], ["submissions", L("学者投稿", "Submissions")], ["reports", L("举报处理", "Reports")], ["series", L("会议系列", "Series")],
       ["new", L("新建系列", "New series")], ["sources", L("发现来源", "Discovery sources")], ["coverage", L("学科覆盖", "Coverage")]];
     view.innerHTML = '<div class="wrap page"><div class="page-head admin-head"><div><p class="eyebrow">Confeine</p><h1>' + esc(L("数据中心", "Data center")) +
       '</h1><p class="muted">' + esc(L("核心会议数据库：追踪程序的发现、学者投稿和会议系列都在这里管理。", "The core conference database: tracker findings, submissions and series.")) + "</p></div>" +
@@ -29,7 +29,7 @@
         function st(n, label, warn) { return '<div class="ov' + (warn && n ? " warn" : "") + '"><b>' + n + "</b><span>" + esc(label) + "</span></div>"; }
         $("#ov").innerHTML = st(o.series, L("会议系列", "series")) + st(o.tracked, L("自动追踪中", "tracked")) + st(o.upcoming, L("即将举办的届次", "upcoming editions")) +
           st(o.verified30, L("30 天内官网核实", "verified in 30 days")) + st(o.reviews, L("待审核发现", "findings to review"), true) +
-          st(o.submissions, L("待审投稿", "submissions to review"), true) + st(o.checks24h, L("24 小时内检查网页", "pages checked in 24h")) + st(o.sources, L("发现来源", "discovery sources"));
+          st(o.submissions, L("待审投稿", "submissions to review"), true) + st(o.reports, L("待处理举报", "open reports"), true) + st(o.checks24h, L("24 小时内检查网页", "pages checked in 24h")) + st(o.sources, L("发现来源", "discovery sources"));
         if (tab === "coverage") coverage(o);
       });
     }
@@ -44,6 +44,7 @@
     else if (tab === "series") seriesList(query.get("id"));
     else if (tab === "new") newSeries();
     else if (tab === "sources") sources();
+    else if (tab === "reports") reports();
 
     /* ---------------- review queue ---------------- */
     function review() {
@@ -215,6 +216,38 @@
         if (fm.start.value) payload.edition = { start: fm.start.value, end: fm.end.value || fm.start.value, city: fm.city.value, country: fm.country.value, link: fm.link.value, deadline: fm.deadline.value };
         CN.api("POST", "/api/admin/series", payload).then(function (j) {
           CN.toast(L("系列已创建", "Series created")); CN.reloadData(); location.hash = "#/?tab=series&id=" + j.id;
+        }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+      };
+    }
+
+    /* ---------------- reports ---------------- */
+    function reports() {
+      var REASON = { spam: L("垃圾信息", "Spam"), harassment: L("骚扰", "Harassment"), hate: L("仇恨", "Hate"), sexual: L("色情", "Sexual"), violence: L("暴力", "Violence"),
+        impersonation: L("冒充", "Impersonation"), fake: L("虚假信息", "False info"), other: L("其他", "Other") };
+      var KIND = { user: L("用户", "User"), message: L("消息", "Message"), photo: L("照片", "Photo"), group: L("结伴小组", "Travel group") };
+      CN.api("GET", "/api/admin/reports").then(function (j) {
+        if (!j.reports.length) { body.innerHTML = '<div class="empty"><h3>' + esc(L("没有待处理的举报", "No open reports")) + "</h3><p>" + esc(L("应用商店要求在 24 小时内处理举报。", "App stores expect reports to be handled within 24 hours.")) + "</p></div>"; return; }
+        body.innerHTML = '<div class="review-list">' + j.reports.map(function (r) {
+          var sn = r.snapshot || {}, content;
+          if (r.kind === "message") content = "<blockquote>" + esc(sn.body || "") + "</blockquote>";
+          else if (r.kind === "photo") content = (sn.file ? '<img class="sub-poster" src="' + esc(sn.file) + '" alt="">' : "") + "<p>" + esc(sn.caption || "") + "</p>";
+          else if (r.kind === "group") content = "<p><b>" + esc(sn.title || "") + "</b></p><p>" + esc(sn.note || "") + "</p>";
+          else content = "<p><b>" + esc(sn.name || "") + "</b> · " + esc(sn.institution || "") + "</p><p>" + esc(sn.bio || "") + "</p>";
+          var hours = Math.floor((Date.now() - Date.parse(r.created_at)) / 36e5);
+          return '<article class="review" data-rid="' + r.id + '"><div class="review-top"><span class="chip warn-chip">' + esc(KIND[r.kind] + " · " + (REASON[r.reason] || r.reason)) + "</span>" +
+            '<span class="muted small">' + esc(L("被举报人：", "Reported: ") + (r.author ? r.author.name : "?") + " · " + L("举报人：", "By: ") + (r.reporter ? r.reporter.name : L("已注销", "deleted account"))) + "</span>" +
+            '<span class="conf-meter' + (hours >= 20 ? " late" : "") + '">' + esc(L(hours + " 小时前", hours + "h ago")) + "</span></div>" +
+            '<div class="review-body">' + content + (r.details ? '<p class="muted small">' + esc(L("说明：", "Details: ") + r.details) + "</p>" : "") + "</div>" +
+            '<div class="row-actions">' + (r.kind !== "user" ? '<button class="btn small" data-ract="remove">' + esc(L("删除内容", "Remove content")) + '</button><button class="btn small danger" data-ract="remove,ban">' +
+              esc(L("删除并停用账号", "Remove and suspend")) + "</button>" : '<button class="btn small danger" data-ract="ban">' + esc(L("停用账号", "Suspend account")) + "</button>") +
+            '<button class="btn ghost small" data-ract="dismiss">' + esc(L("没有问题，忽略", "No problem, dismiss")) + "</button></div></article>";
+        }).join("") + "</div>";
+      });
+      body.onclick = function (e) {
+        var b = e.target.closest("[data-ract]"); if (!b) return;
+        var card = b.closest(".review"), act = b.dataset.ract;
+        CN.api("POST", "/api/admin/reports/" + card.dataset.rid, { remove: act.indexOf("remove") >= 0, ban: act.indexOf("ban") >= 0 }).then(function () {
+          card.remove(); CN.toast(L("已处理", "Done")); overview();
         }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
       };
     }

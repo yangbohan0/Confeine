@@ -65,6 +65,7 @@
   CN.me = null;          // signed-in user
   CN.myAttendance = {};  // confId -> going | interested
   CN.unread = 0;
+  CN.blocked = {};       // userId -> true, people I blocked
   CN.config = { imageProxy: true };
 
   CN.name = function (o) { return o ? o[CN.lang] || o.en : ""; };
@@ -141,6 +142,10 @@
     openalex_unavailable: ["学术数据库暂时连不上，请稍后再试", "The publication database is unreachable. Try again later."],
     too_many_requests: ["操作太频繁，请稍后再试", "Too many requests. Wait a moment and try again."],
     forbidden: ["你没有权限查看这里", "You don't have access to this"],
+    terms_required: ["请先阅读并同意用户协议和隐私政策", "Please read and accept the Terms and Privacy Policy"],
+    inappropriate: ["内容含有不当用语，请修改后再发", "That text contains language we don't allow. Please edit it."],
+    account_suspended: ["这个账号因违反社区规范已被停用", "This account has been suspended for breaking the community rules"],
+    cannot_ban_admin: ["不能停用管理员账号", "Admin accounts can't be suspended"],
     blocked_organizer: ["这个主办方在掠夺性会议名单上，不能收录", "This organizer is on our predatory-conference list and can't be listed"],
     already_listed: ["这场会议已经收录了", "This conference is already listed"],
     already_submitted: ["这场会议已经有人提交，正在审核", "Someone already submitted this conference; it's under review"],
@@ -268,6 +273,31 @@
     var cn = CN.countryName(c.country);
     var city = c.city && c.city !== cn ? c.city : "";
     return [city, cn].filter(Boolean).join(" · ");
+  };
+
+  /* ---------- report something ---------- */
+  CN.report = function (kind, target, label) {
+    if (!CN.requireLogin()) return;
+    var REASONS = [["spam", L("垃圾信息或广告", "Spam or advertising")], ["harassment", L("骚扰或欺凌", "Harassment or bullying")], ["hate", L("仇恨或歧视", "Hate or discrimination")],
+      ["sexual", L("色情内容", "Sexual content")], ["violence", L("暴力或威胁", "Violence or threats")], ["impersonation", L("冒充他人", "Impersonation")],
+      ["fake", L("虚假或欺诈信息", "False or fraudulent information")], ["other", L("其他", "Something else")]];
+    var d = document.createElement("dialog");
+    d.className = "report-dialog";
+    d.innerHTML = '<form method="dialog" class="report-form"><h2>' + esc(L("举报", "Report")) + (label ? " · " + esc(label) : "") + '</h2><p class="muted small">' +
+      esc(L("我们会在 24 小时内处理。对方不会知道是谁举报的。", "We review reports within 24 hours. The person won't know who reported them.")) + "</p>" +
+      REASONS.map(function (r, i) { return '<label class="f-check"><input type="radio" name="reason" value="' + r[0] + '"' + (i === 0 ? " checked" : "") + "><span>" + esc(r[1]) + "</span></label>"; }).join("") +
+      '<label class="f"><span>' + esc(L("补充说明（可选）", "Details (optional)")) + '</span><textarea name="details" rows="3" maxlength="500"></textarea></label>' +
+      '<div class="row-actions"><button class="btn" value="send">' + esc(L("提交举报", "Send report")) + '</button><button class="btn ghost" value="cancel" formnovalidate>' + esc(L("取消", "Cancel")) + "</button></div></form>";
+    document.body.appendChild(d);
+    d.addEventListener("close", function () {
+      if (d.returnValue === "send") {
+        var f = d.querySelector("form");
+        CN.api("POST", "/api/reports", { kind: kind, target: String(target), reason: f.reason.value, details: f.details.value })
+          .then(function () { CN.toast(L("已收到举报，谢谢你", "Report received. Thank you.")); }).catch(function (e) { CN.toast(CN.errText(e), "bad"); });
+      }
+      d.remove();
+    });
+    d.showModal();
   };
 
   CN.requireLogin = function () {

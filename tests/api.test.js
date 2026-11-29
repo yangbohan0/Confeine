@@ -26,7 +26,7 @@ async function call(who, method, p, body) {
   return { status: r.status, json };
 }
 async function register(who, extra = {}) {
-  const r = await call(who, "POST", "/api/register", Object.assign({ email: who + "@test.org", password: "password123", name: who }, extra));
+  const r = await call(who, "POST", "/api/register", Object.assign({ email: who + "@test.org", password: "password123", name: who, accept_terms: true }, extra));
   assert.equal(r.status, 200, JSON.stringify(r.json));
   return r.json.user;
 }
@@ -41,8 +41,8 @@ after(() => { server.closeAllConnections(); server.close(); fs.rmSync(dataDir, {
 
 test("register, duplicate email, login, logout", async () => {
   await register("ann", { institution: "Test U", field: "cs", sub: "AI" });
-  assert.equal((await call("x", "POST", "/api/register", { email: "ANN@test.org", password: "password123", name: "dup" })).status, 409);
-  assert.equal((await call("x", "POST", "/api/register", { email: "y@test.org", password: "short", name: "y" })).status, 400);
+  assert.equal((await call("x", "POST", "/api/register", { email: "ANN@test.org", password: "password123", name: "dup", accept_terms: true })).status, 409);
+  assert.equal((await call("x", "POST", "/api/register", { email: "y@test.org", password: "short", name: "y", accept_terms: true })).status, 400);
   assert.equal((await call("x", "POST", "/api/login", { email: "ann@test.org", password: "wrong-pass" })).status, 401);
   assert.equal((await call("x", "POST", "/api/login", { email: "ann@test.org", password: "password123" })).status, 200);
   assert.equal((await call("x", "POST", "/api/logout")).status, 200);
@@ -209,4 +209,36 @@ test("admin approves a discovered series: it becomes a series with its first edi
   assert.equal(r.status, 200, JSON.stringify(r.json));
   const found = (await call("anon", "GET", "/api/search?q=RSF")).json.items;
   assert.ok(found.some((c) => c.acronym === "RSF" && c.city === "Ipoh" && c.sub === "CROP" && c.source === "discovered"));
+});
+
+test("registration requires agreeing to the terms", async () => {
+  const r = await call("t1", "POST", "/api/register", { email: "t1@test.org", password: "password123", name: "T One" });
+  assert.equal(r.json.error, "terms_required");
+});
+
+test("safety: word filter, blocking, reports, bans and account deletion", async () => {
+  const mia = await register("mia");
+  const ned = await register("ned");
+  const room = (await call("mia", "POST", "/api/dm/" + ned.id)).json.room;
+  assert.equal((await call("ned", "POST", `/api/rooms/${room}/messages`, { body: "you are a fuck up" })).json.error, "inappropriate");
+  const sent = (await call("ned", "POST", `/api/rooms/${room}/messages`, { body: "buy my course" })).json.message;
+  // Mia reports the message, then blocks Ned: he can no longer write to her and she no longer sees him.
+  assert.equal((await call("mia", "POST", "/api/reports", { kind: "message", target: String(sent.id), reason: "spam" })).status, 200);
+  await call("mia", "POST", "/api/blocks/" + ned.id);
+  assert.equal((await call("ned", "POST", `/api/rooms/${room}/messages`, { body: "hello?" })).status, 403);
+  assert.equal((await call("mia", "GET", `/api/rooms/${room}/messages`)).json.messages.length, 0);
+  assert.ok(!(await call("mia", "GET", "/api/users?q=ned")).json.users.some((u) => u.id === ned.id));
+  assert.equal((await call("mia", "GET", "/api/me")).json.blocked[0].id, ned.id);
+  // The admin removes the message and suspends Ned.
+  const rep = (await call("boss", "GET", "/api/admin/reports")).json.reports.find((x) => x.kind === "message" && x.target === String(sent.id));
+  assert.equal(rep.snapshot.body, "buy my course");
+  assert.equal((await call("boss", "POST", "/api/admin/reports/" + rep.id, { remove: true, ban: true })).json.done.join(), "removed,banned");
+  assert.equal((await call("ned", "GET", "/api/me")).json.user, null, "session ended");
+  assert.equal((await call("ned2", "POST", "/api/login", { email: "ned@test.org", password: "password123" })).json.error, "account_suspended");
+  assert.equal((await call("anon", "GET", "/api/users/" + ned.id)).status, 404);
+  // Mia deletes her account: wrong password first, then for real.
+  assert.equal((await call("mia", "DELETE", "/api/me", { password: "nope" })).status, 401);
+  assert.equal((await call("mia", "DELETE", "/api/me", { password: "password123" })).json.deleted, true);
+  assert.equal((await call("anon", "GET", "/api/users/" + mia.id)).status, 404);
+  assert.equal((await call("mia", "POST", "/api/login", { email: "mia@test.org", password: "password123" })).status, 401);
 });

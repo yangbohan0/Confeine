@@ -1,0 +1,10 @@
+{
+  "_comment": "Words that make a message, group name, caption or profile text be refused. Keep it to clear abuse, hate and scams; reports and admin review handle the rest.",
+  "blocked": [
+    "fuck", "fucking", "motherfucker", "cunt", "nigger", "faggot", "retard", "kys", "kill yourself",
+    "whore", "slut", "rape you", "child porn", "cp links",
+    "buy followers", "crypto giveaway", "send bitcoin", "guaranteed publication", "paid authorship",
+    "傻逼", "操你妈", "妈的智障", "去死吧", "约炮", "代写论文", "论文代发", "包录用",
+    "puki", "pukimak", "babi kau", "sial kau"
+  ]
+}

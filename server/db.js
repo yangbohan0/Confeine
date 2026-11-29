@@ -115,6 +115,8 @@ const USER_COLUMNS = {
   topics: "TEXT NOT NULL DEFAULT '[]'",
   i10_index: "INTEGER NOT NULL DEFAULT 0",
   metrics_updated: "TEXT NOT NULL DEFAULT ''",
+  banned: "INTEGER NOT NULL DEFAULT 0",
+  terms_accepted_at: "TEXT NOT NULL DEFAULT ''",
 };
 
 const EXTRA = `
@@ -129,6 +131,26 @@ CREATE TABLE IF NOT EXISTS submissions (
   reviewed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS sub_status ON submissions(status);
+CREATE TABLE IF NOT EXISTS blocks (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  blocked_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  PRIMARY KEY (user_id, blocked_id)
+);
+CREATE TABLE IF NOT EXISTS reports (
+  id          INTEGER PRIMARY KEY,
+  reporter_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  kind        TEXT NOT NULL CHECK (kind IN ('user','message','photo','group')),
+  target      TEXT NOT NULL,
+  reason      TEXT NOT NULL,
+  details     TEXT NOT NULL DEFAULT '',
+  snapshot    TEXT NOT NULL DEFAULT '{}',
+  status      TEXT NOT NULL DEFAULT 'open',
+  resolution  TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  resolved_at TEXT
+);
+CREATE INDEX IF NOT EXISTS report_status ON reports(status, id);
 CREATE TABLE IF NOT EXISTS email_tokens (
   token_hash TEXT PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

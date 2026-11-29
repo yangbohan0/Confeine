@@ -16,6 +16,7 @@ const registry = require("./registry");
 const tracker = require("./tracker");
 const search = require("./search");
 const discover = require("./tracker/discover");
+const moderation = require("./moderation");
 
 const ROOT = path.join(__dirname, "..");
 const SESSION_DAYS = 30;
@@ -149,6 +150,13 @@ function createApp(opts = {}) {
     out.metrics_verified = !!row.openalex_id;
     return out;
   }
+  // Refuse text with clear abuse, hate or scam wording.
+  function screen(...texts) { for (const t of texts) if (moderation.flagged(t)) throw new HttpError(400, "inappropriate"); }
+  // People this user has blocked, and people who blocked this user.
+  function blockedSet(userId) {
+    if (!userId) return new Set();
+    return new Set(q("SELECT blocked_id id FROM blocks WHERE user_id = ? UNION SELECT user_id id FROM blocks WHERE blocked_id = ?").all(userId, userId).map((r) => r.id));
+  }
   // Signed-in viewers see a scholar's work email when the scholar allows it.
   function contactFor(row, viewer) {
     if (!viewer || !row.show_email || !row.work_email) return null;
@@ -184,7 +192,7 @@ function createApp(opts = {}) {
     const tok = cookies(req)[COOKIE];
     if (!tok) return null;
     const row = q(`SELECT ${USER_COLS}, u.email FROM sessions s JOIN users u ON u.id = s.user_id
-                   WHERE s.token_hash = ? AND s.expires_at > ?`).get(sha(tok), Date.now());
+                   WHERE s.token_hash = ? AND s.expires_at > ? AND u.banned = 0`).get(sha(tok), Date.now());
     if (!row) return null;
     const u = publicUser(row);
     u.email = row.email;
@@ -281,8 +289,9 @@ function createApp(opts = {}) {
     }
     const m = user.id === r.a || user.id === r.b;
     if (m && r.a === r.b) return { read: false, write: false };
-    if (m && !q("SELECT 1 FROM users WHERE id = ?").get(r.a === user.id ? r.b : r.a)) throw new HttpError(404, "room_not_found");
-    return { read: m, write: m };
+    const otherId = r.a === user.id ? r.b : r.a;
+    if (m && !q("SELECT 1 FROM users WHERE id = ? AND banned = 0").get(otherId)) throw new HttpError(404, "room_not_found");
+    return { read: m, write: m && !blockedSet(user.id).has(otherId) };
   }
   function roomTitle(room, user) {
     const r = parseRoom(room);
@@ -361,10 +370,12 @@ function createApp(opts = {}) {
     if (password.length < 8 || password.length > 200) throw new HttpError(400, "weak_password");
     const name = str(b.name, 80, "name");
     if (!name) throw new HttpError(400, "missing_name");
+    if (b.accept_terms !== true) throw new HttpError(400, "terms_required");
+    screen(name);
     if (q("SELECT 1 FROM users WHERE email = ?").get(email)) throw new HttpError(409, "email_taken");
-    const r = q("INSERT INTO users (email, pass_hash, name, institution, field, sub, country) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    const r = q("INSERT INTO users (email, pass_hash, name, institution, field, sub, country, terms_accepted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
       .run(email, hashPassword(password), name, str(b.institution, 120, "institution"), str(b.field, 20, "field"),
-        str(b.sub, 20, "sub"), str(b.country, 2, "country").toUpperCase());
+        str(b.sub, 20, "sub"), str(b.country, 2, "country").toUpperCase(), now());
     startSession(res, Number(r.lastInsertRowid));
     return { user: selfUser(Number(r.lastInsertRowid)) };
   });
@@ -372,8 +383,9 @@ function createApp(opts = {}) {
   route("POST", "/api/login", async (req, res) => {
     limit(req, "login", 20, 900e3);
     const b = await json(req);
-    const row = q("SELECT id, pass_hash, email FROM users WHERE email = ?").get(str(b.email, 200, "email"));
+    const row = q("SELECT id, pass_hash, email, banned FROM users WHERE email = ?").get(str(b.email, 200, "email"));
     if (!row || typeof b.password !== "string" || !checkPassword(b.password, row.pass_hash)) throw new HttpError(401, "wrong_credentials");
+    if (row.banned) throw new HttpError(403, "account_suspended");
     startSession(res, row.id);
     return { user: selfUser(row.id) };
   });
@@ -390,7 +402,8 @@ function createApp(opts = {}) {
     const unread = q(`SELECT COUNT(*) n FROM room_members rm JOIN messages m ON m.room = rm.room
                       WHERE rm.user_id = ? AND m.id > rm.last_read AND m.user_id != ? AND rm.room NOT LIKE 'conf:%'`).get(ctx.user.id, ctx.user.id).n;
     const going = q("SELECT conf_id, status FROM attendance WHERE user_id = ?").all(ctx.user.id);
-    return { user: ctx.user, unread, attendance: Object.fromEntries(going.map((g) => [g.conf_id, g.status])) };
+    const blocked = q(`SELECT ${USER_COLS} FROM blocks b JOIN users u ON u.id = b.blocked_id WHERE b.user_id = ?`).all(ctx.user.id).map(publicUser);
+    return { user: ctx.user, unread, attendance: Object.fromEntries(going.map((g) => [g.conf_id, g.status])), blocked };
   });
 
   route("PUT", "/api/me", async (req, res, ctx) => {
@@ -422,6 +435,7 @@ function createApp(opts = {}) {
     const sets = [], args = [];
     for (const k of Object.keys(clean)) if (k in b) { sets.push(k + " = ?"); args.push(clean[k](b[k])); }
     if ("work_email" in b && clean.work_email(b.work_email) !== ctx.user.work_email) sets.push("work_email_verified = 0");
+    screen(b.name, b.bio, b.interests, b.title, b.institution);
     if (sets.length) q(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`).run(...args, ctx.user.id);
     return { user: selfUser(ctx.user.id) };
   }, true);
@@ -431,6 +445,95 @@ function createApp(opts = {}) {
     const file = await saveUpload(req);
     q("UPDATE users SET avatar = ? WHERE id = ?").run(file, ctx.user.id);
     return { avatar: file };
+  }, true);
+
+  /* ---------------- safety: block, report, delete account ---------------- */
+  route("POST", "/api/blocks/(\\d+)", (req, res, ctx, m) => {
+    const id = +m[1];
+    if (id === ctx.user.id || !q("SELECT 1 FROM users WHERE id = ?").get(id)) throw new HttpError(400, "invalid_user");
+    q("INSERT OR IGNORE INTO blocks (user_id, blocked_id) VALUES (?, ?)").run(ctx.user.id, id);
+    return { blocked: true };
+  }, true);
+  route("DELETE", "/api/blocks/(\\d+)", (req, res, ctx, m) => {
+    q("DELETE FROM blocks WHERE user_id = ? AND blocked_id = ?").run(ctx.user.id, +m[1]);
+    return { blocked: false };
+  }, true);
+
+  const REPORT_REASONS = ["spam", "harassment", "hate", "sexual", "violence", "impersonation", "fake", "other"];
+  route("POST", "/api/reports", async (req, res, ctx) => {
+    limit(req, "report", 30, 3600e3);
+    const b = await json(req);
+    const kind = String(b.kind || "");
+    const target = str(b.target, 40, "target");
+    const reason = REPORT_REASONS.includes(b.reason) ? b.reason : "other";
+    let snapshot;
+    if (kind === "user") { const u = userById(+target); if (!u) throw new HttpError(404, "not_found"); snapshot = { name: u.name, institution: u.institution, bio: u.bio, user_id: u.id }; }
+    else if (kind === "message") { const x = q("SELECT * FROM messages WHERE id = ?").get(+target); if (!x || !access(x.room, ctx.user).read) throw new HttpError(404, "not_found"); snapshot = { body: x.body, room: x.room, user_id: x.user_id }; }
+    else if (kind === "photo") { const x = q("SELECT * FROM photos WHERE id = ?").get(+target); if (!x) throw new HttpError(404, "not_found"); snapshot = { file: x.file, caption: x.caption, conf_id: x.conf_id, user_id: x.user_id }; }
+    else if (kind === "group") { const x = q("SELECT * FROM groups WHERE id = ?").get(+target); if (!x) throw new HttpError(404, "not_found"); snapshot = { title: x.title, note: x.note, conf_id: x.conf_id, user_id: x.owner_id }; }
+    else throw new HttpError(400, "invalid_kind");
+    q("INSERT INTO reports (reporter_id, kind, target, reason, details, snapshot) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(ctx.user.id, kind, target, reason, str(b.details, 500, "details"), JSON.stringify(snapshot));
+    return { ok: true };
+  }, true);
+
+  // Delete the account and everything the person added. Needs the password again.
+  route("DELETE", "/api/me", async (req, res, ctx) => {
+    limit(req, "delete", 5, 3600e3);
+    const b = await json(req);
+    const row = q("SELECT pass_hash, avatar FROM users WHERE id = ?").get(ctx.user.id);
+    if (typeof b.password !== "string" || !checkPassword(b.password, row.pass_hash)) throw new HttpError(401, "wrong_credentials");
+    const files = [row.avatar].concat(q("SELECT file FROM photos WHERE user_id = ?").all(ctx.user.id).map((p) => p.file)).filter((f) => f && f.startsWith("/uploads/"));
+    db.exec("BEGIN");
+    try {
+      for (const g of q("SELECT id FROM groups WHERE owner_id = ?").all(ctx.user.id)) {
+        q("DELETE FROM room_members WHERE room = ?").run("group:" + g.id);
+        q("DELETE FROM messages WHERE room = ?").run("group:" + g.id);
+      }
+      const dm = "dm:%";
+      for (const r of q("SELECT room FROM room_members WHERE user_id = ? AND room LIKE ?").all(ctx.user.id, dm)) {
+        q("DELETE FROM messages WHERE room = ?").run(r.room);
+        q("DELETE FROM room_members WHERE room = ?").run(r.room);
+      }
+      q("DELETE FROM users WHERE id = ?").run(ctx.user.id); // cascades to sessions, publications, attendance, groups, messages, photos, blocks
+      db.exec("COMMIT");
+    } catch (e) { db.exec("ROLLBACK"); throw e; }
+    for (const f of files) fs.rm(path.join(dataDir, f), () => {});
+    invalidateStats();
+    res.setHeader("Set-Cookie", `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+    return { deleted: true };
+  }, true);
+
+  route("GET", "/api/admin/reports", (req, res, ctx, m, query) => {
+    requireAdmin(ctx);
+    const status = query.get("status") === "resolved" ? "resolved" : "open";
+    return { reports: q("SELECT * FROM reports WHERE status = ? ORDER BY id DESC LIMIT 200").all(status).map((r) => Object.assign(r, {
+      snapshot: registry.parseJson(r.snapshot, {}), reporter: r.reporter_id ? userById(r.reporter_id) : null,
+      author: (() => { const sid = registry.parseJson(r.snapshot, {}).user_id; return sid ? userById(sid) : null; })(),
+    })) };
+  }, true);
+  route("POST", "/api/admin/reports/(\\d+)", async (req, res, ctx, m) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    const r = q("SELECT * FROM reports WHERE id = ?").get(+m[1]);
+    if (!r) throw new HttpError(404, "not_found");
+    const snap = registry.parseJson(r.snapshot, {});
+    const done = [];
+    if (b.remove) {
+      if (r.kind === "message") q("DELETE FROM messages WHERE id = ?").run(+r.target);
+      if (r.kind === "photo") { const p = q("SELECT file FROM photos WHERE id = ?").get(+r.target); q("DELETE FROM photos WHERE id = ?").run(+r.target); if (p) fs.rm(path.join(dataDir, p.file), () => {}); }
+      if (r.kind === "group") { q("DELETE FROM room_members WHERE room = ?").run("group:" + r.target); q("DELETE FROM messages WHERE room = ?").run("group:" + r.target); q("DELETE FROM groups WHERE id = ?").run(+r.target); }
+      done.push("removed");
+    }
+    if (b.ban && snap.user_id) {
+      if (adminEmails.has(String((q("SELECT email FROM users WHERE id = ?").get(snap.user_id) || {}).email).toLowerCase())) throw new HttpError(400, "cannot_ban_admin");
+      q("UPDATE users SET banned = 1 WHERE id = ?").run(snap.user_id);
+      q("DELETE FROM sessions WHERE user_id = ?").run(snap.user_id);
+      done.push("banned");
+    }
+    q("UPDATE reports SET status = 'resolved', resolution = ?, resolved_at = ? WHERE id = ?").run(done.join(",") || "dismissed", now(), r.id);
+    invalidateStats();
+    return { ok: true, done };
   }, true);
 
   route("POST", "/api/me/verify-email", async (req, res, ctx) => {
@@ -549,8 +652,10 @@ function createApp(opts = {}) {
     if (query.get("field")) { where.push("u.field = ?"); args.push(query.get("field")); }
     if (query.get("country")) { where.push("u.country = ?"); args.push(query.get("country")); }
     if (query.get("conf")) { where.push("u.id IN (SELECT user_id FROM attendance WHERE conf_id = ?)"); args.push(query.get("conf")); }
-    const rows = q(`SELECT ${USER_COLS} FROM users u ${where.length ? "WHERE " + where.join(" AND ") : ""}
-                    ORDER BY u.citations DESC, u.id DESC LIMIT 200`).all(...args);
+    where.push("u.banned = 0");
+    const hiddenUsers = blockedSet(ctx.user && ctx.user.id);
+    const rows = q(`SELECT ${USER_COLS} FROM users u WHERE ${where.join(" AND ")}
+                    ORDER BY u.citations DESC, u.id DESC LIMIT 200`).all(...args).filter((r) => !hiddenUsers.has(r.id));
     const going = q("SELECT conf_id FROM attendance WHERE user_id = ? AND status = 'going'");
     let users = rows.map((r) => Object.assign(publicUser(r), {
       going: going.all(r.id).map((g) => confCard(g.conf_id)).filter(Boolean), similarity: similarity(ctx.user, r.id),
@@ -563,7 +668,7 @@ function createApp(opts = {}) {
   });
 
   route("GET", "/api/users/(\\d+)", (req, res, ctx, m) => {
-    const row = q(`SELECT ${USER_COLS} FROM users u WHERE id = ?`).get(+m[1]);
+    const row = q(`SELECT ${USER_COLS} FROM users u WHERE id = ? AND banned = 0`).get(+m[1]);
     const u = publicUser(row);
     if (!u) throw new HttpError(404, "user_not_found");
     u.contact = contactFor(row, ctx.user);
@@ -641,6 +746,7 @@ function createApp(opts = {}) {
         .all(new Date().toISOString().slice(0, 10)),
       trackerRunning: trackerState.running, trackerLastRun: trackerState.lastRun,
       sources: one("SELECT COUNT(*) n FROM sources WHERE active = 1").n, discoverLastRun: discoverState.lastRun,
+      reports: one("SELECT COUNT(*) n FROM reports WHERE status = 'open'").n,
     };
   }, true);
 
@@ -878,7 +984,7 @@ function createApp(opts = {}) {
   // Ranked only by metrics imported from OpenAlex, so nobody can type in their own numbers.
   route("GET", "/api/leaderboard", (req, res, ctx, m, query) => {
     const metric = { citations: "citations", h_index: "h_index", i10_index: "i10_index", works: "works" }[query.get("metric")] || "citations";
-    const where = ["u.openalex_id != ''"], args = [];
+    const where = ["u.openalex_id != ''", "u.banned = 0"], args = [];
     if (query.get("field")) { where.push("u.field = ?"); args.push(query.get("field")); }
     if (query.get("sub")) { where.push("u.sub = ?"); args.push(query.get("sub")); }
     if (query.get("country")) { where.push("u.country = ?"); args.push(query.get("country")); }
@@ -1009,6 +1115,7 @@ function createApp(opts = {}) {
     const b = await json(req);
     const title = str(b.title, 80, "title");
     if (!title) throw new HttpError(400, "missing_title");
+    screen(title, b.note, b.from_city);
     const depart = str(b.depart_date, 10, "depart_date");
     if (depart && !/^\d{4}-\d{2}-\d{2}$/.test(depart)) throw new HttpError(400, "invalid_depart_date");
     const capacity = Math.min(50, Math.max(2, parseInt(b.capacity, 10) || 6));
@@ -1050,6 +1157,7 @@ function createApp(opts = {}) {
     const id = decodeURIComponent(m[1]);
     conf(id);
     const caption = str(query.get("caption"), 140, "caption");
+    screen(caption);
     const file = await saveUpload(req);
     const r = q("INSERT INTO photos (conf_id, user_id, file, caption) VALUES (?, ?, ?, ?)").run(id, ctx.user.id, file, caption);
     return { id: Number(r.lastInsertRowid), file };
@@ -1081,11 +1189,13 @@ function createApp(opts = {}) {
     const room = decodeURIComponent(m[1]);
     if (!access(room, ctx.user).read) throw new HttpError(403, "forbidden");
     const before = parseInt(query.get("before"), 10) || 2 ** 53;
-    const rows = q("SELECT * FROM messages WHERE room = ? AND id < ? ORDER BY id DESC LIMIT 50").all(room, before).reverse();
+    const hidden = blockedSet(ctx.user && ctx.user.id);
+    const rows = q("SELECT * FROM messages WHERE room = ? AND id < ? ORDER BY id DESC LIMIT 50").all(room, before).reverse().filter((x) => !hidden.has(x.user_id));
     if (ctx.user && rows.length && isMember(room, ctx.user.id)) {
       q("UPDATE room_members SET last_read = MAX(last_read, ?) WHERE room = ? AND user_id = ?").run(rows[rows.length - 1].id, room, ctx.user.id);
     }
-    return { room, info: roomTitle(room, ctx.user), messages: rows.map(messageOut), member: !!ctx.user && isMember(room, ctx.user.id) };
+    return { room, info: roomTitle(room, ctx.user), messages: rows.map(messageOut), member: !!ctx.user && isMember(room, ctx.user.id),
+      canWrite: access(room, ctx.user).write };
   });
 
   route("POST", "/api/rooms/([^/]+)/messages", async (req, res, ctx, m) => {
@@ -1095,6 +1205,7 @@ function createApp(opts = {}) {
     const b = await json(req);
     const body = str(b.body, 2000, "body");
     if (!body) throw new HttpError(400, "empty_message");
+    screen(body);
     const r = parseRoom(room);
     if (r.kind === "dm") { join(room, r.a); join(room, r.b); } else join(room, ctx.user.id);
     const msg = postMessage(room, ctx.user.id, body);
