@@ -188,6 +188,13 @@ const USER_COLUMNS = {
   email_photo: "INTEGER NOT NULL DEFAULT 1",
   email_token: "TEXT NOT NULL DEFAULT ''",
   last_email_at: "INTEGER NOT NULL DEFAULT 0",
+  // Submission deadlines (server/deadlines.js): reminder days before each deadline, whether conferences I attend
+  // count as followed, the email switch, the private calendar-feed token and when the weekly field round-up last ran.
+  cfp_lead: "TEXT NOT NULL DEFAULT '7,1'",
+  cfp_attending: "INTEGER NOT NULL DEFAULT 1",
+  email_deadline: "INTEGER NOT NULL DEFAULT 1",
+  cal_token: "TEXT NOT NULL DEFAULT ''",
+  cfp_digest_at: "INTEGER NOT NULL DEFAULT 0",
 };
 
 const EXTRA = `
