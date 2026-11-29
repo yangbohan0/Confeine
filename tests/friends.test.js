@@ -282,3 +282,51 @@ test("my cohort comes from sign-up: links use it without asking, and a profile e
   assert.deepEqual(t.students.map((s) => [s.id, s.cohort, s.degree]), [[stu.id, 2024, "phd"]]);
   assert.deepEqual((await call("anon", "GET", `/api/lineage/${stu.id}`)).json.advisors.map((a) => [a.id, a.cohort]), [[prof.id, 2024]]);
 });
+
+test("conferences my advisor, 同门 and friends follow: roles, groups, privacy and blocks", async () => {
+  const confs = require("../data/conferences.json").conferences;
+  const t0 = new Date().toISOString().slice(0, 10);
+  const [A, B] = confs.filter((c) => c.start > t0);
+  const PAST = confs.find((c) => c.end < t0);
+  const prof = await register("cprof"), me = await register("cme"), sib = await register("csib"), pal = await register("cpal"), other = await register("cother");
+  for (const [who, s] of [["cme", me], ["csib", sib]]) {
+    await call("cprof", "POST", `/api/friends/${s.id}`, { relation: "student" });
+    await call(who, "POST", `/api/friends/${prof.id}`, {});
+    await call(who, "POST", `/api/friends/${prof.id}/relation/confirm`);
+  }
+  await call("cme", "POST", `/api/friends/${pal.id}`, {});
+  await call("cpal", "POST", `/api/friends/${me.id}`, {});
+  assert.deepEqual((await call("cme", "GET", "/api/me/circle/conferences")).json.conferences, []);
+
+  await call("cprof", "POST", `/api/conferences/${A.id}/attend`, { status: "going" });
+  const g = (await call("cprof", "POST", `/api/conferences/${A.id}/groups`, { title: "Lab trip", capacity: 6 })).json;
+  await call("csib", "POST", `/api/conferences/${A.id}/attend`, { status: "interested" });
+  await call("cpal", "POST", `/api/conferences/${B.id}/attend`, { status: "going" });
+  await call("cother", "POST", `/api/conferences/${B.id}/attend`, { status: "going" }); // a stranger: not listed
+  if (PAST) await call("cprof", "POST", `/api/conferences/${PAST.id}/attend`, { status: "going" }); // already over: not listed
+
+  let r = (await call("cme", "GET", "/api/me/circle/conferences")).json;
+  assert.deepEqual(r.conferences.map((x) => x.conf.id), [A.id, B.id], "advisor's conference first, past ones left out");
+  const a = r.conferences[0];
+  assert.deepEqual(a.people.map((p) => [p.id, p.role, p.status]), [[prof.id, "advisor", "going"], [sib.id, "sibling", "interested"]]);
+  assert.equal(a.people[0].group.id, g.id);
+  assert.equal(a.status, null);
+  assert.deepEqual(r.conferences[1].people.map((p) => [p.id, p.role]), [[pal.id, "friend"]]);
+  assert.equal(r.people[prof.id].role, "advisor");
+  assert.equal(r.people[other.id], undefined);
+
+  // My own status comes back so the page can show "you're going too".
+  await call("cme", "POST", `/api/groups/${g.id}/join`);
+  r = (await call("cme", "GET", "/api/me/circle/conferences")).json;
+  assert.equal(r.conferences[0].status, "going");
+
+  // The advisor hides their students: 同门 drop out, the advisor stays.
+  await call("cprof", "PUT", "/api/me", { show_students: false });
+  r = (await call("cme", "GET", "/api/me/circle/conferences")).json;
+  assert.deepEqual(r.conferences[0].people.map((p) => p.id), [prof.id]);
+  // Blocking a friend removes them.
+  await call("cme", "POST", `/api/blocks/${pal.id}`);
+  r = (await call("cme", "GET", "/api/me/circle/conferences")).json;
+  assert.deepEqual(r.conferences.map((x) => x.conf.id), [A.id]);
+  assert.equal((await call("anon", "GET", "/api/me/circle/conferences")).status, 401);
+});

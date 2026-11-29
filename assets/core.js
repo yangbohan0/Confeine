@@ -309,6 +309,57 @@
     return [u.title, u.institution].filter(Boolean).join(" · ");
   };
 
+  /* ---------- my advisors, students, 同门 and friends at conferences ---------- */
+  // Loaded once and kept for half a minute; anything that changes attendance calls it with force.
+  var circleCache = null;
+  CN.circleConfs = function (force) {
+    if (!CN.me) return Promise.resolve({ people: {}, conferences: [], byId: {} });
+    if (circleCache && !force && Date.now() - circleCache.at < 30000) return circleCache.p;
+    var p = CN.api("GET", "/api/me/circle/conferences").then(function (j) {
+      j.byId = {};
+      j.conferences.forEach(function (x) { j.byId[x.conf.id] = x; });
+      return j;
+    }).catch(function () { circleCache = null; return { people: {}, conferences: [], byId: {} }; });
+    circleCache = { at: Date.now(), p: p };
+    return p;
+  };
+  CN.circleRoleName = function (role) {
+    return { advisor: L("导师", "Advisor"), student: L("学生", "Student"), sibling: L("同门", "Lab-mate"), friend: L("好友", "Friend") }[role] || "";
+  };
+  // "你的导师王明和 3 位同门要去，1 位好友感兴趣": who is going first, then who is interested.
+  CN.circleSummary = function (people) {
+    function phrase(list) {
+      var by = {}, order = [];
+      list.forEach(function (p) { if (!by[p.role]) { by[p.role] = []; order.push(p.role); } by[p.role].push(p); });
+      var parts = order.map(function (r) {
+        var l = by[r];
+        if (l.length === 1) return CN.lang === "zh" ? CN.circleRoleName(r) + l[0].name : (r === "sibling" ? "lab-mate " : r + " ") + l[0].name;
+        return CN.lang === "zh" ? l.length + " 位" + CN.circleRoleName(r) : l.length + " " + (r === "sibling" ? "lab-mates" : r + "s");
+      });
+      var last = parts.pop();
+      return parts.length ? parts.join(CN.lang === "zh" ? "、" : ", ") + L("和", " and ") + last : last;
+    }
+    var going = people.filter(function (p) { return p.status === "going"; });
+    var rest = people.filter(function (p) { return p.status !== "going"; });
+    var g = going.length ? phrase(going) : "", i = rest.length ? phrase(rest) : "";
+    // Space between Chinese and Latin names or numbers: "你的好友 Sarah Tan 和 2 位同门要去".
+    var space = function (t) { return t.replace(/([\u4e00-\u9fff])([A-Za-z0-9])/g, "$1 $2").replace(/([A-Za-z0-9])([\u4e00-\u9fff])/g, "$1 $2"); };
+    if (CN.lang === "zh") return space(g ? "你的" + g + "要去" + (i ? "，" + i + "感兴趣" : "") : "你的" + i + "感兴趣");
+    var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+    var verb = function (l) { return l.length === 1 ? " is " : " are "; };
+    return g ? "Your " + g + verb(going) + "going" + (i ? "; " + i + verb(rest) + "interested" : "") : cap("your " + i) + verb(rest) + "interested";
+  };
+  // The travel group a circle member has started or joined there, the one worth joining (advisor's first).
+  CN.circleGroup = function (x) {
+    var p = (x.people || []).filter(function (p) { return p.group && p.group.members < p.group.capacity || p.group && p.group.joined; })[0];
+    return p ? { group: p.group, by: p } : null;
+  };
+  CN.circleFaces = function (people, n, size) {
+    var shown = people.slice(0, n || 4);
+    return '<span class="faces">' + shown.map(function (p) { return CN.avatar(p, size || 24); }).join("") +
+      (people.length > shown.length ? '<span class="more">+' + (people.length - shown.length) + "</span>" : "") + "</span>";
+  };
+
   /* ---------- ranks ---------- */
   CN.rankChips = function (c) {
     return Object.keys(c.rank || {}).map(function (k) {

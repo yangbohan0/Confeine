@@ -306,22 +306,39 @@
         (link ? '<a class="btn glass" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(L("官网 ↗", "Website ↗")) + "</a>" : "") +
         (c._status !== "past" ? '<button class="btn glass" data-invite-open>' + esc(L("＋ 邀请同行", "+ Invite peers")) + "</button>" : "");
     }
-    // My 师门 (advisors, students, 同门) who are going or interested, shown above the list.
-    var circle = null;
-    if (CN.me) CN.api("GET", "/api/me/circle").then(function (c) { circle = c; if (detail) renderPeople(); }).catch(function () {});
+    // My 师门 (advisors, students, 同门) and friends who are going or interested, shown above the list,
+    // with a one-tap "I'll go too" and a way into their travel group.
+    var circle = null, near = { people: {} };
+    if (CN.me) {
+      CN.api("GET", "/api/me/circle").then(function (c) { circle = c; if (detail) { renderPeople(); renderGroups(); } }).catch(function () {});
+      CN.circleConfs(true).then(function (j) { near = j; if (detail) { renderPeople(); renderGroups(); } });
+    }
     function circleRole(uid) {
-      if (!circle) return "";
       var has = function (l) { return l.some(function (x) { return x.id === uid; }); };
-      return has(circle.advisors) ? L("我的导师", "My advisor") : has(circle.students) ? L("我的学生", "My student") : has(circle.siblings) ? L("同门", "Sibling") : "";
+      if (circle && has(circle.advisors)) return L("我的导师", "My advisor");
+      if (circle && has(circle.students)) return L("我的学生", "My student");
+      if (circle && has(circle.siblings)) return L("同门", "Lab-mate");
+      var p = near.people[uid];
+      return p ? (p.relation ? relLabel(p.relation) : CN.circleRoleName(p.role)) : "";
     }
     function circleBox() {
-      if (!circle) return "";
+      if (!circle && !Object.keys(near.people).length) return "";
       var all = detail.going.concat(detail.interested).filter(function (x) { return circleRole(x.id); });
-      var size = circle.advisors.length + circle.students.length + circle.siblings.length;
+      var size = circle ? circle.advisors.length + circle.students.length + circle.siblings.length : 0;
       if (!all.length && !size) return "";
-      return '<div class="circle-box"><b>' + esc(L("师门", "Your academic family")) + "</b>" +
-        (all.length ? all.map(function (x) { return '<a href="#/u/' + x.id + '" class="sib">' + CN.avatar(x, 28) + "<span>" + esc(x.name) + "<small>" + esc(circleRole(x.id)) + "</small></span></a>"; }).join("")
-          : '<span class="muted small">' + esc(L("师门里还没有人报名这场会议", "No one from your academic family is going yet")) + "</span>") +
+      var x = { people: all.map(function (u) {
+        var p = near.people[u.id] || {};
+        var g = detail.groups.filter(function (gr) { return gr.members.some(function (m) { return m.id === u.id; }); })[0];
+        return Object.assign({}, u, { role: p.role || "sibling", status: detail.going.some(function (y) { return y.id === u.id; }) ? "going" : "interested",
+          group: g ? { id: g.id, title: g.title, members: g.members.length, capacity: g.capacity, joined: g.joined } : null });
+      }) };
+      var cg = CN.circleGroup(x), act = "";
+      if (all.length && detail.status !== "going") act += '<button class="btn sun small" data-attend="going">' + esc(L("我也去", "I'll go too")) + "</button>";
+      if (cg && !cg.group.joined) act += '<button class="btn ghost small" data-join="' + cg.group.id + '">' + esc(L("加入" + cg.by.name + "的小组", "Join " + cg.by.name + "'s group")) + "</button>";
+      return '<div class="circle-box"><b>' + esc(L("师门和好友", "Your people")) + "</b>" +
+        (all.length ? all.map(function (u) { return '<a href="#/u/' + u.id + '" class="sib">' + CN.avatar(u, 28) + "<span>" + esc(u.name) + "<small>" + esc(circleRole(u.id)) + "</small></span></a>"; }).join("") +
+            '<span class="circle-go"><span class="small">' + esc(CN.circleSummary(x.people)) + "</span>" + act + "</span>"
+          : '<span class="muted small">' + esc(L("师门和好友里还没有人报名这场会议", "None of your people are going yet")) + "</span>") +
         (size ? '<button class="btn ghost small" data-invite-circle>' + esc(L("邀请师门一起去", "Invite your academic family")) + "</button>" : "") + "</div>";
     }
     function renderPeople() {
@@ -338,7 +355,9 @@
         var full = g.members.length >= g.capacity;
         var btn = g.joined ? '<a class="btn small" href="#/messages/' + encodeURIComponent("group:" + g.id) + '">' + esc(L("进入群聊", "Open chat")) + '</a><button class="btn ghost small" data-leave="' + g.id + '">' + esc(L("退出", "Leave")) + "</button>"
           : full ? '<span class="chip">' + esc(L("已满员", "Full")) + "</span>" : '<button class="btn sun small" data-join="' + g.id + '">' + esc(L("加入小组", "Join")) + "</button>";
-        return '<article class="group"><div class="group-top"><h3>' + esc(g.title) + "</h3><span class=\"group-cap\">" + g.members.length + "/" + g.capacity + "</span></div>" +
+        var mine = g.members.filter(function (u) { return circleRole(u.id); })[0];
+        var tag = mine ? '<span class="group-circle r-' + ((near.people[mine.id] || {}).role || "sibling") + '">' + esc(L(circleRole(mine.id) + " " + mine.name + " 在这个组", circleRole(mine.id) + " " + mine.name + " is in")) + "</span>" : "";
+        return '<article class="group' + (mine ? " has-circle" : "") + '"><div class="group-top"><h3>' + esc(g.title) + tag + "</h3><span class=\"group-cap\">" + g.members.length + "/" + g.capacity + "</span></div>" +
           '<p class="group-meta">' + (g.from_city ? esc(L("从 ", "From ") + g.from_city) : "") + (g.from_city && g.depart_date ? " · " : "") +
           (g.depart_date ? esc(L(g.depart_date + " 出发", "leaves " + g.depart_date)) : "") + "</p>" +
           (g.note ? '<p class="group-note">' + esc(g.note) + "</p>" : "") +
@@ -391,7 +410,7 @@
           if (j.status) CN.myAttendance[id] = j.status; else delete CN.myAttendance[id];
           CN.toast(j.status === "going" ? L("已报名，并标记为感兴趣！参会学者列表里会显示你", "You're going (and interested)! You now appear in the attendee list.") :
             j.status ? (cur === "going" ? L("已取消参加，仍保留感兴趣", "No longer going; still interested") : L("已标记感兴趣", "Marked as interested")) : L("已取消", "Removed"));
-          CN.refreshStats(); return load();
+          CN.refreshStats(); CN.circleConfs(true); return load();
         }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
         return;
       }

@@ -7,6 +7,7 @@
   var RANKS = [["ccf:A", "CCF A"], ["ccf:B", "CCF B"], ["ccf:C", "CCF C"], ["core:A*", "CORE A*"], ["core:A", "CORE A"], ["core:B", "CORE B"], ["thcpl:A", "TH-CPL A"]];
   var PAGE = 24;
   var state = Object.assign({}, DEFAULTS);
+  var circle = { people: {}, conferences: [], byId: {} }; // my 师门 and friends at conferences
 
   var results = { items: [], total: 0, page: 0, pages: 0, facets: { country: {}, field: {}, rank: {}, month: {} }, locked: false };
   var ticket = 0;
@@ -140,9 +141,15 @@
       '<div class="chips">' + CN.rankChips(c) + "</div>" +
       '<p class="card-name">' + esc(c.name) + "</p>" +
       '<p class="card-place">' + PIN + esc(CN.placeText(c)) + '<span class="sep">·</span>' + esc(CN.fmtRange(c)) + "</p>" +
-      top +
+      circleLine(c) + top +
       '<div class="card-foot">' + avatarsStack(c) + dl + "</div>" +
       "</div></article>";
+  }
+  // "你的导师王明和 2 位好友要去" on the card of a conference my people follow.
+  function circleLine(c) {
+    var x = circle.byId[c.id];
+    if (!x) return "";
+    return '<a class="circle-line" href="#/c/' + encodeURIComponent(c.id) + '">' + CN.circleFaces(x.people, 3, 20) + "<span>" + esc(CN.circleSummary(x.people)) + "</span></a>";
   }
   var PIN = '<svg class="pin" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0a4.5 4.5 0 0 0-4.5 4.5C1.5 8 6 12 6 12s4.5-4 4.5-7.5A4.5 4.5 0 0 0 6 0Zm0 6.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4Z"/></svg>';
   CN.PIN = PIN;
@@ -221,6 +228,52 @@
     box.innerHTML = html;
     box.hidden = !html;
   }
+  // Conferences my advisors, students, 同门 and friends are going to: come along, or join their group.
+  function circleCard(x) {
+    var c = x.conf, href = "#/c/" + encodeURIComponent(c.id), mine = x.status, g = CN.circleGroup(x);
+    var acts = "";
+    if (mine !== "going") acts += '<button type="button" class="btn sun small" data-cgo="' + esc(c.id) + '">' + esc(L("我也去", "I'll go too")) + "</button>";
+    if (!mine) acts += '<button type="button" class="btn ghost small" data-cint="' + esc(c.id) + '">' + esc(L("感兴趣", "Interested")) + "</button>";
+    if (g && !g.group.joined) acts += '<button type="button" class="btn ghost small" data-cjoin="' + g.group.id + '" title="' + esc(g.group.title) + '">' +
+      esc(L("加入" + g.by.name + "的小组", "Join " + g.by.name + "'s group")) + "</button>";
+    else if (g) acts += '<a class="btn ghost small" href="#/messages/' + encodeURIComponent("group:" + g.group.id) + '">' + esc(L("小组群聊", "Group chat")) + "</a>";
+    if (mine === "going") acts = '<span class="chip ok">' + esc(L("✓ 你也会去", "✓ You're going")) + "</span>" + acts;
+    return '<article class="circle-card">' +
+      '<a class="cc-cover" href="' + href + '" aria-label="' + esc(c.acronym + " " + c.year) + '">' + CN.coverHtml(c) + "</a>" +
+      '<div class="cc-body"><a class="cc-title" href="' + href + '"><b>' + esc(c.acronym + " " + c.year) + "</b><small>" + esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</small></a>" +
+      '<p class="cc-who">' + CN.circleFaces(x.people, 3, 24) + "<span>" + esc(CN.circleSummary(x.people)) + "</span></p>" +
+      '<ul class="cc-people">' + x.people.slice(0, 4).map(function (p) {
+        return '<li><a href="#/u/' + p.id + '">' + esc(p.name) + '</a><span class="cc-role r-' + (p.role === "sibling" ? "classmate" : p.role === "friend" ? "friend" : p.role) + '">' + esc(CN.circleRoleName(p.role)) + "</span>" +
+          '<em class="' + (p.status === "going" ? "go" : "") + '">' + esc(p.status === "going" ? L("要去", "going") : L("感兴趣", "interested")) + "</em></li>";
+      }).join("") + "</ul>" +
+      '<div class="cc-act">' + acts + "</div></div></article>";
+  }
+  function renderCircle() {
+    var box = $("#circle-strip"); if (!box) return;
+    var list = circle.conferences.slice(0, 12);
+    box.hidden = !list.length;
+    if (!list.length) { box.innerHTML = ""; return; }
+    box.innerHTML = '<div class="strip-head"><h2>' + esc(L("师门和好友要去的会", "Where your people are going")) + '</h2><span class="muted small">' +
+      esc(L("你的导师、学生、同门和好友报名或感兴趣的会议，一起去吧", "Conferences your advisors, students, lab-mates and friends signed up for. Go together.")) + "</span></div>" +
+      '<div class="strip-row circle-row">' + list.map(circleCard).join("") + "</div>";
+  }
+  function loadCircle(force) {
+    if (!CN.me) return;
+    CN.circleConfs(force).then(function (j) {
+      if (!$("#circle-strip")) return;
+      circle = j; renderCircle();
+      if (results.page) renderWall();
+    });
+  }
+  function circleAttend(id, status) {
+    if (!CN.requireLogin()) return;
+    CN.api("POST", "/api/conferences/" + encodeURIComponent(id) + "/attend", { status: status }).then(function (j) {
+      CN.myAttendance[id] = j.status;
+      CN.toast(status === "going" ? L("已报名，师门和好友会在参会名单里看到你", "You're going. Your people will see you on the list.") : L("已标记感兴趣", "Marked as interested"));
+      CN.refreshStats(); loadCircle(true);
+    }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+  }
+
   function renderLoc() {
     var here = CN.location();
     var codes = Object.keys(CN.data.countries).sort(function (a, b) { return CN.countryName(a).localeCompare(CN.countryName(b), CN.lang === "zh" ? "zh" : "en"); });
@@ -257,6 +310,7 @@
       '<div class="months-scroll"><div class="months" id="months"></div></div>' +
       "</div></section>" +
 
+      '<section class="wrap strip circle-strip" id="circle-strip" hidden></section>' +
       '<section class="wrap strips" id="strips"></section>' +
       '<div class="wrap home-grid">' +
       '<section class="wall-section"><div class="section-head"><h2>' + esc(L("会议墙", "Conference wall")) + '</h2><p id="wall-summary" class="muted"></p>' +
@@ -271,7 +325,8 @@
 
       '<section class="wrap moments" id="moments" hidden><div class="section-head"><h2>' + esc(L("学术现场", "From the venues")) + '</h2><p class="muted">' + esc(L("学者们上传的会场照片和海报", "Photos and posters shared by scholars")) + '</p></div><div class="moments-grid" id="moments-grid"></div></section>';
 
-    renderFilters(); runSearch(false); loadExtras(); renderStrips(); renderLoc();
+    circle = { people: {}, conferences: [], byId: {} };
+    renderFilters(); runSearch(false); loadExtras(); renderStrips(); renderLoc(); loadCircle(false);
     $("#f-loc").addEventListener("change", function (e) {
       CN.setLocation(e.target.value);
       if (CN.me && CN.me.country !== e.target.value) { CN.me.country = e.target.value; CN.api("PUT", "/api/me", { country: e.target.value }).catch(function () {}); }
@@ -291,6 +346,17 @@
       set({ month: state.month === b.dataset.month ? "" : b.dataset.month });
     });
     view.addEventListener("click", function (e) {
+      var cb = e.target.closest("[data-cgo],[data-cint],[data-cjoin]");
+      if (cb) {
+        e.preventDefault();
+        if (cb.dataset.cgo) circleAttend(cb.dataset.cgo, "going");
+        else if (cb.dataset.cint) circleAttend(cb.dataset.cint, "interested");
+        else CN.api("POST", "/api/groups/" + cb.dataset.cjoin + "/join").then(function (j) {
+          CN.toast(L("已加入小组，也帮你报了名", "Joined the group, and you're going")); CN.refreshUnread(); CN.refreshStats();
+          location.hash = "#/messages/" + encodeURIComponent(j.room);
+        }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        return;
+      }
       var fb = e.target.closest("[data-follow]");
       if (fb) {
         e.preventDefault();
@@ -301,7 +367,7 @@
           if (j.status) CN.myAttendance[id] = j.status; else delete CN.myAttendance[id];
           CN.toast(j.status ? L("已关注，这场会议的热度 +1", "Following. This conference just got hotter.") : L("已取消关注", "Unfollowed"));
           return CN.refreshStats();
-        }).then(function () { renderWall(); renderStrips(); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        }).then(function () { renderWall(); renderStrips(); loadCircle(true); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
         return;
       }
       if (e.target.closest("[data-more]")) { e.target.closest("[data-more]").disabled = true; runSearch(true); return; }
