@@ -485,6 +485,9 @@ function createApp(opts = {}) {
     const id = +m[1];
     if (id === ctx.user.id || !q("SELECT 1 FROM users WHERE id = ?").get(id)) throw new HttpError(400, "invalid_user");
     q("INSERT OR IGNORE INTO blocks (user_id, blocked_id) VALUES (?, ?)").run(ctx.user.id, id);
+    // Blocking ends any friendship or request between the two, and the relation on it (advisor/student and so on).
+    const [fa, fb] = id < ctx.user.id ? [id, ctx.user.id] : [ctx.user.id, id];
+    if (q("DELETE FROM friends WHERE a = ? AND b = ?").run(fa, fb).changes) { nudge(ctx.user.id); nudge(id); }
     return { blocked: true };
   }, true);
   route("DELETE", "/api/blocks/(\\d+)", (req, res, ctx, m) => {
@@ -834,6 +837,7 @@ function createApp(opts = {}) {
     return friendView(friendRow(ctx.user.id, other.id), ctx.user.id);
   }, true);
   route("POST", "/api/friends/(\\d+)/relation/confirm", (req, res, ctx, m) => {
+    otherUser(m[1], ctx.user); // not with someone blocked
     const row = friendRow(ctx.user.id, +m[1]);
     if (!row || row.status !== "accepted" || !row.relation || row.relation_by === ctx.user.id) throw new HttpError(404, "nothing_to_confirm");
     q("UPDATE friends SET relation_ok = 1 WHERE a = ? AND b = ?").run(row.a, row.b);

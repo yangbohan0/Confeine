@@ -219,6 +219,9 @@ function open(file) {
     if (!have.has(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
   }
   db.exec(EXTRA);
+  // Blocking ends a friendship (and the relation on it); clear any left from before that rule.
+  db.exec(`DELETE FROM friends WHERE EXISTS (SELECT 1 FROM blocks k WHERE (k.user_id = friends.a AND k.blocked_id = friends.b)
+                                                                  OR (k.user_id = friends.b AND k.blocked_id = friends.a))`);
   return db;
 }
 
