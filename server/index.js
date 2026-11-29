@@ -739,7 +739,7 @@ function createApp(opts = {}) {
 
 
   /* ---------------- friends ---------------- */
-  const RELATIONS = new Set(["colleague", "coauthor", "classmate", "advisor"]);
+  const RELATIONS = new Set(["colleague", "friend", "partner", "coauthor", "classmate", "advisor"]);
   const pair = (x, y) => (x < y ? [x, y] : [y, x]);
   function friendRow(x, y) { const [a, b] = pair(x, y); return q("SELECT * FROM friends WHERE a = ? AND b = ?").get(a, b); }
   // How a friendship looks to `me`: the relation as seen from my side ("advisor" = they are my advisor).
@@ -820,7 +820,7 @@ function createApp(opts = {}) {
     return { status: "none" };
   }, true);
 
-  // Propose how we know each other. relation: colleague | coauthor | classmate | advisor (they are my advisor) | student (they are my student) | "" (none).
+  // Propose how we know each other. relation: colleague | friend | partner | coauthor | classmate | advisor (they are my advisor) | student (they are my student) | "" (none).
   function setRelation(me, otherId, relation) {
     const row = friendRow(me.id, otherId);
     if (!row) throw new HttpError(404, "not_friends");

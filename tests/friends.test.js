@@ -90,3 +90,15 @@ test("on start, friendships between people who blocked each other earlier are cl
   db.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test("friends can also be labelled as friends or partners; unknown labels are refused", async () => {
+  const ivy = await register("ivy"), jon = await register("jon");
+  await call("ivy", "POST", `/api/friends/${jon.id}`, {});
+  await call("jon", "POST", `/api/friends/${ivy.id}`, {});
+  for (const relation of ["friend", "partner"]) {
+    assert.equal((await call("ivy", "PUT", `/api/friends/${jon.id}/relation`, { relation })).json.relation, relation);
+    assert.equal((await call("jon", "POST", `/api/friends/${ivy.id}/relation/confirm`)).json.relation_ok, true);
+  }
+  assert.equal((await call("ivy", "PUT", `/api/friends/${jon.id}/relation`, { relation: "boss" })).status, 400);
+  assert.equal((await call("anon", "GET", `/api/users/${ivy.id}`)).json.relations.advisors.length, 0, "only advisor/student is public");
+});

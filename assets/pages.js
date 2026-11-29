@@ -112,17 +112,14 @@
       (canRemove ? '<button type="button" data-untag="' + photo.id + ":" + t.user.id + '" title="' + esc(L("移除标记", "Remove tag")) + '">×</button>' : "") + "</span>";
   }
   // Friend button(s) on someone's profile, by where our friendship stands.
-  function friendButtons(f) {
+  function friendButtons(f, uid) {
     if (!f || !CN.me) return "";
     if (f.status === "none") return '<button class="btn ghost" data-friend="add">' + esc(L("＋ 加好友", "+ Add friend")) + "</button>";
     if (f.status === "outgoing") return '<button class="btn ghost" data-friend="cancel">' + esc(L("已发送请求 · 撤回", "Requested · Withdraw")) + "</button>";
     if (f.status === "incoming") return '<button class="btn" data-friend="accept">' + esc(L("通过好友请求", "Accept friend request")) + '</button><button class="linkbtn small muted" data-friend="decline">' + esc(L("忽略", "Ignore")) + "</button>";
-    return '<div class="friend-box"><span class="chip ok">' + esc(L("✓ 好友", "✓ Friends")) + "</span>" +
-      (f.relation && f.relation_ok ? '<span class="chip">' + esc(relLabel(f.relation)) + "</span>" : "") +
+    return '<div class="friend-box"><span class="chip ok">' + esc(L("✓ 好友", "✓ Friends")) + "</span>" + relBadge(f, uid) +
       (f.relation && !f.relation_ok && !f.relation_by_me ? '<button class="btn small" data-friend="confirm">' + esc(L("确认：TA 是" + relLabel(f.relation), "Confirm: " + relLabel(f.relation))) + "</button>" : "") +
-      relSelect(f.relation, 'id="rel-select" aria-label="' + esc(L("你们的关系", "How you know each other")) + '"') +
-      (f.relation && !f.relation_ok && f.relation_by_me ? '<span class="muted small">' + esc(L("等待对方确认", "Waiting for them to confirm")) + "</span>" : "") +
-      '<button class="linkbtn small muted" data-friend="remove">' + esc(L("删除好友", "Remove friend")) + "</button></div>";
+      '<button class="linkbtn small muted" data-friend="remove">' + esc(L("删除好友", "Remove friend")) + "</button>" + relPicker(uid, f.relation) + "</div>";
   }
   // Advisors and students both sides confirmed (public).
   function relationsLine(r) {
@@ -134,17 +131,43 @@
 
   // How two scholars know each other, from my side ("advisor" = they are my advisor).
   function relLabel(r) {
-    return { colleague: L("同事", "Colleague"), coauthor: L("合作者", "Co-author"), classmate: L("同学", "Classmate"),
-      advisor: L("我的导师", "My advisor"), student: L("我的学生", "My student") }[r] || "";
+    return { colleague: L("同事", "Colleague"), friend: L("朋友", "Friend"), partner: L("伴侣", "Partner"), coauthor: L("合作者", "Co-author"),
+      classmate: L("同学", "Classmate"), advisor: L("我的导师", "My advisor"), student: L("我的学生", "My student") }[r] || "";
   }
-  function relSelect(cur, attrs) {
-    var opts = [["", L("不标注关系", "No label")], ["colleague", L("同事", "Colleague")], ["coauthor", L("合作者", "Co-author")], ["classmate", L("同学", "Classmate")],
-      ["advisor", L("TA 是我的导师", "They're my advisor")], ["student", L("TA 是我的学生", "They're my student")]];
-    return "<select " + attrs + ">" + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === (cur || "") ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>";
+  // The label next to a friend's name: confirmed, waiting for them, or a prompt to add one. Clicking it opens the picker.
+  function relBadge(f, uid) {
+    if (!f.relation) return '<button type="button" class="rel-badge add" data-relpick="' + uid + '">' + esc(L("＋ 关系", "+ Relation")) + "</button>";
+    if (f.relation_ok) return '<button type="button" class="rel-badge" data-relpick="' + uid + '" title="' + esc(L("修改关系", "Change")) + '">' + esc(relLabel(f.relation)) + "</button>";
+    if (f.relation_by_me) return '<button type="button" class="rel-badge pending" data-relpick="' + uid + '">' + esc(relLabel(f.relation)) + "<em>" + esc(L("待确认", "pending")) + "</em></button>";
+    return '<span class="rel-badge pending">' + esc(relLabel(f.relation)) + "<em>" + esc(L("待你确认", "needs you")) + "</em></span>";
+  }
+  // "They are my: colleague / friend / student / …" as a row of choices, hidden until the badge is clicked.
+  function relPicker(uid, cur) {
+    var opts = [["colleague", L("同事", "Colleague")], ["friend", L("朋友", "Friend")], ["student", L("学生", "Student")], ["advisor", L("导师", "Advisor")],
+      ["partner", L("伴侣", "Partner")], ["coauthor", L("合作者", "Co-author")], ["classmate", L("同学", "Classmate")]];
+    return '<div class="rel-picker" data-relfor="' + uid + '" hidden><span class="muted small">' + esc(L("TA 是我的", "They're my")) + "</span>" +
+      opts.map(function (o) { return '<button type="button" class="rel-opt' + (o[0] === cur ? " on" : "") + '" data-relset="' + uid + ":" + o[0] + '">' + esc(o[1]) + "</button>"; }).join("") +
+      (cur ? '<button type="button" class="linkbtn small muted" data-relset="' + uid + ':">' + esc(L("清除", "Clear")) + "</button>" : "") +
+      '<span class="muted small rel-hint">' + esc(L("对方确认后生效", "Counts once they confirm")) + "</span></div>";
+  }
+  // Clicks on badges and choices inside a view; reload() redraws after a change.
+  function bindRelPicker(view, reload) {
+    view.addEventListener("click", function (e) {
+      var pk = e.target.closest("[data-relpick]");
+      if (pk) {
+        var p = view.querySelector('[data-relfor="' + pk.dataset.relpick + '"]');
+        if (p) p.hidden = !p.hidden;
+        return;
+      }
+      var st = e.target.closest("[data-relset]");
+      if (!st) return;
+      var a = st.dataset.relset.split(":");
+      setRelation(a[0], a[1]).then(reload).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
   }
   function setRelation(uid, relation) {
     return CN.api("PUT", "/api/friends/" + uid + "/relation", { relation: relation })
-      .then(function () { CN.toast(relation ? L("已发送，对方确认后会显示在双方主页", "Sent. It shows on both profiles once they confirm.") : L("已取消关系标注", "Label removed")); });
+      .then(function () { CN.toast(relation ? L("已发送，对方确认后生效", "Sent. It counts once they confirm.") : L("已清除关系", "Relation cleared")); });
   }
 
   // On someone else's profile: the conferences we both went to (or will both attend) and our photos together.
@@ -570,7 +593,7 @@
         (u.work_domain ? '<p class="verified-line"><i class="verified">✓</i> ' + esc(L("已验证工作邮箱 @" + u.work_domain, "Verified work email @" + u.work_domain)) + "</p>" : "") +
         '<div class="socials">' + links + "</div></div>" +
         '<div class="profile-actions">' + (self ? '<a class="btn" href="#/me">' + esc(L("编辑资料", "Edit profile")) + '</a><a class="btn ghost" href="#/friends">' + esc(L("我的好友", "My friends")) + "</a>" :
-          (CN.blocked[u.id] ? "" : '<button class="btn sun" data-dm="' + u.id + '">' + esc(L("发消息", "Message")) + "</button>" + friendButtons(j.friendship))) +
+          (CN.blocked[u.id] ? "" : '<button class="btn sun" data-dm="' + u.id + '">' + esc(L("发消息", "Message")) + "</button>" + friendButtons(j.friendship, u.id))) +
         '<div class="share"><span class="muted small">' + esc(L("分享主页", "Share")) + '</span>' +
         '<a href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl) + '" target="_blank" rel="noopener">Facebook</a>' +
         '<a href="https://x.com/intent/post?url=' + encodeURIComponent(shareUrl) + "&text=" + encodeURIComponent(shareText) + '" target="_blank" rel="noopener">X</a>' +
@@ -633,8 +656,7 @@
           CN.refreshUnread(); reload();
         }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
       });
-      var rs = $("#rel-select");
-      if (rs) rs.addEventListener("change", function () { setRelation(u.id, rs.value).then(reload).catch(function (err) { CN.toast(CN.errText(err), "bad"); }); });
+      bindRelPicker(view, reload);
       var fp = $("#friend-photo");
       if (fp) fp.addEventListener("change", function (e) {
         var file = e.target.files[0]; e.target.value = "";
@@ -936,11 +958,12 @@
   CN.views.friends = function (view) {
     if (!CN.me) { location.hash = "#/login?next=" + encodeURIComponent("/friends"); return; }
     view.innerHTML = '<div class="wrap page narrow"><div class="page-head"><h1>' + esc(L("好友", "Friends")) + '</h1><p class="muted">' +
-      esc(L("加好友、标注你们的关系（导师与学生、同事、合作者、同学）。关系要双方确认后才会显示在主页上。", "Add friends and say how you know each other (advisor and student, colleagues, co-authors, classmates). A relation shows on profiles once both of you confirm it.")) +
+      esc(L("加好友，点名字旁边的标签写上你们的关系：同事、朋友、学生、伴侣……关系要对方确认后才生效，确认的导师和学生会显示在双方主页上。", "Add friends, then tap the label next to a name to say how you know each other: colleague, friend, student, partner… It counts once they confirm; confirmed advisors and students show on both profiles.")) +
       '</p></div><div id="friends-body"><p class="muted">…</p></div></div>';
-    function row(f, actions) {
-      return '<li class="friend-row"><a href="#/u/' + f.user.id + '">' + CN.avatar(f.user, 44) + "</a><div><b><a href=\"#/u/" + f.user.id + '">' + esc(f.user.name) + "</a></b><small>" +
-        esc(CN.userLine(f.user)) + "</small></div><div class=\"row-actions\">" + actions + "</div></li>";
+    function row(f, actions, mine) {
+      return '<li class="friend-row' + (mine ? " slim" : "") + '"><a href="#/u/' + f.user.id + '">' + CN.avatar(f.user, 44) + '</a><div><div class="friend-name"><b><a href="#/u/' + f.user.id + '">' + esc(f.user.name) + "</a></b>" +
+        (mine ? relBadge(f, f.user.id) : "") + "</div><small>" + esc(CN.userLine(f.user)) + "</small>" + (mine ? relPicker(f.user.id, f.relation) : "") +
+        '</div><div class="row-actions">' + actions + "</div></li>";
     }
     function load() {
       CN.api("GET", "/api/friends").then(function (j) {
@@ -954,9 +977,7 @@
             '</button><button class="btn ghost small" data-f="unrel:' + f.user.id + '">' + esc(L("不对", "Not right")) + "</button>");
         }).join("") + "</ul></section>";
         html += '<section class="panel"><h2>' + esc(L("我的好友", "My friends")) + ' <small class="muted">' + j.friends.length + "</small></h2>" + (j.friends.length ? '<ul class="friend-list">' + j.friends.map(function (f) {
-          return row(f, (f.relation && f.relation_ok ? '<span class="chip">' + esc(relLabel(f.relation)) + "</span>" : f.relation && f.relation_by_me ? '<span class="muted small">' + esc(L("等待确认：", "Pending: ") + relLabel(f.relation)) + "</span>" : "") +
-            relSelect(f.relation, 'data-rel="' + f.user.id + '" aria-label="' + esc(L("你们的关系", "How you know each other")) + '"') +
-            '<button class="linkbtn small muted" data-f="remove:' + f.user.id + '">' + esc(L("删除", "Remove")) + "</button>");
+          return row(f, '<button class="linkbtn small muted" data-f="remove:' + f.user.id + '">' + esc(L("删除", "Remove")) + "</button>", true);
         }).join("") + "</ul>" : '<p class="muted">' + esc(L("还没有好友。去“学者”页找到同行，在 TA 的主页点“加好友”。", "No friends yet. Find peers on the Scholars page and use \u201cAdd friend\u201d on their profile.")) + '</p><a class="btn" href="#/scholars">' + esc(L("找学者", "Find scholars")) + "</a>") + "</section>";
         if (j.outgoing.length) html += '<section class="panel"><h2>' + esc(L("等待对方通过", "Waiting for them")) + '</h2><ul class="friend-list">' + j.outgoing.map(function (f) {
           return row(f, '<button class="linkbtn small" data-f="remove:' + f.user.id + '">' + esc(L("撤回", "Withdraw")) + "</button>");
@@ -973,10 +994,7 @@
         : a[0] === "unrel" ? CN.api("PUT", "/api/friends/" + uid + "/relation", { relation: "" }) : CN.api("DELETE", "/api/friends/" + uid);
       call.then(function () { CN.refreshUnread(); load(); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
     });
-    view.addEventListener("change", function (e) {
-      var s = e.target.closest("[data-rel]"); if (!s) return;
-      setRelation(s.dataset.rel, s.value).then(load).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
-    });
+    bindRelPicker(view, load);
   };
 
   /* ============================================================== invitation link */
