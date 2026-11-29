@@ -19,14 +19,29 @@ const ROOT = path.join(__dirname, "..");
 const UA = "ConfeineBot/1.0 (https://confeine.com; support@confeine.com)";
 const REFRESH = process.argv.includes("--refresh");
 const RETRY_DAYS = 30;
-const SKIP_FILE = /map|locator|location|flag|coat[_ ]of[_ ]arms|seal|logo|emblem|banner|montage_icon|\.svg|\.gif|\.tif/i;
+const SKIP_FILE = /map|locator|location|flag|coat[_ ]of[_ ]arms|seal|logo|emblem|montage_icon|letter_from|oil_on_canvas|painting|engraving|portrait|protest|dimos_|administrative|factbook|\.svg|\.gif|\.tif/i;
+const HISTORIC = /(^|[^0-9])1[5-9][0-9]{2}([^0-9]|$)/; // old photos and prints: "Singapore_1865", "Hong_Kong_1971"
+const SCENIC = /skyline|aerial|panorama|cityscape|view|harbou?r|night|downtown|old[_ ]town|banner/i;
+
+// Hand-picked photos where the article's own images are flags, maps or history.
+const OVERRIDES = {
+  "hong kong|HK": "Avenue_of_Stars,_Hong_Kong_(2052819038).jpg",
+  "hong kong sar|CN": "Avenue_of_Stars,_Hong_Kong_(2052819038).jpg",
+  "singapore|SG": "Marina_Bay_Sands_20250903_(1).jpg",
+  "macau|MO": "Aerial_view_of_Macau_at_night.jpg",
+  "macao|MO": "Aerial_view_of_Macau_at_night.jpg",
+  "macau sar|CN": "Aerial_view_of_Macau_at_night.jpg",
+  "heraklion|GR": "Kreta_-_Iraklion_-_Venezianische_Loggia.jpg",
+  "luxembourg|LU": "Luxembourg_City_Night_Wikimedia_Commons.jpg",
+  "istanbul|TR": "Historical_peninsula_and_modern_skyline_of_Istanbul.jpg",
+};
 const today = new Date().toISOString().slice(0, 10);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Words that show a Wikipedia article is about a place in the right country.
 const ALIASES = {
   US: ["United States", "U.S.", "American", "USA"], GB: ["United Kingdom", "England", "Scotland", "Wales", "Northern Ireland", "British"],
-  KR: ["South Korea", "Korea"], CN: ["China", "Chinese"], HK: ["Hong Kong"], TW: ["Taiwan"], MO: ["Macau", "Macao"],
+  KR: ["South Korea", "Korea"], TR: ["Turkey", "Türkiye", "Turkish"], CN: ["China", "Chinese"], HK: ["Hong Kong"], TW: ["Taiwan"], MO: ["Macau", "Macao"],
   AE: ["United Arab Emirates", "UAE", "Emirate"], NL: ["Netherlands", "Dutch"], CZ: ["Czech"], RU: ["Russia"], VN: ["Vietnam", "Viet Nam"],
 };
 
@@ -46,45 +61,93 @@ async function getJson(url) {
 const fileOf = (u) => { const m = /\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?]+)/.exec(u || ""); return m ? decodeURIComponent(m[1]) : null; };
 const strip = (h) => String(h || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 
-async function commons(file) {
-  const j = await getJson("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1280&titles=" +
-    encodeURIComponent("File:" + file));
-  const page = j && Object.values(j.query.pages)[0];
-  const ii = page && page.imageinfo && page.imageinfo[0];
-  if (!ii || ii.width < 800 || ii.width < ii.height) return null; // landscape photos only
-  const m = ii.extmetadata || {};
-  const license = strip(m.LicenseShortName && m.LicenseShortName.value);
-  if (!/^(CC|Public domain|PD)/i.test(license)) return null;
-  return {
-    url: String(ii.thumburl || ii.url).split("?")[0], file, page: ii.descriptionurl,
-    author: strip(m.Artist && m.Artist.value).slice(0, 120), license, licenseUrl: (m.LicenseUrl && m.LicenseUrl.value) || "",
-  };
+// Licence, author and a 1280px copy for up to 50 Commons files at once.
+async function commonsInfo(files) {
+  const out = {};
+  for (let i = 0; i < files.length; i += 50) {
+    const j = await getJson("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1280&titles=" +
+      encodeURIComponent(files.slice(i, i + 50).map((f) => "File:" + f).join("|")));
+    const norm = {};
+    for (const n of (j && j.query && j.query.normalized) || []) norm[n.to] = n.from;
+    for (const page of Object.values((j && j.query && j.query.pages) || {})) {
+      const ii = page.imageinfo && page.imageinfo[0];
+      const name = (norm[page.title] || page.title).replace(/^File:/, "");
+      if (!ii || ii.width < 800 || ii.width < ii.height) { out[name] = null; continue; } // landscape photos only
+      const m = ii.extmetadata || {};
+      const license = strip(m.LicenseShortName && m.LicenseShortName.value);
+      out[name] = /^(CC|Public domain|PD)/i.test(license) ? {
+        url: String(ii.thumburl || ii.url).split("?")[0], file: name, page: ii.descriptionurl,
+        author: strip(m.Artist && m.Artist.value).slice(0, 120), license, licenseUrl: (m.LicenseUrl && m.LicenseUrl.value) || "",
+      } : null;
+    }
+  }
+  return out;
 }
 
-async function lookup(name, cc, countries) {
-  const country = (countries[cc] && countries[cc].en) || cc;
-  const words = [country].concat(ALIASES[cc] || []);
-  for (const title of [name, name + ", " + country]) {
-    const s = await getJson("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title.replace(/ /g, "_")));
-    if (!s || s.type === "disambiguation") continue;
-    const text = (s.description || "") + " " + (s.extract || "");
-    if (!words.some((w) => text.includes(w))) continue;
-    const files = [];
-    const lead = fileOf(s.originalimage && s.originalimage.source);
-    if (lead) files.push(lead);
-    const media = await getJson("https://en.wikipedia.org/api/rest_v1/page/media-list/" + encodeURIComponent(s.titles.canonical));
-    for (const it of (media && media.items) || []) {
-      if (it.type === "image" && it.title) files.push(it.title.replace(/^File:/, ""));
-      if (files.length > 8) break;
+// Wikipedia articles for up to 20 titles at once: { title: { title, url, text, image } }.
+async function articles(titles) {
+  const out = {};
+  for (let i = 0; i < titles.length; i += 20) {
+    const batch = titles.slice(i, i + 20);
+    const j = await getJson("https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages|description|extracts|pageprops|info&inprop=url" +
+      "&piprop=name&exintro=1&explaintext=1&exsentences=3&exlimit=max&ppprop=disambiguation&titles=" + encodeURIComponent(batch.join("|")));
+    const q = (j && j.query) || {};
+    const back = {};
+    for (const n of (q.normalized || []).concat(q.redirects || [])) back[n.to] = back[n.from] || n.from;
+    for (const page of Object.values(q.pages || {})) {
+      if (page.missing !== undefined || (page.pageprops && page.pageprops.disambiguation !== undefined)) continue;
+      let asked = page.title;
+      while (back[asked] && back[asked] !== asked) asked = back[asked];
+      out[asked] = { title: page.title, url: page.fullurl, text: (page.description || "") + " " + (page.extract || ""), image: page.pageimage || null };
     }
-    for (const f of [...new Set(files)]) {
-      if (SKIP_FILE.test(f)) continue;
-      const photo = await commons(f);
-      if (photo) return Object.assign(photo, { title: s.titles.normalized || name, article: s.content_urls && s.content_urls.desktop.page });
-    }
-    return null;
   }
-  return null;
+  return out;
+}
+
+// Other photos in an article, when its lead image is a map, a flag or a portrait.
+async function moreFiles(title) {
+  const media = await getJson("https://en.wikipedia.org/api/rest_v1/page/media-list/" + encodeURIComponent(title.replace(/ /g, "_")));
+  const files = ((media && media.items) || []).filter((it) => it.type === "image" && it.title).map((it) => it.title.replace(/^File:/, ""))
+    .filter((f) => !SKIP_FILE.test(f) && !HISTORIC.test(f));
+  // City views first: skylines and aerial shots, then photos named after the city.
+  const word = title.split(/[ ,]/)[0].toLowerCase();
+  const score = (f) => (SCENIC.test(f) ? 2 : 0) + (f.toLowerCase().includes(word) ? 1 : 0);
+  return files.map((f, i) => [f, score(f), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map((x) => x[0]).slice(0, 8);
+}
+
+async function lookupAll(places, countries) {
+  const words = (cc) => [(countries[cc] && countries[cc].en) || cc].concat(ALIASES[cc] || []);
+  const result = new Map();
+  // Round 1: the city name; round 2: "City, Country" for names that are ambiguous or elsewhere.
+  let pending = places;
+  // Round 0: a precise title ("Boulder, Colorado", "New York City") where the place text gives one.
+  for (const round of [0, 1, 2]) {
+    const titleOf = (p) => round === 0 ? p.title : round === 2 ? p.name + ", " + ((countries[p.country] && countries[p.country].en) || p.country) : p.name;
+    const ask = pending.filter((p) => titleOf(p));
+    const arts = await articles([...new Set(ask.map(titleOf))]);
+    const next = [];
+    for (const p of pending) {
+      const a = titleOf(p) && arts[titleOf(p)];
+      if (a && words(p.country).some((w) => a.text.includes(w))) result.set(p.key, { place: p, article: a });
+      else next.push(p);
+    }
+    pending = next;
+  }
+  // Lead images, checked in batches.
+  const lead = [...result.values()].map((r) => r.article.image).filter((f) => f && !SKIP_FILE.test(f));
+  const info = await commonsInfo([...new Set(lead)]);
+  const photos = new Map();
+  for (const [key, r] of result) {
+    const f = r.article.image;
+    let photo = f && !SKIP_FILE.test(f) ? info[f] : null;
+    if (!photo) {
+      const extra = (await moreFiles(r.article.title)).filter((x) => !SKIP_FILE.test(x));
+      const more = extra.length ? await commonsInfo(extra) : {};
+      photo = extra.map((x) => more[x]).find(Boolean) || null;
+    }
+    if (photo) photos.set(key, Object.assign(photo, { title: r.article.title, article: r.article.url }));
+  }
+  return photos;
 }
 
 (async () => {
@@ -112,17 +175,25 @@ async function lookup(name, cc, countries) {
     return !e.url && (Date.now() - Date.parse(e.checked)) / 864e5 > RETRY_DAYS;
   });
   console.log(`${want.size} host cities without official images; looking up ${todo.length}`);
-  let found = 0, n = 0;
-  for (const p of todo) {
-    n++;
-    try {
-      const photo = await lookup(p.name, p.country, build.countries || {});
+  // Hand-picked photos replace whatever was found.
+  const picks = Object.entries(OVERRIDES).filter(([k, f]) => want.has(k) && (!out.cities[k] || out.cities[k].file !== f));
+  if (picks.length) {
+    const info = await commonsInfo([...new Set(picks.map((x) => x[1]))]);
+    for (const [k, f] of picks) if (info[f]) out.cities[k] = Object.assign(info[f], { title: want.get(k).name, checked: today });
+  }
+  for (let i = todo.length - 1; i >= 0; i--) if (OVERRIDES[todo[i].key] && out.cities[todo[i].key] && out.cities[todo[i].key].url) todo.splice(i, 1);
+  let found = 0;
+  for (let i = 0; i < todo.length; i += 40) {
+    const batch = todo.slice(i, i + 40);
+    let photos = new Map();
+    try { photos = await lookupAll(batch, build.countries || {}); } catch (e) { console.error("  batch failed:", e.message); }
+    for (const p of batch) {
+      const photo = photos.get(p.key);
       out.cities[p.key] = photo ? Object.assign(photo, { checked: today }) : { checked: today, status: "none" };
       if (photo) found++;
-    } catch (e) {
-      out.cities[p.key] = { checked: today, status: "error" };
     }
-    if (n % 20 === 0) { fs.writeFileSync(FILE, JSON.stringify(out, null, 1) + "\n"); console.log(`  ${n}/${todo.length}, ${found} photos`); }
+    fs.writeFileSync(FILE, JSON.stringify(out, null, 1) + "\n");
+    console.log(`  ${Math.min(i + 40, todo.length)}/${todo.length}, ${found} photos`);
   }
   out.generated = new Date().toISOString().replace(/\.\d+Z$/, "Z");
   out.note = "Host-city photos from Wikimedia Commons, used when a conference website has no share image. Each entry records the author and licence.";

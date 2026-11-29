@@ -1321,6 +1321,38 @@ function createApp(opts = {}) {
     });
   }
 
+  /* Download an image once into the cache. Requests for the same image share one
+     download; requests to the same site go one after another, and a "too many
+     requests" answer is retried after a pause (Wikimedia limits bursts). */
+  const imgInflight = new Map(), hostQueue = new Map();
+  function fetchImage(target, key) {
+    if (imgInflight.has(target)) return imgInflight.get(target);
+    const host = new URL(target).host;
+    const prev = hostQueue.get(host) || Promise.resolve();
+    const job = prev.catch(() => {}).then(async () => {
+      for (let attempt = 0; ; attempt++) {
+        const r = await fetch(target, { headers: { "User-Agent": "ConfeineBot/1.0 (https://confeine.com; support@confeine.com)" }, signal: AbortSignal.timeout(15000) });
+        if ((r.status === 429 || r.status === 503) && attempt < 2) {
+          await new Promise((ok) => setTimeout(ok, Math.min(5, Number(r.headers.get("retry-after")) || 2) * 1000));
+          continue;
+        }
+        const type = (r.headers.get("content-type") || "").split(";")[0].trim();
+        if (!r.ok || !/^image\/(png|jpeg|webp|gif|avif)$/.test(type)) throw new Error("bad image");
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (buf.length > 8 * 1024 * 1024) throw new Error("too big");
+        fs.mkdirSync(path.dirname(key), { recursive: true });
+        fs.writeFileSync(key, buf);
+        fs.writeFileSync(key + ".type", type);
+        return { buf, type };
+      }
+    });
+    const done = job.finally(() => { imgInflight.delete(target); if (hostQueue.get(host) === tail) hostQueue.delete(host); });
+    const tail = done.catch(() => {}).then(() => new Promise((ok) => setTimeout(ok, 150)));
+    hostQueue.set(host, tail);
+    imgInflight.set(target, done);
+    return done;
+  }
+
   async function imageProxyHandler(res, target) {
     if (!imageProxy || !conferences().images.has(target)) { res.writeHead(404); res.end(); return; }
     const key = path.join(dataDir, "imgcache", sha(target));
@@ -1330,13 +1362,7 @@ function createApp(opts = {}) {
       return;
     }
     try {
-      const r = await fetch(target, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Confeine/1.0)" }, signal: AbortSignal.timeout(15000) });
-      const type = (r.headers.get("content-type") || "").split(";")[0].trim();
-      if (!r.ok || !/^image\/(png|jpeg|webp|gif|avif)$/.test(type)) throw new Error("bad image");
-      const buf = Buffer.from(await r.arrayBuffer());
-      if (buf.length > 8 * 1024 * 1024) throw new Error("too big");
-      fs.writeFileSync(key, buf);
-      fs.writeFileSync(key + ".type", type);
+      const { buf, type } = await fetchImage(target, key);
       res.writeHead(200, { "Content-Type": type, "Cache-Control": "public, max-age=604800" });
       res.end(buf);
     } catch {
