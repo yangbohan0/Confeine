@@ -8,6 +8,7 @@ const path = require("node:path");
 const { createApp } = require("../server/index.js");
 
 let server, base, app;
+const pushed = [];
 const jar = {};
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "confeine-test-"));
 const confs = require("../data/conferences.json").conferences;
@@ -32,7 +33,8 @@ async function register(who, extra = {}) {
 }
 
 before(async () => {
-  app = createApp({ dataDir, imageProxy: false, tracker: false, adminEmails: "boss@test.org", limitFactor: 100 });
+  app = createApp({ dataDir, imageProxy: false, tracker: false, adminEmails: "boss@test.org", limitFactor: 100,
+    pusher: { enabled: {}, send: async (devices, note) => { pushed.push({ devices, note }); return devices.filter((d) => d.token === "stale").map((d) => d.token); } } });
   server = app.server;
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = "http://127.0.0.1:" + server.address().port;
@@ -255,4 +257,42 @@ test("rate limits count each visitor separately behind a proxy", async () => {
   assert.equal(await login("203.0.113.5"), 429, "the busy visitor is slowed down");
   assert.equal(await login("198.51.100.7"), 401, "another visitor is not");
   s2.closeAllConnections(); s2.close(); fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("mobile app: bearer token, CORS, device registration and push on new messages", async () => {
+  const appHeaders = { "x-confeine": "1", "x-confeine-client": "app", "content-type": "application/json", origin: "capacitor://localhost" };
+  // CORS preflight from the iOS app
+  let r = await fetch(base + "/api/login", { method: "OPTIONS", headers: { origin: "capacitor://localhost", "access-control-request-method": "POST" } });
+  assert.equal(r.status, 204);
+  assert.equal(r.headers.get("access-control-allow-origin"), "capacitor://localhost");
+  assert.match(r.headers.get("access-control-allow-headers"), /authorization/);
+  // An unknown origin gets no CORS permission
+  r = await fetch(base + "/api/meta", { headers: { origin: "https://evil.example" } });
+  assert.equal(r.headers.get("access-control-allow-origin"), null);
+  // App sign-up returns a token and sets no cookie
+  r = await fetch(base + "/api/register", { method: "POST", headers: appHeaders, body: JSON.stringify({ email: "pho@test.org", password: "password123", name: "Pho", accept_terms: true }) });
+  const j = await r.json();
+  assert.ok(j.token && !r.headers.get("set-cookie"));
+  const auth = { ...appHeaders, authorization: "Bearer " + j.token };
+  assert.equal((await (await fetch(base + "/api/me", { headers: auth })).json()).user.email, "pho@test.org");
+  // Register this phone, then receive a direct message: a push goes to the phone
+  assert.equal((await fetch(base + "/api/devices", { method: "POST", headers: auth, body: JSON.stringify({ token: "apns-token-1", platform: "ios" }) })).status, 200);
+  app.db.prepare("INSERT INTO devices (token, user_id, platform) VALUES ('stale', ?, 'android')").run(j.user.id);
+  const sender = await register("quin");
+  const room = (await call("quin", "POST", "/api/dm/" + j.user.id)).json.room;
+  pushed.length = 0;
+  await call("quin", "POST", `/api/rooms/${room}/messages`, { body: "Hi Pho, are you going to ESC?" });
+  await new Promise((res) => setTimeout(res, 50));
+  assert.equal(pushed.length, 1);
+  assert.equal(pushed[0].note.title, "quin");
+  assert.deepEqual(pushed[0].devices.map((d) => d.token).sort(), ["apns-token-1", "stale"]);
+  assert.ok(!app.db.prepare("SELECT 1 FROM devices WHERE token = 'stale'").get(), "a token the service rejects is removed");
+  // The live stream accepts the token as a query parameter (EventSource can't send headers)
+  const ctrl = new AbortController();
+  const sr = await fetch(base + "/api/stream?access_token=" + j.token, { signal: ctrl.signal });
+  assert.equal(sr.status, 200);
+  ctrl.abort();
+  // Only the stream accepts it in the address
+  assert.equal((await (await fetch(base + "/api/me?access_token=" + j.token)).json()).user, null);
+  void sender;
 });

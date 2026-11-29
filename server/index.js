@@ -17,6 +17,7 @@ const tracker = require("./tracker");
 const search = require("./search");
 const discover = require("./tracker/discover");
 const moderation = require("./moderation");
+const { createPusher } = require("./push");
 
 const ROOT = path.join(__dirname, "..");
 const SESSION_DAYS = 30;
@@ -50,6 +51,10 @@ function createApp(opts = {}) {
   const imageProxy = opts.imageProxy ?? process.env.IMAGE_PROXY !== "0";
   // The data center lives at its own address, outside the public site. Choose a private one with ADMIN_PATH.
   const adminPath = "/" + String(opts.adminPath || process.env.ADMIN_PATH || "/admin").replace(/^\/+|\/+$/g, "");
+  // The mobile apps load the site from inside the app (capacitor://localhost on iOS, https://localhost on Android)
+  // and call this API cross-origin with a bearer token instead of a cookie.
+  const appOrigins = new Set((opts.appOrigins || process.env.APP_ORIGINS || "capacitor://localhost,https://localhost,http://localhost").split(",").map((x) => x.trim()).filter(Boolean));
+  const pusher = opts.pusher || createPusher();
   const adminEmails = new Set((opts.adminEmails || process.env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
   const blocklist = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "blocklist.json"), "utf8"));
   fs.mkdirSync(path.join(dataDir, "uploads"), { recursive: true });
@@ -188,8 +193,16 @@ function createApp(opts = {}) {
     });
     return out;
   }
-  function sessionUser(req) {
-    const tok = cookies(req)[COOKIE];
+  // The session token comes from the cookie (website) or "Authorization: Bearer" (apps).
+  // EventSource can't send headers, so the live stream also accepts ?access_token=.
+  function sessionToken(req, url) {
+    const auth = String(req.headers.authorization || "");
+    if (/^Bearer\s+\S+$/i.test(auth)) return auth.split(/\s+/)[1];
+    if (url && url.pathname === "/api/stream" && url.searchParams.get("access_token")) return url.searchParams.get("access_token");
+    return cookies(req)[COOKIE] || null;
+  }
+  function sessionUser(req, url) {
+    const tok = sessionToken(req, url);
     if (!tok) return null;
     const row = q(`SELECT ${USER_COLS}, u.email FROM sessions s JOIN users u ON u.id = s.user_id
                    WHERE s.token_hash = ? AND s.expires_at > ? AND u.banned = 0`).get(sha(tok), Date.now());
@@ -210,12 +223,16 @@ function createApp(opts = {}) {
       is_admin: adminEmails.has(String(row.email).toLowerCase()) });
     return u;
   }
-  function startSession(res, userId) {
+  const isApp = (req) => req.headers["x-confeine-client"] === "app";
+  // Website: an HttpOnly cookie. Apps: the same token returned in the response, kept by the app.
+  function startSession(req, res, userId) {
     const tok = crypto.randomBytes(32).toString("base64url");
     q("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
-      .run(sha(tok), userId, Date.now() + SESSION_DAYS * 864e5);
+      .run(sha(tok), userId, Date.now() + (isApp(req) ? 180 : SESSION_DAYS) * 864e5);
+    if (isApp(req)) return tok;
     res.setHeader("Set-Cookie", `${COOKIE}=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}` +
       (secureCookie ? "; Secure" : ""));
+    return null;
   }
 
   const buckets = new Map();
@@ -382,8 +399,8 @@ function createApp(opts = {}) {
     const r = q("INSERT INTO users (email, pass_hash, name, institution, field, sub, country, terms_accepted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
       .run(email, hashPassword(password), name, str(b.institution, 120, "institution"), str(b.field, 20, "field"),
         str(b.sub, 20, "sub"), str(b.country, 2, "country").toUpperCase(), now());
-    startSession(res, Number(r.lastInsertRowid));
-    return { user: selfUser(Number(r.lastInsertRowid)) };
+    const token = startSession(req, res, Number(r.lastInsertRowid));
+    return Object.assign({ user: selfUser(Number(r.lastInsertRowid)) }, token ? { token } : {});
   });
 
   route("POST", "/api/login", async (req, res) => {
@@ -392,12 +409,12 @@ function createApp(opts = {}) {
     const row = q("SELECT id, pass_hash, email, banned FROM users WHERE email = ?").get(str(b.email, 200, "email"));
     if (!row || typeof b.password !== "string" || !checkPassword(b.password, row.pass_hash)) throw new HttpError(401, "wrong_credentials");
     if (row.banned) throw new HttpError(403, "account_suspended");
-    startSession(res, row.id);
-    return { user: selfUser(row.id) };
+    const token = startSession(req, res, row.id);
+    return Object.assign({ user: selfUser(row.id) }, token ? { token } : {});
   });
 
   route("POST", "/api/logout", (req, res) => {
-    const tok = cookies(req)[COOKIE];
+    const tok = sessionToken(req);
     if (tok) q("DELETE FROM sessions WHERE token_hash = ?").run(sha(tok));
     res.setHeader("Set-Cookie", `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
     return { ok: true };
@@ -1188,8 +1205,38 @@ function createApp(opts = {}) {
     const msg = messageOut(q("SELECT * FROM messages WHERE id = ?").get(Number(r.lastInsertRowid)));
     if (system) msg.system = true;
     push(room, "message", msg);
+    if (!system) notifyPhones(room, msg);
     return msg;
   }
+  // Phone notifications for direct and group messages (not conference discussions, which are public and busy).
+  function notifyPhones(room, msg) {
+    const kind = room.split(":")[0];
+    if (kind !== "dm" && kind !== "group") return;
+    const recipients = q("SELECT user_id FROM room_members WHERE room = ? AND user_id != ?").all(room, msg.user.id).map((x) => x.user_id)
+      .filter((id) => !blockedSet(id).has(msg.user.id));
+    if (!recipients.length) return;
+    const devices = q(`SELECT token, platform FROM devices WHERE user_id IN (${recipients.map(() => "?").join(",")})`).all(...recipients);
+    if (!devices.length) return;
+    const title = kind === "dm" ? msg.user.name : (roomTitle(room, { id: 0 }).title || "Confeine") + " · " + msg.user.name;
+    pusher.send(devices, { title, body: msg.body.length > 140 ? msg.body.slice(0, 137) + "…" : msg.body, data: { room } })
+      .then((invalid) => { for (const t of invalid) q("DELETE FROM devices WHERE token = ?").run(t); })
+      .catch(() => {});
+  }
+
+  route("POST", "/api/devices", async (req, res, ctx) => {
+    const b = await json(req);
+    const token = str(b.token, 300, "token");
+    if (!token || !["ios", "android"].includes(b.platform)) throw new HttpError(400, "invalid_device");
+    q(`INSERT INTO devices (token, user_id, platform) VALUES (?, ?, ?)
+       ON CONFLICT(token) DO UPDATE SET user_id = excluded.user_id, platform = excluded.platform, last_seen = strftime('%Y-%m-%dT%H:%M:%SZ','now')`)
+      .run(token, ctx.user.id, b.platform);
+    return { ok: true };
+  }, true);
+  route("DELETE", "/api/devices", async (req, res, ctx) => {
+    const b = await json(req);
+    q("DELETE FROM devices WHERE token = ? AND user_id = ?").run(str(b.token, 300, "token"), ctx.user.id);
+    return { ok: true };
+  }, true);
 
   route("GET", "/api/rooms/([^/]+)/messages", (req, res, ctx, m, query) => {
     const room = decodeURIComponent(m[1]);
@@ -1316,6 +1363,17 @@ function createApp(opts = {}) {
     res.setHeader("Content-Security-Policy",
       "default-src 'self'; img-src 'self' data: blob: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'");
     const u = new URL(req.url, "http://x");
+    const origin = req.headers.origin;
+    if (origin && appOrigins.has(origin) && u.pathname.startsWith("/api/")) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      if (req.method === "OPTIONS") {
+        res.writeHead(204, { "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE", "Access-Control-Max-Age": "600",
+          "Access-Control-Allow-Headers": "content-type, authorization, x-confeine, x-confeine-client" });
+        res.end();
+        return;
+      }
+    }
     try {
       if (u.pathname === "/img") return await imageProxyHandler(res, u.searchParams.get("u") || "");
       if (!u.pathname.startsWith("/api/")) {
@@ -1326,7 +1384,7 @@ function createApp(opts = {}) {
       if (req.method !== "GET" && req.headers["x-confeine"] !== "1") throw new HttpError(403, "missing_header");
       const r = routes.find((x) => x.method === req.method && x.re.test(u.pathname));
       if (!r) throw new HttpError(404, "not_found");
-      const ctx = { user: sessionUser(req) };
+      const ctx = { user: sessionUser(req, u) };
       if (r.auth && !ctx.user) throw new HttpError(401, "login_required");
       const out = await r.handler(req, res, ctx, r.re.exec(u.pathname), u.searchParams);
       if (out === undefined) return;
