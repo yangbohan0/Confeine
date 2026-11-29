@@ -118,8 +118,8 @@
     if (f.status === "outgoing") return '<button class="btn ghost" data-friend="cancel">' + esc(L("已发送请求 · 撤回", "Requested · Withdraw")) + "</button>";
     if (f.status === "incoming") return '<button class="btn" data-friend="accept">' + esc(L("通过好友请求", "Accept friend request")) + '</button><button class="linkbtn small muted" data-friend="decline">' + esc(L("忽略", "Ignore")) + "</button>";
     return '<div class="friend-box"><span class="chip ok">' + esc(L("✓ 好友", "✓ Friends")) + "</span>" + relBadge(f, uid) +
-      (f.relation && !f.relation_ok && !f.relation_by_me ? '<button class="btn small" data-friend="confirm">' + esc(L("确认：TA 是" + relLabel(f.relation), "Confirm: " + relLabel(f.relation))) + "</button>" : "") +
-      '<button class="linkbtn small muted" data-friend="remove">' + esc(L("删除好友", "Remove friend")) + "</button>" + relPicker(uid, f.relation) + "</div>";
+      (f.relation && !f.relation_ok && !f.relation_by_me ? '<button class="btn small" data-friend="confirm">' + esc(L("确认：TA 是" + relText(f), "Confirm: " + relText(f))) + "</button>" : "") +
+      '<button class="linkbtn small muted" data-friend="remove">' + esc(L("删除好友", "Remove friend")) + "</button>" + relPicker(uid, f.relation, f) + "</div>";
   }
   // On a profile: a way into the academic family tree instead of listing every student here.
   function lineageLink(r, u, self) {
@@ -136,21 +136,42 @@
     return { colleague: L("同事", "Colleague"), friend: L("朋友", "Friend"), partner: L("伴侣", "Partner"), coauthor: L("合作者", "Co-author"),
       classmate: L("同学", "Classmate"), advisor: L("我的导师", "My advisor"), student: L("我的学生", "My student") }[r] || "";
   }
+  // "2021级 · 博士": which cohort a student was, so an advisor's many students can be told apart.
+  var DEGREES = [["phd", L("博士", "PhD")], ["master", L("硕士", "Master's")], ["bachelor", L("本科", "Bachelor's")], ["postdoc", L("博士后", "Postdoc")]];
+  function degreeText(d) { var x = DEGREES.filter(function (o) { return o[0] === d; })[0]; return x ? x[1] : ""; }
+  function cohortText(cohort, degree) {
+    return [cohort ? L(cohort + "级", "Class of " + cohort) : "", degreeText(degree)].filter(Boolean).join(L(" · ", " · "));
+  }
+  CN.cohortText = cohortText;
+  function relText(f) {
+    var c = (f.relation === "student" || f.relation === "advisor") ? cohortText(f.cohort, f.degree) : "";
+    return relLabel(f.relation) + (c ? " · " + c : "");
+  }
+  // Year and degree choices for an advisor/student link.
+  function cohortSelects(cohort, degree) {
+    var y = new Date().getFullYear() + 1, years = "";
+    for (var i = y; i >= 1960; i--) years += '<option value="' + i + '"' + (i === cohort ? " selected" : "") + ">" + esc(L(i + "级", String(i))) + "</option>";
+    return '<select name="cohort"><option value="">' + esc(L("入学年份", "Year started")) + "</option>" + years + "</select>" +
+      '<select name="degree"><option value="">' + esc(L("学位", "Degree")) + "</option>" + DEGREES.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === degree ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>";
+  }
+  CN.cohortSelects = cohortSelects;
   // The label next to a friend's name: confirmed, waiting for them, or a prompt to add one. Clicking it opens the picker.
   function relBadge(f, uid) {
     if (!f.relation) return '<button type="button" class="rel-badge add" data-relpick="' + uid + '">' + esc(L("＋ 关系", "+ Relation")) + "</button>";
-    if (f.relation_ok) return '<button type="button" class="rel-badge" data-relpick="' + uid + '" title="' + esc(L("修改关系", "Change")) + '">' + esc(relLabel(f.relation)) + "</button>";
-    if (f.relation_by_me) return '<button type="button" class="rel-badge pending" data-relpick="' + uid + '">' + esc(relLabel(f.relation)) + "<em>" + esc(L("待确认", "pending")) + "</em></button>";
-    return '<span class="rel-badge pending">' + esc(relLabel(f.relation)) + "<em>" + esc(L("待你确认", "needs you")) + "</em></span>";
+    if (f.relation_ok) return '<button type="button" class="rel-badge" data-relpick="' + uid + '" title="' + esc(L("修改关系", "Change")) + '">' + esc(relText(f)) + "</button>";
+    if (f.relation_by_me) return '<button type="button" class="rel-badge pending" data-relpick="' + uid + '">' + esc(relText(f)) + "<em>" + esc(L("待确认", "pending")) + "</em></button>";
+    return '<span class="rel-badge pending">' + esc(relText(f)) + "<em>" + esc(L("待你确认", "needs you")) + "</em></span>";
   }
   // "They are my: colleague / friend / student / …" as a row of choices, hidden until the badge is clicked.
-  function relPicker(uid, cur) {
+  function relPicker(uid, cur, f) {
     var opts = [["colleague", L("同事", "Colleague")], ["friend", L("朋友", "Friend")], ["student", L("学生", "Student")], ["advisor", L("导师", "Advisor")],
       ["partner", L("伴侣", "Partner")], ["coauthor", L("合作者", "Co-author")], ["classmate", L("同学", "Classmate")]];
     return '<div class="rel-picker" data-relfor="' + uid + '" hidden><span class="muted small">' + esc(L("TA 是我的", "They're my")) + "</span>" +
       opts.map(function (o) { return '<button type="button" class="rel-opt' + (o[0] === cur ? " on" : "") + '" data-relset="' + uid + ":" + o[0] + '">' + esc(o[1]) + "</button>"; }).join("") +
       (cur ? '<button type="button" class="linkbtn small muted" data-relset="' + uid + ':">' + esc(L("清除", "Clear")) + "</button>" : "") +
-      '<span class="muted small rel-hint">' + esc(L("对方确认后生效", "Counts once they confirm")) + "</span></div>";
+      '<span class="muted small rel-hint">' + esc(L("对方确认后生效", "Counts once they confirm")) + "</span>" +
+      '<div class="rel-extra" hidden><span class="small">' + esc(L("哪一届？", "Which cohort?")) + "</span>" + cohortSelects(f && f.cohort, f && f.degree) +
+      '<button type="button" class="btn small" data-relsend="' + uid + '">' + esc(L("发送", "Send")) + "</button></div></div>";
   }
   // Clicks on badges and choices inside a view; reload() redraws after a change.
   function bindRelPicker(view, reload) {
@@ -161,14 +182,28 @@
         if (p) p.hidden = !p.hidden;
         return;
       }
+      var send = e.target.closest("[data-relsend]");
+      if (send) {
+        var ex = send.closest(".rel-extra");
+        setRelation(send.dataset.relsend, ex.dataset.kind, { cohort: Number(ex.querySelector("[name=cohort]").value) || null, degree: ex.querySelector("[name=degree]").value })
+          .then(reload).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        return;
+      }
       var st = e.target.closest("[data-relset]");
       if (!st) return;
       var a = st.dataset.relset.split(":");
+      // Student or advisor: ask which cohort first.
+      if (a[1] === "student" || a[1] === "advisor") {
+        var box = st.closest(".rel-picker"), extra = box.querySelector(".rel-extra");
+        box.querySelectorAll(".rel-opt").forEach(function (o) { o.classList.toggle("on", o === st); });
+        extra.dataset.kind = a[1]; extra.hidden = false;
+        return;
+      }
       setRelation(a[0], a[1]).then(reload).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
     });
   }
-  function setRelation(uid, relation) {
-    return CN.api("PUT", "/api/friends/" + uid + "/relation", { relation: relation })
+  function setRelation(uid, relation, extra) {
+    return CN.api("PUT", "/api/friends/" + uid + "/relation", Object.assign({ relation: relation }, extra || {}))
       .then(function () { CN.toast(relation ? L("已发送，对方确认后生效", "Sent. It counts once they confirm.") : L("已清除关系", "Relation cleared")); });
   }
 
@@ -972,6 +1007,11 @@
       '<div class="f"><span>' + esc(L("研究领域", "Field")) + "</span>" + CN.fieldPicker("") + "</div>" +
       '<label class="f"><span>' + esc(L("邮箱", "Email")) + '</span><input name="email" type="email" required autocomplete="email"></label>' +
       '<label class="f"><span>' + esc(L("密码（至少 8 位）", "Password (8+ characters)")) + '</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>' +
+      '<details class="reg-advisor"><summary>' + esc(L("我的导师（选填）", "My advisor (optional)")) + '<small class="muted">' + esc(L("填了能马上找到同门和同届同学", "Find your advisor's other students right away")) + "</small></summary>" +
+      '<label class="f"><span>' + esc(L("导师姓名", "Advisor's name")) + '</span><input name="adv_name" maxlength="80"></label>' +
+      '<label class="f"><span>' + esc(L("导师所在学校", "Advisor's institution")) + '</span><input name="adv_inst" maxlength="120"></label>' +
+      '<div class="f"><span>' + esc(L("你是哪一届", "Your cohort")) + '</span><div class="reg-cohort">' + cohortSelects() + "</div></div>" +
+      '<p class="muted small">' + esc(L("只用来帮你找人。导师在你的谱系里显示为“还没确认”，等 TA 确认后才算数；个人设置里可以隐藏。", "Only used to help you find people. Your advisor shows as unconfirmed in your tree until they confirm; you can hide it in settings.")) + "</p></details>" +
       '<label class="f-check terms-check"><input type="checkbox" name="terms" required><span>' + L('我已阅读并同意 <a href="#/terms" target="_blank">用户协议</a> 和 <a href="#/privacy" target="_blank">隐私政策</a>',
         'I agree to the <a href="#/terms" target="_blank">Terms of Use</a> and <a href="#/privacy" target="_blank">Privacy Policy</a>') + "</span></label>" +
       '<button class="btn sun block" type="submit">' + esc(L("注册", "Create account")) + '</button><p class="muted small center">' + esc(L("已有账号？", "Already have an account? ")) +
@@ -980,11 +1020,12 @@
       e.preventDefault();
       var f = e.target, fs = f.fieldsub.value.split(":");
       CN.api("POST", "/api/register", { name: f.name.value, institution: f.institution.value, field: fs[0] || "", sub: fs[1] || "", email: f.email.value, password: f.password.value, accept_terms: f.terms.checked,
-        invite: query.get("invite") || undefined })
+        invite: query.get("invite") || undefined,
+        advisor: f.adv_name.value.trim() ? { name: f.adv_name.value, institution: f.adv_inst.value, cohort: Number(f.cohort.value) || null, degree: f.degree.value } : undefined })
         .then(function (j) {
           CN.toast(j.joined ? L("欢迎加入！你已报名这场会议，并和邀请你的人成为好友", "Welcome! You're going to the conference and you're now friends with who invited you.")
-            : L("欢迎加入！完善资料，让同行找到你", "Welcome! Complete your profile so peers can find you."));
-          afterAuth(query, j, "/me");
+            : L("欢迎加入！看看有没有认识的人", "Welcome! See who you may know."));
+          afterAuth(query, j, "/suggest?welcome=1");
         })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
     });
@@ -1001,7 +1042,8 @@
         if (p.placeholder) return phCard(p);
         var counts = big ? "" : [p.advisor_count ? L("导师 " + p.advisor_count, p.advisor_count + " up") : "", p.student_count ? L("学生 " + p.student_count, p.student_count + " down") : ""].filter(Boolean).join(" · ");
         return '<a class="tree-card' + (big ? " me" : "") + '" href="' + (big ? "#/u/" + p.id : "#/tree/" + p.id) + '">' + CN.avatar(p, big ? 72 : 48) +
-          "<b>" + esc(p.name) + "</b><small>" + esc(CN.userLine(p) || "") + "</small>" + (counts ? '<em>' + esc(counts) + "</em>" : "") + "</a>";
+          "<b>" + esc(p.name) + "</b><small>" + esc(CN.userLine(p) || "") + "</small>" + (counts ? '<em>' + esc(counts) + "</em>" : "") +
+          (!big && p.degree && !p.cohort ? '<span class="tree-deg">' + esc(degreeText(p.degree)) + "</span>" : "") + "</a>";
       }
       // Someone added by name who isn't on Confeine yet. The real person can say "that's me"; the creator confirms.
       function phCard(p) {
@@ -1012,32 +1054,44 @@
         else if (p.claim && p.claim.by_me) act = '<span class="muted small">' + esc(L("已认领，等待确认", "Claimed, waiting")) + '</span> <button class="linkbtn small" data-ph-reject="' + p.pid + '">' + esc(L("撤回", "Withdraw")) + "</button>";
         else if (CN.me) act = '<button class="btn ghost small" data-ph-claim="' + p.pid + '">' + esc(L("这是我", "This is me")) + "</button>";
         return '<div class="tree-card ph">' + CN.avatar({ name: p.name, id: 0 }, 48) + "<b>" + esc(p.name) + "</b><small>" + esc(p.institution || "") + "</small>" +
+          (p.role === "advisor" && (p.cohort || p.degree) ? '<span class="tree-deg">' + esc(cohortText(p.cohort, p.degree)) + "</span>" : "") +
           '<em class="ph-tag">' + esc(L("还没注册", "Not on Confeine yet")) + "</em>" + act + "</div>";
       }
-      function tier(title, list, hiddenFlag, emptyText) {
+      // Students come in cohorts ("2021级"), newest first, each with the degree when it's the same for all.
+      function cohorts(list) {
+        var groups = [], at = {};
+        list.forEach(function (p) { var k = p.cohort || 0; if (!(k in at)) { at[k] = groups.length; groups.push({ cohort: k, people: [] }); } groups[at[k]].people.push(p); });
+        groups.sort(function (a, b) { return (b.cohort || -1) - (a.cohort || -1); });
+        if (groups.length === 1 && !groups[0].cohort) return '<div class="tree-row">' + list.map(function (p) { return card(p); }).join("") + "</div>";
+        return groups.map(function (g) {
+          return '<div class="cohort"><h3 class="cohort-head"><span>' + esc(g.cohort ? L(g.cohort + "级", "Class of " + g.cohort) : L("未填届次", "Year not given")) + '</span><small class="muted">' +
+            esc(L(g.people.length + " 人", g.people.length + "")) + "</small></h3>" + '<div class="tree-row">' + g.people.map(function (p) { return card(p); }).join("") + "</div></div>";
+        }).join("");
+      }
+      function tier(title, list, hiddenFlag, emptyText, grouped) {
         return '<section class="tree-tier"><h2>' + esc(title) + (list.length ? ' <small class="muted">' + list.length + "</small>" : "") + "</h2>" +
-          (list.length ? '<div class="tree-row">' + list.map(function (p) { return card(p); }).join("") + "</div>" :
+          (list.length ? (grouped ? cohorts(list) : '<div class="tree-row">' + list.map(function (p) { return card(p); }).join("") + "</div>") :
             '<p class="muted small center">' + esc(hiddenFlag ? L(u.name + " 选择不公开", u.name + " keeps this private") : emptyText) + "</p>") + "</section>";
       }
       var sibs = j.siblings || [];
       var siblings = sibs.length ? '<section class="tree-sibs"><h3>' + esc(L("同门", "Academic siblings")) + ' <small class="muted">' + sibs.length + "</small></h3>" +
-        '<div class="sib-row">' + sibs.map(function (x) { return '<a href="#/tree/' + x.id + '" class="sib">' + CN.avatar(x, 28) + "<span>" + esc(x.name) + "</span></a>"; }).join("") + "</div></section>" : "";
+        '<div class="sib-row">' + sibs.map(function (x) { return '<a href="#/tree/' + x.id + '" class="sib">' + CN.avatar(x, 28) + "<span>" + esc(x.name) + (x.cohort ? " <small>" + esc(L(String(x.cohort).slice(2) + "级", "'" + String(x.cohort).slice(2))) + "</small>" : "") + "</span></a>"; }).join("") + "</div></section>" : "";
       var addForm = self ? '<section class="panel tree-add"><h2>' + esc(L("添加还没注册的导师或学生", "Add an advisor or student who isn't here yet")) + "</h2>" +
         '<form id="ph-form" class="ph-form"><select name="role"><option value="advisor">' + esc(L("TA 是我的导师", "They're my advisor")) + '</option><option value="student">' + esc(L("TA 是我的学生", "They're my student")) + "</option></select>" +
-        '<input name="name" required maxlength="80" placeholder="' + esc(L("姓名", "Name")) + '"><input name="institution" maxlength="120" placeholder="' + esc(L("学校或机构（选填）", "Institution (optional)")) + '">' +
+        '<input name="name" required maxlength="80" placeholder="' + esc(L("姓名", "Name")) + '"><input name="institution" maxlength="120" placeholder="' + esc(L("学校或机构（选填）", "Institution (optional)")) + '">' + cohortSelects() +
         '<button class="btn small" type="submit">' + esc(L("添加", "Add")) + "</button></form>" +
         '<p class="muted small">' + esc(L("TA 以后注册了，可以在你的谱系里点“这是我”认领，你确认后就变成正式的导师/学生关系。", "If they join later, they can tap “This is me” in your tree; once you confirm, it becomes a real advisor/student link.")) + "</p></section>" : "";
       view.innerHTML = '<div class="wrap page narrow tree"><div class="page-head"><h1>' + esc(L("学术谱系", "Academic family tree")) + '</h1><p class="muted">' +
         esc(L("经双方确认的导师与学生关系。点任何一位，就能顺着 TA 继续往上找导师、往下看学生。", "Advisor and student links both people confirmed. Tap anyone to follow the tree up to their advisors or down to their students.")) + "</p></div>" +
         tier(L("导师", "Advisors"), j.advisors, j.hidden.advisors, self ? L("还没有确认的导师", "No confirmed advisors yet") : L("暂无", "None yet")) +
         '<div class="tree-line" aria-hidden="true"></div><div class="tree-center">' + card(u, true) + "</div>" + siblings + '<div class="tree-line" aria-hidden="true"></div>' +
-        tier(L("学生", "Students"), j.students, j.hidden.students, self ? L("还没有确认的学生", "No confirmed students yet") : L("暂无", "None yet")) +
+        tier(L("学生", "Students"), j.students, j.hidden.students, self ? L("还没有确认的学生", "No confirmed students yet") : L("暂无", "None yet"), true) +
         (self ? '<p class="muted small center">' + esc(L("在好友页点名字旁的标签，选“导师”或“学生”，对方确认后就会出现在这里。", "On your Friends page, tap the label next to a name and choose Advisor or Student; it appears here once they confirm.")) +
           ' <a href="#/friends">' + esc(L("去好友页", "Go to Friends")) + '</a> · <a href="#/me">' + esc(L("谁能看到", "Who can see this")) + "</a></p>" : "") + addForm + "</div>";
       var form = $("#ph-form");
       if (form) form.addEventListener("submit", function (e) {
         e.preventDefault();
-        CN.api("POST", "/api/placeholders", { role: form.role.value, name: form.name.value, institution: form.institution.value })
+        CN.api("POST", "/api/placeholders", { role: form.role.value, name: form.name.value, institution: form.institution.value, cohort: Number(form.cohort.value) || null, degree: form.degree.value })
           .then(function () { CN.toast(L("已添加到你的谱系", "Added to your tree")); reload(); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
       });
     }).catch(function (e) { notFound(view, e.status === 404 ? L("没有找到这位学者", "Scholar not found") : CN.errText(e)); });
@@ -1053,15 +1107,62 @@
     }, { once: false });
   };
 
+  /* ============================================================== people you may know */
+  // Right after sign-up (and from the Friends page): my advisor if they're here, people who put me in
+  // their tree, and my advisor's other students, same cohort first.
+  CN.views.suggest = function (view, query) {
+    if (!CN.me) { location.hash = "#/login?next=" + encodeURIComponent("/suggest"); return; }
+    var welcome = query.get("welcome");
+    view.innerHTML = '<div class="wrap page narrow"><div class="page-head"><h1>' + esc(welcome ? L("欢迎！你可能认识他们", "Welcome! You may know these people") : L("可能认识的人", "People you may know")) + '</h1><p class="muted">' +
+      esc(L("根据你填的导师和届次推荐。加好友、标关系都要对方确认。", "Based on the advisor and cohort you gave. Friend requests and relations still need the other person to confirm.")) + '</p></div><div id="sg-body"><p class="muted">…</p></div></div>';
+    function person(u, note, actions) {
+      return '<li class="friend-row"><a href="#/u/' + u.id + '">' + CN.avatar(u, 44) + '</a><div><div class="friend-name"><b><a href="#/u/' + u.id + '">' + esc(u.name) + "</a></b>" +
+        (note ? '<span class="rel-badge soft">' + esc(note) + "</span>" : "") + "</div><small>" + esc(CN.userLine(u)) + '</small></div><div class="row-actions">' + actions + "</div></li>";
+    }
+    function load() {
+      CN.api("GET", "/api/me/suggestions").then(function (j) {
+        var html = "";
+        if (j.advisors.length) html += '<section class="panel"><h2>' + esc(L("这是你的导师吗？", "Is this your advisor?")) + '</h2><ul class="friend-list">' + j.advisors.map(function (a) {
+          return person(a.user, L("导师", "Advisor") + (a.cohort || a.degree ? " · " + L("你是", "you: ") + cohortText(a.cohort, a.degree) : ""),
+            '<button class="btn sun small" data-sg="advisor:' + a.user.id + ":" + (a.cohort || "") + ":" + (a.degree || "") + '">' + esc(L("是，加入 TA 的谱系", "Yes, join their tree")) + "</button>");
+        }).join("") + '</ul><p class="muted small">' + esc(L("会发好友请求并标注“TA 是我的导师”，导师确认后你就出现在 TA 的谱系里。", "Sends a friend request marked “my advisor”; you appear in their tree once they confirm.")) + "</p></section>";
+        if (j.named.length) html += '<section class="panel"><h2>' + esc(L("有人把你加进了谱系", "Someone added you to their tree")) + '</h2><ul class="friend-list">' + j.named.map(function (p) {
+          var what = p.role === "advisor" ? L("说你是 TA 的导师", "says you're their advisor") : L("说你是 TA 的学生", "says you're their student");
+          return person(p.by, what + (p.cohort ? " · " + cohortText(p.cohort, p.degree) : ""), '<button class="btn sun small" data-sg="claim:' + p.pid + '">' + esc(L("是我", "That's me")) + "</button>");
+        }).join("") + "</ul></section>";
+        if (j.classmates.length) {
+          var same = j.classmates.filter(function (c) { return c.same_cohort; }), other = j.classmates.filter(function (c) { return !c.same_cohort; });
+          var li = function (c) { return person(c.user, cohortText(c.cohort, c.degree), '<button class="btn small" data-sg="add:' + c.user.id + '">' + esc(L("加好友", "Add friend")) + "</button>"); };
+          if (same.length) html += '<section class="panel"><h2>' + esc(L("同一届的同学", "Same cohort")) + ' <small class="muted">' + same.length + '</small></h2><ul class="friend-list">' + same.map(li).join("") + "</ul></section>";
+          if (other.length) html += '<section class="panel"><h2>' + esc(L("同门", "Academic siblings")) + ' <small class="muted">' + other.length + '</small></h2><ul class="friend-list">' + other.map(li).join("") + "</ul></section>";
+        }
+        if (!html) html = '<section class="panel"><p class="muted">' + esc(j.has_advisor ? L("暂时还没有找到。你的导师或同门注册后，会出现在这里。", "No one yet. When your advisor or their students join, they'll show up here.")
+          : L("填上你的导师，就能找到同门和同届同学。", "Add your advisor to find their other students.")) + '</p><a class="btn" href="#/tree/' + CN.me.id + '">' + esc(L("去我的谱系添加导师", "Add your advisor in your tree")) + "</a></section>";
+        html += '<p class="center"><a class="btn ghost" href="#/me">' + esc(welcome ? L("下一步：完善资料", "Next: complete your profile") : L("我的主页", "My profile")) + '</a> <a class="btn ghost" href="#/tree/' + CN.me.id + '">' + esc(L("我的谱系", "My tree")) + "</a></p>";
+        $("#sg-body").innerHTML = html;
+      }).catch(function (e) { CN.toast(CN.errText(e), "bad"); });
+    }
+    load();
+    view.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-sg]"); if (!b) return;
+      var a = b.dataset.sg.split(":"), call;
+      if (a[0] === "advisor") call = CN.api("POST", "/api/friends/" + a[1], { relation: "advisor", cohort: Number(a[2]) || null, degree: a[3] || "" });
+      else if (a[0] === "claim") call = CN.api("POST", "/api/placeholders/" + a[1] + "/claim");
+      else call = CN.api("POST", "/api/friends/" + a[1], {});
+      b.disabled = true;
+      call.then(function () { CN.toast(L("已发送，等对方确认", "Sent. Waiting for them to confirm.")); load(); }).catch(function (err) { b.disabled = false; CN.toast(CN.errText(err), "bad"); });
+    });
+  };
+
   /* ============================================================== friends */
   CN.views.friends = function (view) {
     if (!CN.me) { location.hash = "#/login?next=" + encodeURIComponent("/friends"); return; }
     view.innerHTML = '<div class="wrap page narrow"><div class="page-head"><h1>' + esc(L("好友", "Friends")) + '</h1><p class="muted">' +
       esc(L("加好友，点名字旁边的标签写上你们的关系：同事、朋友、学生、伴侣……关系要对方确认后才生效，确认的导师和学生会显示在双方主页上。", "Add friends, then tap the label next to a name to say how you know each other: colleague, friend, student, partner… It counts once they confirm; confirmed advisors and students show on both profiles.")) +
-      '</p></div><div id="friends-body"><p class="muted">…</p></div></div>';
+      '</p><p><a class="btn ghost small" href="#/suggest">' + esc(L("可能认识的人", "People you may know")) + '</a></p></div><div id="friends-body"><p class="muted">…</p></div></div>';
     function row(f, actions, mine) {
       return '<li class="friend-row' + (mine ? " slim" : "") + '"><a href="#/u/' + f.user.id + '">' + CN.avatar(f.user, 44) + '</a><div><div class="friend-name"><b><a href="#/u/' + f.user.id + '">' + esc(f.user.name) + "</a></b>" +
-        (mine ? relBadge(f, f.user.id) : "") + "</div><small>" + esc(CN.userLine(f.user)) + "</small>" + (mine ? relPicker(f.user.id, f.relation) : "") +
+        (mine ? relBadge(f, f.user.id) : "") + "</div><small>" + esc(CN.userLine(f.user)) + "</small>" + (mine ? relPicker(f.user.id, f.relation, f) : "") +
         '</div><div class="row-actions">' + actions + "</div></li>";
     }
     function load() {
@@ -1076,7 +1177,7 @@
           return row(f, '<button class="btn sun small" data-f="accept:' + f.user.id + '">' + esc(L("通过", "Accept")) + '</button><button class="btn ghost small" data-f="remove:' + f.user.id + '">' + esc(L("忽略", "Ignore")) + "</button>");
         }).join("") + "</ul></section>";
         if (confirmations.length) html += '<section class="panel"><h2>' + esc(L("待确认的关系", "Relations to confirm")) + '</h2><ul class="friend-list">' + confirmations.map(function (f) {
-          return row(f, '<span class="small">' + esc(L("对方标注：TA 是" + relLabel(f.relation), "They say: " + relLabel(f.relation))) + '</span><button class="btn sun small" data-f="confirm:' + f.user.id + '">' + esc(L("确认", "Confirm")) +
+          return row(f, '<span class="small">' + esc(L("对方标注：TA 是" + relText(f), "They say: " + relText(f))) + '</span><button class="btn sun small" data-f="confirm:' + f.user.id + '">' + esc(L("确认", "Confirm")) +
             '</button><button class="btn ghost small" data-f="unrel:' + f.user.id + '">' + esc(L("不对", "Not right")) + "</button>");
         }).join("") + "</ul></section>";
         html += '<section class="panel"><h2>' + esc(L("我的好友", "My friends")) + ' <small class="muted">' + j.friends.length + "</small></h2>" + (j.friends.length ? '<ul class="friend-list">' + j.friends.map(function (f) {

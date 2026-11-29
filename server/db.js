@@ -228,6 +228,13 @@ CREATE TABLE IF NOT EXISTS email_tokens (
 );
 `;
 
+// Advisor/student relations carry the student's cohort (year they started) and degree,
+// so an advisor's many students can be told apart and classmates can find each other.
+const TABLE_COLUMNS = {
+  friends: { cohort: "INTEGER", degree: "TEXT NOT NULL DEFAULT ''" },
+  placeholders: { cohort: "INTEGER", degree: "TEXT NOT NULL DEFAULT ''" },
+};
+
 function open(file) {
   const db = new DatabaseSync(file);
   db.exec(SCHEMA);
@@ -236,6 +243,13 @@ function open(file) {
     if (!have.has(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
   }
   db.exec(EXTRA);
+  // Columns added to other tables after their first release.
+  for (const [table, cols] of Object.entries(TABLE_COLUMNS)) {
+    const got = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
+    for (const [col, def] of Object.entries(cols)) {
+      if (!got.has(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+    }
+  }
   // Blocking ends a friendship (and the relation on it); clear any left from before that rule.
   db.exec(`DELETE FROM friends WHERE EXISTS (SELECT 1 FROM blocks k WHERE (k.user_id = friends.a AND k.blocked_id = friends.b)
                                                                   OR (k.user_id = friends.b AND k.blocked_id = friends.a))`);

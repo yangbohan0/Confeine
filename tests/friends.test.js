@@ -185,3 +185,84 @@ test("同门: an advisor's other students, and my circle for conferences", async
   assert.equal((await call("anon", "GET", `/api/lineage/${s1.id}`)).json.siblings.length, 0);
   assert.equal((await call("anon", "GET", "/api/me/circle")).status, 401);
 });
+
+test("cohorts: advisor/student links carry the year and degree, confirmed together, newest cohort first", async () => {
+  const prof = await register("cohortprof"), s1 = await register("cohort21"), s2 = await register("cohort23");
+  for (const [s, year] of [[s1, 2021], [s2, 2023]]) {
+    await call(s.name, "POST", `/api/friends/${prof.id}`, { relation: "advisor", cohort: year, degree: "phd" });
+    await call("cohortprof", "POST", `/api/friends/${s.id}`, {});
+    const v = (await call("cohortprof", "GET", "/api/friends")).json.friends.find((f) => f.user.id === s.id);
+    assert.deepEqual([v.relation, v.cohort, v.degree, v.relation_ok], ["student", year, "phd", false]);
+    await call("cohortprof", "POST", `/api/friends/${s.id}/relation/confirm`);
+  }
+  const t = (await call("anon", "GET", `/api/lineage/${prof.id}`)).json;
+  assert.deepEqual(t.students.map((x) => [x.name, x.cohort, x.degree]), [["cohort23", 2023, "phd"], ["cohort21", 2021, "phd"]]);
+  // Nonsense years and degrees are dropped; other relations carry none.
+  await call("cohort21", "PUT", `/api/friends/${prof.id}/relation`, { relation: "advisor", cohort: 1700, degree: "wizard" });
+  const v = (await call("cohort21", "GET", "/api/friends")).json.friends.find((f) => f.user.id === prof.id);
+  assert.equal(v.cohort, null); assert.equal(v.degree, "");
+  await call("cohort21", "PUT", `/api/friends/${prof.id}/relation`, { relation: "colleague", cohort: 2020 });
+  assert.equal((await call("cohort21", "GET", "/api/friends")).json.friends.find((f) => f.user.id === prof.id).cohort, undefined);
+});
+
+test("sign-up with an advisor: suggests the advisor, people who added me, and classmates of the same cohort", async () => {
+  const reg = async (who, name, advisor) => {
+    const r = await call(who, "POST", "/api/register", { email: who + "@test.org", password: "password123", name, accept_terms: true, institution: "Universiti Malaya", advisor });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    return r.json.user;
+  };
+  const tan = await reg("tan", "Tan Mei Ling");
+  // Two students signed up naming her (one as "Prof. Tan Mei Ling"), in 2021 and 2019; one hides their advisors.
+  const ali = await reg("ali", "Ali Hassan", { name: "Prof. Tan Mei Ling", institution: "Universiti Malaya", cohort: 2021, degree: "phd" });
+  const siti = await reg("siti", "Siti Aminah", { name: "tan mei ling", cohort: 2019, degree: "master" });
+  const hid = await reg("hid", "Hidden Student", { name: "Tan Mei Ling", cohort: 2021 });
+  await call("hid", "PUT", "/api/me", { show_advisors: false });
+  // Ali's tree already has her, as an unconfirmed placeholder with his cohort.
+  const tree = (await call("ali", "GET", `/api/lineage/${ali.id}`)).json;
+  assert.deepEqual(tree.advisors.map((a) => [a.placeholder, a.name, a.cohort, a.degree]), [[true, "Prof. Tan Mei Ling", 2021, "phd"]]);
+
+  // A new 2021 student: sees the advisor, Ali (same cohort) before Siti, and not the student who hides advisors.
+  const nur = await reg("nur", "Nur Izzati", { name: "Tan Mei Ling", institution: "UM, Universiti Malaya", cohort: 2021, degree: "phd" });
+  let sg = (await call("nur", "GET", "/api/me/suggestions")).json;
+  assert.deepEqual(sg.advisors.map((a) => [a.user.id, a.cohort]), [[tan.id, 2021]]);
+  assert.deepEqual(sg.classmates.map((c) => [c.user.id, c.same_cohort]), [[ali.id, true], [siti.id, false]]);
+  assert.ok(!sg.classmates.some((c) => c.user.id === hid.id));
+  // Same advisor name at a different university doesn't count.
+  await reg("harv", "Other Person", { name: "Tan Mei Ling", institution: "Harvard", cohort: 2021 });
+  assert.ok(!(await call("nur", "GET", "/api/me/suggestions")).json.classmates.some((c) => c.user.name === "Other Person"));
+
+  // Nur asks Tan to be her advisor; once Tan accepts and confirms, Nur's placeholder goes away and Tan isn't suggested again.
+  await call("nur", "POST", `/api/friends/${tan.id}`, { relation: "advisor", cohort: 2021, degree: "phd" });
+  sg = (await call("nur", "GET", "/api/me/suggestions")).json;
+  assert.equal(sg.advisors.length, 0, "already asked");
+  await call("tan", "POST", `/api/friends/${nur.id}`, {});
+  await call("tan", "POST", `/api/friends/${nur.id}/relation/confirm`);
+  const t2 = (await call("nur", "GET", `/api/lineage/${nur.id}`)).json;
+  assert.deepEqual(t2.advisors.map((a) => [a.id, a.cohort, !!a.placeholder]), [[tan.id, 2021, false]]);
+
+  // Tan added a student by name before he joined; he is told about it after signing up.
+  const ph = (await call("tan", "POST", "/api/placeholders", { role: "student", name: "Lim Wei Jie", cohort: 2018, degree: "phd" })).json;
+  const lim = await reg("lim", "Lim Wei Jie");
+  sg = (await call("lim", "GET", "/api/me/suggestions")).json;
+  assert.deepEqual(sg.named.map((p) => [p.pid, p.by.id, p.role, p.cohort]), [[ph.pid, tan.id, "student", 2018]]);
+  assert.equal((await call("lim", "POST", `/api/placeholders/${ph.pid}/claim`)).status, 200);
+  await call("tan", "POST", `/api/placeholders/${ph.pid}/claim/approve`);
+  const t3 = (await call("anon", "GET", `/api/lineage/${tan.id}`)).json;
+  assert.deepEqual(t3.students.map((s) => [s.name, s.cohort]), [["Nur Izzati", 2021], ["Lim Wei Jie", 2018]]);
+  // Nur's 同门 now includes Lim via the confirmed advisor.
+  assert.ok((await call("nur", "GET", "/api/me/suggestions")).json.classmates.some((c) => c.user.id === lim.id && !c.same_cohort));
+});
+
+test("when my advisor already added me by name, claiming it is the only suggestion, and it tidies my own placeholder", async () => {
+  const reg = async (who, name, advisor) => (await call(who, "POST", "/api/register", { email: who + "@test.org", password: "password123", name, accept_terms: true, advisor })).json.user;
+  const prof = await reg("ngprof", "Ng Kok Wah");
+  const ph = (await call("ngprof", "POST", "/api/placeholders", { role: "student", name: "Wu Wen", cohort: 2025, degree: "phd" })).json;
+  const wu = await reg("wuwen", "Wu Wen", { name: "Ng Kok Wah", cohort: 2025, degree: "phd" });
+  const sg = (await call("wuwen", "GET", "/api/me/suggestions")).json;
+  assert.equal(sg.advisors.length, 0);
+  assert.deepEqual(sg.named.map((p) => p.pid), [ph.pid]);
+  await call("wuwen", "POST", `/api/placeholders/${ph.pid}/claim`);
+  await call("ngprof", "POST", `/api/placeholders/${ph.pid}/claim/approve`);
+  const t = (await call("wuwen", "GET", `/api/lineage/${wu.id}`)).json;
+  assert.deepEqual(t.advisors.map((a) => [a.id, a.cohort, !!a.placeholder]), [[prof.id, 2025, false]]);
+});

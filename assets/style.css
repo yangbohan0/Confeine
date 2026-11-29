@@ -730,3 +730,19 @@ span.rel-badge { cursor: default; }
 .ph-form { display: flex; flex-wrap: wrap; gap: 8px; }
 .ph-form select, .ph-form input { height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fff; }
 .ph-form input[name=name] { flex: 1 1 140px; } .ph-form input[name=institution] { flex: 2 1 200px; }
+
+/* Cohorts (届) in advisor/student links */
+.rel-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; }
+.rel-extra[hidden] { display: none; }
+.rel-extra select, .reg-cohort select { height: 30px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; background: #fff; }
+.reg-cohort { display: flex; gap: 8px; } .reg-cohort select { flex: 1; height: 40px; }
+.rel-badge.soft { cursor: default; background: var(--tint); border-color: var(--tint); color: var(--ink); font-weight: 500; }
+.cohort { margin-top: 10px; }
+.cohort-head { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 8px; font-size: 14px; }
+.cohort-head span { background: var(--blue-soft); color: var(--blue); border-radius: 999px; padding: 3px 12px; }
+.tree-card .tree-deg { font-size: 12px; color: var(--muted); }
+.sib small { color: var(--muted); font-size: 11px; }
+.reg-advisor { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 4px 0 12px; }
+.reg-advisor summary { cursor: pointer; font-weight: 600; display: flex; flex-direction: column; gap: 2px; }
+.reg-advisor summary small { font-weight: 400; }
+.reg-advisor[open] summary { margin-bottom: 10px; }
