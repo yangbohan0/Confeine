@@ -1011,7 +1011,8 @@ function createApp(opts = {}) {
       friends: q("SELECT COUNT(*) n FROM friends WHERE (a = ? OR b = ?) AND status = 'pending' AND requested_by != ?").get(userId, userId, userId).n
         + q("SELECT COUNT(*) n FROM friends WHERE (a = ? OR b = ?) AND status = 'accepted' AND relation != '' AND relation_ok = 0 AND relation_by != ?").get(userId, userId, userId).n
         + q("SELECT COUNT(*) n FROM placeholders WHERE created_by = ? AND claimed_by IS NOT NULL").get(userId).n,
-      invites: q("SELECT COUNT(*) n FROM invites WHERE to_user = ? AND status = 'pending'").get(userId).n,
+      // Invitations from people on either side of a block are hidden from the list, so they don't count either.
+      invites: (() => { const hidden = blockedSet(userId); return q("SELECT from_user FROM invites WHERE to_user = ? AND status = 'pending'").all(userId).filter((r) => !hidden.has(r.from_user)).length; })(),
     };
   }
   // Tell someone's open pages (badge) and phones about something new for them.
@@ -1213,6 +1214,8 @@ function createApp(opts = {}) {
     const inv = q("SELECT * FROM invites WHERE id = ? AND to_user = ?").get(+m[1], ctx.user.id);
     if (!inv) throw new HttpError(404, "invite_not_found");
     if (m[2] === "decline") { q("UPDATE invites SET status = 'declined' WHERE id = ?").run(inv.id); return { ok: true }; }
+    if (inv.status !== "pending") throw new HttpError(409, "invite_answered");
+    checkInviter(inv, ctx.user);
     const out = acceptInvite(inv, ctx.user, (await json(req)).status);
     q("UPDATE invites SET status = 'accepted' WHERE id = ?").run(inv.id);
     nudge(inv.from_user, { title: ctx.user.name, body: "accepted your invitation", data: { link: "#/c/" + inv.conf_id } });
@@ -1223,10 +1226,18 @@ function createApp(opts = {}) {
   function linkInvite(token) {
     const inv = /^[A-Za-z0-9_-]{8,40}$/.test(token || "") && q("SELECT * FROM invites WHERE token = ?").get(token);
     if (!inv || !confCard(inv.conf_id)) throw new HttpError(404, "invite_not_found");
+    // A suspended inviter's links stop working.
+    if (!q("SELECT 1 FROM users WHERE id = ? AND banned = 0").get(inv.from_user)) throw new HttpError(404, "invite_not_found");
     return inv;
+  }
+  // Saying yes needs the inviter to still be around and neither of you to have blocked the other.
+  function checkInviter(inv, user) {
+    if (!q("SELECT 1 FROM users WHERE id = ? AND banned = 0").get(inv.from_user)) throw new HttpError(404, "invite_not_found");
+    if (blockedSet(user.id).has(inv.from_user)) throw new HttpError(403, "blocked");
   }
   route("GET", "/api/join/([^/]+)", (req, res, ctx, m) => ({ invite: inviteOut(linkInvite(m[1]), ctx.user) }));
   function acceptLink(inv, user, status) {
+    checkInviter(inv, user);
     const out = acceptInvite(inv, user, status);
     if (inv.from_user !== user.id) {
       if (!blockedSet(user.id).has(inv.from_user)) makeFriends(user.id, inv.from_user, inv.from_user);
