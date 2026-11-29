@@ -233,10 +233,10 @@
     var c = x.conf, href = "#/c/" + encodeURIComponent(c.id), mine = x.status, g = CN.circleGroup(x);
     var acts = "";
     if (mine !== "going") acts += '<button type="button" class="btn sun small" data-cgo="' + esc(c.id) + '">' + esc(L("我也去", "I'll go too")) + "</button>";
-    if (!mine) acts += '<button type="button" class="btn ghost small" data-cint="' + esc(c.id) + '">' + esc(L("感兴趣", "Interested")) + "</button>";
-    if (g && !g.group.joined) acts += '<button type="button" class="btn ghost small" data-cjoin="' + g.group.id + '" title="' + esc(g.group.title) + '">' +
-      esc(L("加入" + g.by.name + "的小组", "Join " + g.by.name + "'s group")) + "</button>";
-    else if (g) acts += '<a class="btn ghost small" href="#/messages/' + encodeURIComponent("group:" + g.group.id) + '">' + esc(L("小组群聊", "Group chat")) + "</a>";
+    if (!mine) acts += '<button type="button" class="btn ghost small cc-more" data-cint=""' + esc(c.id) + '">' + esc(L("感兴趣", "Interested")) + "</button>";
+    if (g && !g.group.joined) acts += '<button type="button" class="btn ghost small cc-more" data-cjoin=""' + g.group.id + '" title="' + esc(g.group.title) + '">' +
+      esc(L("加入" + CN.circleRoleName(g.by.role) + "的小组", "Join their group")) + "</button>";
+    else if (g) acts += '<a class="btn ghost small cc-more" href=""#/messages/' + encodeURIComponent("group:" + g.group.id) + '">' + esc(L("小组群聊", "Group chat")) + "</a>";
     if (mine === "going") acts = '<span class="chip ok">' + esc(L("✓ 你也会去", "✓ You're going")) + "</span>" + acts;
     return '<article class="circle-card">' +
       '<a class="cc-cover" href="' + href + '" aria-label="' + esc(c.acronym + " " + c.year) + '">' + CN.coverHtml(c) + "</a>" +

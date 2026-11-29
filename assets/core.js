@@ -326,28 +326,31 @@
   CN.circleRoleName = function (role) {
     return { advisor: L("导师", "Advisor"), student: L("学生", "Student"), sibling: L("同门", "Lab-mate"), friend: L("好友", "Friend") }[role] || "";
   };
-  // "你的导师王明和 3 位同门要去，1 位好友感兴趣": who is going first, then who is interested.
+  // "你的导师和 3 位同门要去，另有 1 人感兴趣": roles and counts only. Names (often long) are listed
+  // separately, so the line stays short whatever the names are.
   CN.circleSummary = function (people) {
+    var zh = CN.lang === "zh";
     function phrase(list) {
       var by = {}, order = [];
-      list.forEach(function (p) { if (!by[p.role]) { by[p.role] = []; order.push(p.role); } by[p.role].push(p); });
+      list.forEach(function (p) { if (!by[p.role]) { by[p.role] = 0; order.push(p.role); } by[p.role]++; });
       var parts = order.map(function (r) {
-        var l = by[r];
-        if (l.length === 1) return CN.lang === "zh" ? CN.circleRoleName(r) + l[0].name : (r === "sibling" ? "lab-mate " : r + " ") + l[0].name;
-        return CN.lang === "zh" ? l.length + " 位" + CN.circleRoleName(r) : l.length + " " + (r === "sibling" ? "lab-mates" : r + "s");
+        var n = by[r];
+        if (zh) return n === 1 ? CN.circleRoleName(r) : n + " 位" + CN.circleRoleName(r);
+        var w = r === "sibling" ? "lab-mate" : r;
+        return n === 1 ? w : n + " " + w + "s";
       });
       var last = parts.pop();
-      return parts.length ? parts.join(CN.lang === "zh" ? "、" : ", ") + L("和", " and ") + last : last;
+      return parts.length ? parts.join(zh ? "、" : ", ") + (zh ? "和 " : " and ") + last : last;
     }
     var going = people.filter(function (p) { return p.status === "going"; });
-    var rest = people.filter(function (p) { return p.status !== "going"; });
-    var g = going.length ? phrase(going) : "", i = rest.length ? phrase(rest) : "";
-    // Space between Chinese and Latin names or numbers: "你的好友 Sarah Tan 和 2 位同门要去".
-    var space = function (t) { return t.replace(/([\u4e00-\u9fff])([A-Za-z0-9])/g, "$1 $2").replace(/([A-Za-z0-9])([\u4e00-\u9fff])/g, "$1 $2"); };
-    if (CN.lang === "zh") return space(g ? "你的" + g + "要去" + (i ? "，" + i + "感兴趣" : "") : "你的" + i + "感兴趣");
-    var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
-    var verb = function (l) { return l.length === 1 ? " is " : " are "; };
-    return g ? "Your " + g + verb(going) + "going" + (i ? "; " + i + verb(rest) + "interested" : "") : cap("your " + i) + verb(rest) + "interested";
+    var rest = people.length - going.length;
+    if (zh) {
+      var t = going.length ? "你的" + phrase(going) + "要去" + (rest ? "，另有 " + rest + " 人感兴趣" : "") : "你的" + phrase(people) + "感兴趣";
+      return t.replace(/([\u4e00-\u9fff])(\d)/g, "$1 $2").replace(/(\d)([\u4e00-\u9fff])/g, "$1 $2").replace(/  +/g, " ");
+    }
+    var verb = function (n) { return n === 1 ? " is " : " are "; };
+    return going.length ? "Your " + phrase(going) + verb(going.length) + "going" + (rest ? ", " + rest + " more interested" : "")
+      : "Your " + phrase(people) + verb(people.length) + "interested";
   };
   // The travel group a circle member has started or joined there, the one worth joining (advisor's first).
   CN.circleGroup = function (x) {

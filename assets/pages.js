@@ -334,7 +334,7 @@
       }) };
       var cg = CN.circleGroup(x), act = "";
       if (all.length && detail.status !== "going") act += '<button class="btn sun small" data-attend="going">' + esc(L("我也去", "I'll go too")) + "</button>";
-      if (cg && !cg.group.joined) act += '<button class="btn ghost small" data-join="' + cg.group.id + '">' + esc(L("加入" + cg.by.name + "的小组", "Join " + cg.by.name + "'s group")) + "</button>";
+      if (cg && !cg.group.joined) act += '<button class="btn ghost small" data-join="' + cg.group.id + '">' + esc(L("加入" + CN.circleRoleName(cg.by.role) + "的小组", "Join their group")) + "</button>";
       return '<div class="circle-box"><b>' + esc(L("师门和好友", "Your people")) + "</b>" +
         (all.length ? all.map(function (u) { return '<a href="#/u/' + u.id + '" class="sib">' + CN.avatar(u, 28) + "<span>" + esc(u.name) + "<small>" + esc(circleRole(u.id)) + "</small></span></a>"; }).join("") +
             '<span class="circle-go"><span class="small">' + esc(CN.circleSummary(x.people)) + "</span>" + act + "</span>"
@@ -356,7 +356,7 @@
         var btn = g.joined ? '<a class="btn small" href="#/messages/' + encodeURIComponent("group:" + g.id) + '">' + esc(L("进入群聊", "Open chat")) + '</a><button class="btn ghost small" data-leave="' + g.id + '">' + esc(L("退出", "Leave")) + "</button>"
           : full ? '<span class="chip">' + esc(L("已满员", "Full")) + "</span>" : '<button class="btn sun small" data-join="' + g.id + '">' + esc(L("加入小组", "Join")) + "</button>";
         var mine = g.members.filter(function (u) { return circleRole(u.id); })[0];
-        var tag = mine ? '<span class="group-circle r-' + ((near.people[mine.id] || {}).role || "sibling") + '">' + esc(L(circleRole(mine.id) + " " + mine.name + " 在这个组", circleRole(mine.id) + " " + mine.name + " is in")) + "</span>" : "";
+        var tag = mine ? '<span class="group-circle r-' + ((near.people[mine.id] || {}).role || "sibling") + '">' + esc(L(circleRole(mine.id) + "在这个组", circleRole(mine.id) + " is in this group")) + "</span>" : "";
         return '<article class="group' + (mine ? " has-circle" : "") + '"><div class="group-top"><h3>' + esc(g.title) + tag + "</h3><span class=\"group-cap\">" + g.members.length + "/" + g.capacity + "</span></div>" +
           '<p class="group-meta">' + (g.from_city ? esc(L("从 ", "From ") + g.from_city) : "") + (g.from_city && g.depart_date ? " · " : "") +
           (g.depart_date ? esc(L(g.depart_date + " 出发", "leaves " + g.depart_date)) : "") + "</p>" +
