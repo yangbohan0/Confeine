@@ -9,3 +9,4 @@ android/.gradle/
 ios/App/Pods/
 ios/App/build/
 store/screenshots/
+var-preview/

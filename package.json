@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node --no-warnings server/index.js",
-    "preview": "node --no-warnings scripts/seed_demo.js var-preview && node --no-warnings scripts/seed_preview.js var-preview && DATA_DIR=var-preview node --no-warnings server/index.js",
+    "preview": "node --no-warnings scripts/seed_demo.js var-preview && node --no-warnings scripts/seed_preview.js var-preview --serve",
     "demo": "node --no-warnings scripts/seed_demo.js && node --no-warnings server/index.js",
     "data": "python3 scripts/build_data.py",
     "images": "python3 scripts/fetch_images.py",

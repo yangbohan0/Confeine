@@ -4,7 +4,7 @@
  * lineage, friends, relation requests, invitations, travel groups, photos and messages,
  * so every feature can be reviewed before going live. Never run this in production.
  *
- *   node --no-warnings scripts/seed_preview.js DATA_DIR
+ *   node --no-warnings scripts/seed_preview.js DATA_DIR [--serve]   (--serve: then run the site on PORT, default 8080)
  * Every preview account uses the password: preview2026
  */
 "use strict";
@@ -12,7 +12,9 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
 
-const dataDir = path.resolve(process.argv[2] || "var-preview");
+const args = process.argv.slice(2);
+const serve = args.includes("--serve");
+const dataDir = path.resolve(args.find((a) => !a.startsWith("--")) || "var-preview");
 fs.mkdirSync(dataDir, { recursive: true });
 process.env.DATA_DIR = dataDir;
 const { createApp } = require("../server/index.js");
@@ -55,6 +57,13 @@ img.save(sys.argv[1], quality=88)
   return fs.readFileSync(file);
 }
 
+function start() {
+  if (!serve) return;
+  const port = parseInt(process.env.PORT, 10) || 8080;
+  const app = createApp({ dataDir, adminEmails: "admin@" + T, adminPath: process.env.ADMIN_PATH || "/dc-preview" });
+  app.server.listen(port, () => console.log(`Preview running at http://localhost:${port}  (sign in: me@${T} / ${PW})`));
+}
+
 (async () => {
   const { server, db } = createApp({ dataDir, limitFactor: 1000, adminEmails: "admin@" + T });
   await new Promise((r) => server.listen(0, r));
@@ -86,7 +95,7 @@ img.save(sys.argv[1], quality=88)
     db.prepare("UPDATE users SET is_demo = 1, citations = ?, h_index = ?, i10_index = ?, works = ?, city = ?, metrics_updated = ? WHERE id = ?")
       .run(p.cit, p.h, Math.round(p.h * 1.8), Math.max(3, Math.round(p.cit / 70)), p.country === "MY" ? "Kuala Lumpur" : "", new Date().toISOString().slice(0, 10), u.id);
   }
-  if (db.prepare("SELECT COUNT(*) n FROM friends WHERE a = ? OR b = ?").get(id.me, id.me).n) { console.log("Preview data already there."); server.close(); return; }
+  if (db.prepare("SELECT COUNT(*) n FROM friends WHERE a = ? OR b = ?").get(id.me, id.me).n) { console.log("Preview data already there."); server.close(); return start(); }
 
   // advisor -> student, confirmed by the student
   async function lineage(adv, stu, cohort, degree) {
@@ -157,4 +166,5 @@ img.save(sys.argv[1], quality=88)
   fs.rmSync(tmp, { force: true });
   server.close();
   console.log(`Preview data ready in ${dataDir}. Accounts: <key>@${T} / ${PW}`, id);
+  start();
 })().catch((e) => { console.error(e); process.exit(1); });
