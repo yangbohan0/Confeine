@@ -19,6 +19,7 @@ const search = require("./search");
 const cityphoto = require("./cityphoto");
 const discover = require("./tracker/discover");
 const moderation = require("./moderation");
+const travel = require("./travel");
 const { createPusher } = require("./push");
 const { createProfileFill, normalizeOrcid } = require("./profilefill");
 
@@ -1789,9 +1790,114 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       join("conf:" + id, ctx.user.id);
     } else {
       q("DELETE FROM attendance WHERE user_id = ? AND conf_id = ?").run(ctx.user.id, id);
+      q("DELETE FROM room_shares WHERE user_id = ? AND conf_id = ?").run(ctx.user.id, id); // the room-share listing goes with it
     }
     invalidateStats();
     return { status: b.status === "going" || b.status === "interested" ? b.status : null };
+  }, true);
+
+  /* ---------------- trip planner: visa, budget, lodging, room sharing ----------------
+     Estimates only (server/travel.js). Signed-out visitors get the defaults; a scholar's edits are saved per conference. */
+  function tripContext(ctx, id, query) {
+    const c = conf(id);
+    const row = ctx.user && q("SELECT plan FROM trip_plans WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id);
+    const plan = row ? JSON.parse(row.plan) : {};
+    // A passport chosen for one trip is the best guess for the next.
+    const last = ctx.user && !plan.passport && q("SELECT plan FROM trip_plans WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1").get(ctx.user.id);
+    const lastPlan = last ? JSON.parse(last.plan) : {};
+    const u = ctx.user || {};
+    const pick = (...xs) => xs.find((x) => typeof x === "string" && x) || "";
+    const passport = pick(query.passport, plan.passport, lastPlan.passport, travel.passports.includes(u.country) ? u.country : "");
+    const homeCountry = pick(query.home_country, plan.home_country, lastPlan.home_country, travel.hasCountry(u.country) ? u.country : "");
+    const homeCity = query.home_city !== undefined ? String(query.home_city).slice(0, 80) : plan.home_city !== undefined ? plan.home_city : (lastPlan.home_city ?? u.city ?? "");
+    const countries = conferences().meta.countries;
+    const home = { city: homeCity, country: homeCountry, title: u.title, countryName: homeCountry && countries[homeCountry] ? countries[homeCountry].en : "" };
+    const student = query.student !== undefined ? query.student === "1" : plan.student;
+    return { c, plan, passport, home, student, countries };
+  }
+  route("GET", "/api/conferences/([^/]+)/trip", (req, res, ctx, m, query) => {
+    const id = decodeURIComponent(m[1]);
+    const t = tripContext(ctx, id, Object.fromEntries(query));
+    const c = t.c;
+    const hostName = t.countries[c.country] ? t.countries[c.country].en : "";
+    return {
+      conf: { id: c.id, start: c.start, end: c.end, city: c.city, country: c.country, placeText: c.placeText, mode: c.mode, link: c.link || null },
+      passport: t.passport, home: { city: t.home.city, country: t.home.country },
+      visa: travel.visa(c, t.passport, hostName),
+      budget: travel.budget(c, t.home, { student: t.student }),
+      links: travel.links(c, t.home),
+      currency: t.plan.currency || travel.currencyFor(t.home.country || (ctx.user && ctx.user.country)),
+      rates: travel.rates, ratesUpdated: travel.ratesUpdated,
+      plan: t.plan, saved: !!ctx.user,
+      passports: travel.passports,
+    };
+  });
+  route("PUT", "/api/conferences/([^/]+)/trip", async (req, res, ctx, m) => {
+    const id = decodeURIComponent(m[1]);
+    conf(id);
+    const plan = travel.cleanPlan(await json(req));
+    q(`INSERT INTO trip_plans (user_id, conf_id, plan, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT(user_id, conf_id) DO UPDATE SET plan = excluded.plan, updated_at = excluded.updated_at`).run(ctx.user.id, id, JSON.stringify(plan), now());
+    return { plan };
+  }, true);
+
+  // Two listings fit when their nights overlap and, if either asked for same-gender roommates, both gave the same gender.
+  function roomFits(a, b) {
+    if ((a.same_gender || b.same_gender) && !(a.gender && a.gender === b.gender)) return false;
+    return a.check_in < b.check_out && b.check_in < a.check_out;
+  }
+  function nightsOverlap(a, b) {
+    const s = Math.max(Date.parse(a.check_in), Date.parse(b.check_in)), e = Math.min(Date.parse(a.check_out), Date.parse(b.check_out));
+    return Math.max(0, Math.round((e - s) / 864e5));
+  }
+  route("GET", "/api/conferences/([^/]+)/roomshare", (req, res, ctx, m) => {
+    const id = decodeURIComponent(m[1]);
+    const c = conf(id);
+    const attending = !!q("SELECT 1 FROM attendance WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id);
+    const mine = q("SELECT * FROM room_shares WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id) || null;
+    const hidden = blockedSet(ctx.user.id);
+    // Only listings from scholars still following the conference, and never across a block.
+    const rows = q(`SELECT r.*, ${USER_COLS} FROM room_shares r JOIN users u ON u.id = r.user_id
+                    JOIN attendance a ON a.user_id = r.user_id AND a.conf_id = r.conf_id
+                    WHERE r.conf_id = ? AND r.user_id != ? AND u.banned = 0 ORDER BY r.created_at`).all(id, ctx.user.id)
+      .filter((r) => !hidden.has(r.user_id));
+    const s = travel.stay(c);
+    const me = mine || { check_in: s.checkIn, check_out: s.checkOut, gender: "", same_gender: 0 };
+    const fits = rows.filter((r) => roomFits(me, r));
+    if (!attending) return { attending, mine: null, count: fits.length, matches: [], stay: s };
+    return {
+      attending, stay: s,
+      mine: mine && { check_in: mine.check_in, check_out: mine.check_out, gender: mine.gender, same_gender: !!mine.same_gender, budget_usd: mine.budget_usd, note: mine.note },
+      count: fits.length,
+      matches: fits.map((r) => ({ user: publicUser(r), check_in: r.check_in, check_out: r.check_out, nights: nightsOverlap(me, r),
+        same_gender: !!r.same_gender, budget_usd: r.budget_usd, note: r.note }))
+        .sort((a, b) => b.nights - a.nights),
+    };
+  }, true);
+  route("PUT", "/api/conferences/([^/]+)/roomshare", async (req, res, ctx, m) => {
+    limit(req, "roomshare", 30, 3600e3);
+    const id = decodeURIComponent(m[1]);
+    const c = conf(id);
+    if (!q("SELECT 1 FROM attendance WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id)) throw new HttpError(403, "attend_first");
+    const b = await json(req);
+    const day = /^\d{4}-\d{2}-\d{2}$/;
+    const lo = new Date(Date.parse(c.start) - 14 * 864e5).toISOString().slice(0, 10);
+    const hi = new Date(Date.parse(c.end || c.start) + 14 * 864e5).toISOString().slice(0, 10);
+    if (!day.test(b.check_in || "") || !day.test(b.check_out || "") || b.check_in >= b.check_out || b.check_in < lo || b.check_out > hi) throw new HttpError(400, "invalid_dates");
+    const gender = ["woman", "man", "nonbinary"].includes(b.gender) ? b.gender : "";
+    const same = b.same_gender ? 1 : 0;
+    if (same && !gender) throw new HttpError(400, "gender_needed");
+    const note = String(b.note || "").trim().slice(0, 300);
+    screen(note);
+    const budgetUsd = Number.isFinite(+b.budget_usd) && +b.budget_usd > 0 ? Math.min(Math.round(+b.budget_usd), 5000) : null;
+    q(`INSERT INTO room_shares (user_id, conf_id, check_in, check_out, gender, same_gender, budget_usd, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(conf_id, user_id) DO UPDATE SET check_in = excluded.check_in, check_out = excluded.check_out, gender = excluded.gender,
+       same_gender = excluded.same_gender, budget_usd = excluded.budget_usd, note = excluded.note`).run(ctx.user.id, id, b.check_in, b.check_out, gender, same, budgetUsd, note);
+    return { ok: true };
+  }, true);
+  route("DELETE", "/api/conferences/([^/]+)/roomshare", (req, res, ctx, m) => {
+    q("DELETE FROM room_shares WHERE user_id = ? AND conf_id = ?").run(ctx.user.id, decodeURIComponent(m[1]));
+    return { ok: true };
   }, true);
 
   route("POST", "/api/conferences/([^/]+)/groups", async (req, res, ctx, m) => {

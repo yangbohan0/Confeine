@@ -259,6 +259,7 @@
       '<div class="conf-actions" id="att-actions"></div></div></section>' +
       '<div class="wrap conf-grid"><div class="conf-main">' +
       '<section class="panel invite-panel" id="invite-panel" hidden></section>' +
+      (c._status !== "past" && c.mode !== "online" && CN.tripPanel ? '<section class="panel trip-panel" id="trip-panel"></section>' : "") +
       '<section class="panel" id="groups-panel"><div class="panel-head"><h2>' + esc(L("结伴同行", "Travel together")) + "</h2>" +
       '<button class="btn sun small" type="button" id="new-group-btn">' + esc(L("发起结伴", "Start a group")) + "</button></div>" +
       '<p class="muted small">' + esc(L("约上同城或同方向的学者一起出发：拼行程、合住、会场碰头。每个小组都有自己的群聊。", "Team up with scholars from your city or field: share travel, rooms and meetups. Every group gets its own chat.")) + "</p>" +
@@ -385,6 +386,7 @@
       }).catch(function (e) { CN.toast(CN.errText(e), "bad"); });
     }
     load();
+    if ($("#trip-panel")) CN.tripPanel($("#trip-panel"), c);
     CN.cleanup.push(CN.chat($("#conf-chat"), "conf:" + id, { empty: L("聊聊这场会议：投稿、行程、想见的人。", "Talk about this conference: papers, travel, people to meet.") }));
     CN.watchRooms(["conf:" + id]);
 
@@ -403,7 +405,9 @@
           if (j.status) CN.myAttendance[id] = j.status; else delete CN.myAttendance[id];
           CN.toast(j.status === "going" ? L("已报名，并标记为感兴趣！参会学者列表里会显示你", "You're going (and interested)! You now appear in the attendee list.") :
             j.status ? (cur === "going" ? L("已取消参加，仍保留感兴趣", "No longer going; still interested") : L("已标记感兴趣", "Marked as interested")) : L("已取消", "Removed"));
-          CN.refreshStats(); CN.circleConfs(true); return load();
+          CN.refreshStats(); CN.circleConfs(true);
+          if ($("#trip-panel")) $("#trip-panel").dispatchEvent(new CustomEvent("cn:attend"));
+          return load();
         }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
         return;
       }
