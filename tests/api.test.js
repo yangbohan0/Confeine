@@ -242,3 +242,17 @@ test("safety: word filter, blocking, reports, bans and account deletion", async 
   assert.equal((await call("anon", "GET", "/api/users/" + mia.id)).status, 404);
   assert.equal((await call("mia", "POST", "/api/login", { email: "mia@test.org", password: "password123" })).status, 401);
 });
+
+test("rate limits count each visitor separately behind a proxy", async () => {
+  const { createApp } = require("../server/index.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "confeine-proxy-"));
+  const { server: s2 } = createApp({ dataDir: dir, tracker: false, trustProxy: true });
+  await new Promise((r) => s2.listen(0, "127.0.0.1", r));
+  const b2 = "http://127.0.0.1:" + s2.address().port;
+  const login = (ip) => fetch(b2 + "/api/login", { method: "POST", headers: { "x-confeine": "1", "content-type": "application/json", "x-forwarded-for": ip },
+    body: JSON.stringify({ email: "nobody@test.org", password: "wrong-password" }) }).then((r) => r.status);
+  for (let i = 0; i < 20; i++) await login("203.0.113.5");
+  assert.equal(await login("203.0.113.5"), 429, "the busy visitor is slowed down");
+  assert.equal(await login("198.51.100.7"), 401, "another visitor is not");
+  s2.closeAllConnections(); s2.close(); fs.rmSync(dir, { recursive: true, force: true });
+});

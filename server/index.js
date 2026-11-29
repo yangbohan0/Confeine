@@ -220,8 +220,14 @@ function createApp(opts = {}) {
 
   const buckets = new Map();
   const limitFactor = opts.limitFactor || 1; // tests raise this
+  // Behind a reverse proxy (Caddy, Nginx) the visitor's address comes in X-Forwarded-For.
+  const trustProxy = opts.trustProxy ?? process.env.TRUST_PROXY === "1";
+  function clientIp(req) {
+    if (trustProxy && req.headers["x-forwarded-for"]) return String(req.headers["x-forwarded-for"]).split(",")[0].trim();
+    return req.socket.remoteAddress || "?";
+  }
   function limit(req, key, max, windowMs) {
-    const ip = req.socket.remoteAddress || "?";
+    const ip = clientIp(req);
     const k = key + "|" + ip;
     const t = Date.now();
     let b = buckets.get(k);
