@@ -396,3 +396,35 @@ test("invitations: on-site invite joins the conference and the group; a link sig
   assert.equal((await call("newbie", "GET", `/api/conferences/${UP.id}`)).json.status, "going");
   assert.equal((await call("anon", "GET", "/api/join/not-a-real-token")).status, 404);
 });
+
+test("invitations and blocking: hidden, uncounted and can't be accepted; links stop when either side blocks or the inviter is suspended", async () => {
+  const UP = confs.find((c) => c.start > new Date().toISOString().slice(0, 10) && c.id !== CONF.id) || CONF;
+  const ivo = await register("ivo"), jud = await register("jud");
+  let r = await call("ivo", "POST", `/api/conferences/${UP.id}/invites`, { user_ids: [jud.id], group: "new" });
+  assert.equal(r.json.sent, 1);
+  const inv = (await call("jud", "GET", "/api/invites")).json.invites[0];
+  // Jud blocks Ivo: the invitation leaves her list and her badge, and saying yes is refused.
+  await call("jud", "POST", `/api/blocks/${ivo.id}`);
+  assert.equal((await call("jud", "GET", "/api/invites")).json.invites.length, 0);
+  assert.equal((await call("jud", "GET", "/api/me")).json.pending.invites, 0, "the badge matches the list");
+  assert.equal((await call("jud", "POST", `/api/invites/${inv.id}/accept`, { status: "going" })).json.error, "blocked");
+  assert.equal((await call("jud", "GET", `/api/conferences/${UP.id}`)).json.status, null, "nothing changed for Jud");
+  // Neither side can send a new one.
+  assert.equal((await call("ivo", "POST", `/api/conferences/${UP.id}/invites`, { user_ids: [jud.id] })).json.sent, 0);
+  assert.equal((await call("jud", "POST", `/api/conferences/${UP.id}/invites`, { user_ids: [ivo.id] })).json.sent, 0);
+  // Ivo's link doesn't work for Jud either: no conference, no group, no friendship.
+  const token = (await call("ivo", "POST", `/api/conferences/${UP.id}/invite-link`, { group: "mine" })).json.token;
+  assert.equal((await call("jud", "POST", `/api/join/${token}`, { status: "going" })).json.error, "blocked");
+  assert.ok(!(await call("jud", "GET", `/api/conferences/${UP.id}`)).json.groups.some((g) => g.joined));
+  // Unblocked, the old invitation can be answered once.
+  await call("jud", "DELETE", `/api/blocks/${ivo.id}`);
+  assert.equal((await call("jud", "POST", `/api/invites/${inv.id}/accept`, { status: "interested" })).status, 200);
+  assert.equal((await call("jud", "POST", `/api/invites/${inv.id}/accept`, { status: "going" })).json.error, "invite_answered");
+  assert.equal((await call("jud", "GET", `/api/conferences/${UP.id}`)).json.status, "interested", "an invitation can be accepted as just interested");
+  // A suspended inviter's link stops working, and signing up through it still creates the account.
+  app.db.prepare("UPDATE users SET banned = 1 WHERE id = ?").run(ivo.id);
+  assert.equal((await call("anon", "GET", `/api/join/${token}`)).status, 404);
+  r = await call("kai", "POST", "/api/register", { email: "kai@test.org", password: "password123", name: "kai", accept_terms: true, invite: token });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.joined, null);
+});
