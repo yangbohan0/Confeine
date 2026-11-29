@@ -759,6 +759,10 @@ span.rel-badge { cursor: default; }
 
 .friend-note { margin: 4px 0 0; font-size: 13px; color: var(--ink); }
 
+/* ---------- my 师门 and friends at a conference ---------- */
+.r-sibling { --rbg: #e2f5f8; --rf: #0d7488; --rb: #bde3ea; }
+.me-rel { display: inline-flex; margin-left: 6px; padding: 0 6px; border-radius: 5px; background: var(--rbg); color: var(--rf); font: 600 11px/18px var(--sans, inherit); vertical-align: 1px; }
+.group-circle { display: inline-flex; margin-left: 6px; padding: 0 7px; border-radius: 5px; background: var(--rbg); color: var(--rf); font-size: 11px; line-height: 18px; font-weight: 600; vertical-align: 2px; }
 /* ---------- share image of a family tree ---------- */
 .tree-share { margin-top: 10px; }
 .share-dialog { border: 0; border-radius: 16px; padding: 0; width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 24px); box-shadow: var(--shadow); }
