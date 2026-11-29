@@ -63,7 +63,7 @@
             '<blockquote>“…' + esc(it.evidence.snippet || "") + '…”</blockquote><a href="' + esc(CN.safeUrl(it.evidence.url) || "#") + '" target="_blank" rel="noopener" class="small">' + esc(L("打开官网核对 ↗", "Check the official page ↗")) + "</a></div>" +
             '<form class="review-edit" hidden>' + (isNew ? '<input name="acronym" value="' + esc(p.acronym || "") + '" placeholder="' + esc(L("简称", "Acronym")) + '">' +
               '<input name="name" class="wide-in" value="' + esc(p.name || "") + '" placeholder="' + esc(L("会议全称（不含年份）", "Name (no year)")) + '">' +
-              '<select name="fieldsub"><option value="">' + esc(L("选择领域", "Field")) + "</option>" + CN.fieldOptions(p.field ? (p.sub ? p.field + ":" + p.sub : p.field) : "", true) + "</select>" : "") +
+              CN.fieldPicker(p.field ? (p.sub ? p.field + ":" + p.sub : p.field) : "") : "") +
             '<input name="start" type="date" value="' + esc(p.start) + '"><input name="end" type="date" value="' + esc(p.end) + '">' +
             '<input name="city" value="' + esc(p.city || "") + '" placeholder="' + esc(L("城市", "City")) + '"><select name="country"><option value="">—</option>' + CN.countryOptions(p.country || "") + "</select>" +
             '<input name="link" value="' + esc(p.link || "") + '"></form>' +
@@ -148,7 +148,7 @@
         box.innerHTML = '<div class="panel-head"><h2>' + esc(s.acronym) + '</h2><button class="linkbtn" id="sclose">✕</button></div>' +
           '<form id="sform" class="form-grid one">' +
           inp("name", L("全称", "Name"), s.name) + inp("organizer", L("主办方", "Organizer"), s.organizer) + inp("website", L("系列官网（追踪起点）", "Series website (tracker start page)"), s.website) +
-          '<label class="f"><span>' + esc(L("主标签：领域", "Primary: field")) + '</span><select name="fieldsub">' + CN.fieldOptions(s.sub ? s.field + ":" + s.sub : s.field, true) + "</select></label>" +
+          '<div class="f"><span>' + esc(L("主标签：领域", "Primary: field")) + "</span>" + CN.fieldPicker(s.sub ? s.field + ":" + s.sub : s.field, { required: true }) + "</div>" +
           inp("tags", L("副标签（逗号分隔：相关学科或关键词）", "Secondary tags (comma separated)"), (s.tags || []).join(", ")) +
           '<label class="f"><span>' + esc(L("举办频率", "Frequency")) + '</span><select name="frequency">' + opt("annual", L("每年", "Annual"), s.frequency) + opt("biennial", L("两年一届", "Biennial"), s.frequency) + opt("irregular", L("不定期", "Irregular"), s.frequency) + "</select></label>" +
           '<label class="f"><span>' + esc(L("等级", "Tier")) + '</span><select name="tier">' + opt("flagship", L("旗舰", "Flagship"), s.tier) + opt("major", L("重要", "Major"), s.tier) + opt("regional", L("区域性", "Regional"), s.tier) + "</select></label>" +
@@ -199,7 +199,7 @@
       body.innerHTML = '<form id="nform" class="panel form-grid"><h2 class="wide">' + esc(L("新建会议系列", "New conference series")) + '</h2><p class="muted small wide">' +
         esc(L("一个系列收录一次，以后每一届都由追踪程序自动跟进。系列官网填学会的会议页或会议主页。", "Add a series once; the tracker follows every future edition. Use the society's meetings page or the conference home page as the website.")) + "</p>" +
         inp("acronym", L("简称", "Acronym"), "") + inp("name", L("全称（不含年份）", "Name (without year)"), "") + inp("organizer", L("主办学会 / 机构", "Organizer"), "") + inp("website", L("系列官网", "Series website"), "") +
-        '<label class="f"><span>' + esc(L("主标签：领域", "Primary: field")) + '</span><select name="fieldsub" required><option value="">—</option>' + CN.fieldOptions("", true) + "</select></label>" +
+        '<div class="f"><span>' + esc(L("主标签：领域", "Primary: field")) + "</span>" + CN.fieldPicker("", { required: true }) + "</div>" +
         inp("tags", L("副标签（逗号分隔）", "Secondary tags (comma separated)"), "") +
         '<label class="f"><span>' + esc(L("举办频率", "Frequency")) + '</span><select name="frequency">' + opt("annual", L("每年", "Annual"), "annual") + opt("biennial", L("两年一届", "Biennial")) + opt("irregular", L("不定期", "Irregular")) + "</select></label>" +
         '<label class="f"><span>' + esc(L("等级", "Tier")) + '</span><select name="tier">' + opt("flagship", L("旗舰", "Flagship")) + opt("major", L("重要", "Major"), "major") + opt("regional", L("区域性", "Regional")) + "</select></label>" +
@@ -258,7 +258,7 @@
         '<p class="muted small">' + esc(L("这些页面会被定期读取（每 6 小时一批，每个来源约每周一次），从中找出数据库里还没有的会议，作为“新会议系列”进入审核队列。最好添加学会的“会议日历 / Events”页面。",
           "These pages are read regularly (a batch every 6 hours, each source about weekly) to find conferences we don't have yet; they arrive in the review queue as new series. A society's meetings or events page works best.")) + "</p>" +
         '<form id="srcform" class="inline-form wrapy"><input name="url" type="url" required placeholder="https://society.org/events"><input name="name" placeholder="' + esc(L("学会 / 机构名", "Society or institution")) + '">' +
-        '<select name="fieldsub"><option value="">' + esc(L("领域（可选）", "Field (optional)")) + "</option>" + CN.fieldOptions("", true) + '</select><button class="btn small" type="submit">' + esc(L("添加来源", "Add source")) + "</button></form></div>" +
+        CN.fieldPicker("", { any: L("领域（可选）", "Field (optional)") }) + '<button class="btn small" type="submit">' + esc(L("添加来源", "Add source")) + "</button></form></div>" +
         '<div class="table-scroll"><table class="stable"><thead><tr><th>' + esc(L("来源", "Source")) + "</th><th>" + esc(L("领域", "Field")) + "</th><th>" + esc(L("上次读取", "Last read")) + "</th><th>" +
         esc(L("结果", "Result")) + "</th><th>" + esc(L("累计发现", "Found")) + "</th><th></th></tr></thead><tbody id=\"srows\"></tbody></table></div><div id=\"src-result\"></div>";
       function load() {

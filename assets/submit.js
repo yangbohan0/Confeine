@@ -18,7 +18,7 @@
       f("acronym", L("简称", "Acronym"), 'required maxlength="30" placeholder="ICAFS"') +
       f("name", L("会议全称", "Full name"), 'required maxlength="200"') +
       f("organizer", L("主办学会 / 大学", "Organizing society or university"), 'maxlength="160"', true) +
-      '<label class="f"><span>' + esc(L("研究领域", "Field")) + '</span><select name="fieldsub" required><option value="">—</option>' + CN.fieldOptions("", true) + "</select></label>" +
+      '<div class="f"><span>' + esc(L("研究领域", "Field")) + "</span>" + CN.fieldPicker("", { required: true }) + "</div>" +
       '<label class="f"><span>' + esc(L("形式", "Format")) + '</span><select name="mode"><option value="in-person">' + esc(L("线下", "In person")) + '</option><option value="hybrid">' +
       esc(L("线上线下", "Hybrid")) + '</option><option value="online">' + esc(L("线上", "Online")) + "</option></select></label>" +
       f("start", L("开始日期", "Start date"), 'type="date" required') + f("end", L("结束日期", "End date"), 'type="date" required') +

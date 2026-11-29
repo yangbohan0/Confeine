@@ -311,12 +311,12 @@
         "Only metrics imported from the OpenAlex open database count, so nobody can edit their own rank. Import your work to see where you stand.")) + "</p></div>" +
       (CN.me ? '<a class="btn sun" href="#/me#import">' + esc(L("导入我的成果", "Import my work")) + "</a>" : '<a class="btn sun" href="#/register">' + esc(L("加入并上榜", "Join the board")) + "</a>") + "</div>" +
       '<div class="tabs">' + METRICS.map(function (m) { return '<a class="' + (metric === m[0] ? "on" : "") + '" href="#/rank?metric=' + m[0] + (field ? "&field=" + encodeURIComponent(field) : "") + (country ? "&country=" + country : "") + '">' + esc(m[1]) + "</a>"; }).join("") + "</div>" +
-      '<div class="toolbar"><select id="r-field"><option value="">' + esc(L("全部领域", "All fields")) + "</option>" + fieldOptions(field, true) + "</select>" +
+      '<div class="toolbar">' + CN.fieldPicker(field, { id: "r-field", name: "field", any: L("全部领域", "All fields") }) +
       '<select id="r-country"><option value="">' + esc(L("全球", "Worldwide")) + "</option>" + countryOptions(country) + "</select></div>" +
       '<ol class="board" id="board"><li class="muted">…</li></ol></div>';
     function go() {
       var p = new URLSearchParams({ metric: metric });
-      if ($("#r-field").value) p.set("field", $("#r-field").value);
+      var fv = $("#r-field input").value; if (fv) p.set("field", fv);
       if ($("#r-country").value) p.set("country", $("#r-country").value);
       location.hash = "#/rank?" + p;
     }
@@ -442,7 +442,7 @@
       input("institution", L("任职学校 / 机构", "Institution"), u.institution, 'maxlength="120"') +
       '<label class="f"><span>' + esc(L("所在国家 / 地区", "Country / region")) + '</span><select name="country"><option value="">—</option>' + countryOptions(u.country) + "</select></label>" +
       input("city", L("城市", "City"), u.city, 'maxlength="60"') +
-      '<label class="f"><span>' + esc(L("研究领域", "Field")) + '</span><select name="fieldsub"><option value="">—</option>' + fieldOptions(fieldSel, true) + "</select></label>" +
+      '<div class="f"><span>' + esc(L("研究领域", "Field")) + "</span>" + CN.fieldPicker(fieldSel) + "</div>" +
       '<h2 class="wide">' + esc(L("研究方向", "Research")) + "</h2>" +
       input("interests", L("研究兴趣（用逗号分隔）", "Research interests (comma separated)"), u.interests, 'wide maxlength="200" placeholder="' + esc(L("例：计算机视觉, 联邦学习, 医学影像", "e.g. computer vision, federated learning, medical imaging")) + '"', L("用于为你匹配方向相近的学者。中英文都可以，填英文术语匹配国际学者更准。", "Used to match you with similar scholars. English terms match international peers best.")) +
       '<label class="f wide"><span>' + esc(L("个人简介", "Bio")) + '</span><textarea name="bio" rows="3" maxlength="600">' + esc(u.bio) + "</textarea></label>" +
@@ -625,7 +625,7 @@
       '<form id="auth-form" class="auth-form">' +
       '<label class="f"><span>' + esc(L("真实姓名", "Full name")) + '</span><input name="name" required maxlength="80" autocomplete="name"></label>' +
       '<label class="f"><span>' + esc(L("任职学校 / 机构", "Institution")) + '</span><input name="institution" maxlength="120" autocomplete="organization"></label>' +
-      '<label class="f"><span>' + esc(L("研究领域", "Field")) + '</span><select name="fieldsub"><option value="">—</option>' + fieldOptions("", true) + "</select></label>" +
+      '<div class="f"><span>' + esc(L("研究领域", "Field")) + "</span>" + CN.fieldPicker("") + "</div>" +
       '<label class="f"><span>' + esc(L("邮箱", "Email")) + '</span><input name="email" type="email" required autocomplete="email"></label>' +
       '<label class="f"><span>' + esc(L("密码（至少 8 位）", "Password (8+ characters)")) + '</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>' +
       '<label class="f-check terms-check"><input type="checkbox" name="terms" required><span>' + L('我已阅读并同意 <a href="#/terms" target="_blank">用户协议</a> 和 <a href="#/privacy" target="_blank">隐私政策</a>',

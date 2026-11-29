@@ -377,7 +377,7 @@
 
 /* Shared form helpers and data reload (used by the site and the admin console). */
 (function () {
-  var CN = window.CN, esc = CN.esc;
+  var CN = window.CN, esc = CN.esc, L = CN.L;
   CN.fieldOptions = function(sel, withSubs) {
     return CN.data.fields.map(function (f) {
       var o = '<option value="' + f.id + '"' + (sel === f.id ? " selected" : "") + ">" + esc(CN.name(f)) + "</option>";
@@ -385,6 +385,45 @@
       return o;
     }).join("");
   };
+  /* Two-step field menu: main field, then (optionally) a narrower area within it.
+     The choice goes into a hidden input as "field" or "field:sub", so forms read it
+     exactly like the old single menu. opts: name (default "fieldsub"), required,
+     any (label for "no field"), id (on the wrapper; it fires "change" when the choice changes). */
+  CN.fieldPicker = function (sel, opts) {
+    opts = opts || {};
+    var parts = String(sel || "").split(":"), fid = parts[0] || "", sid = parts[1] || "";
+    var field = null;
+    var main = CN.data.fields.map(function (f) {
+      if (f.id === fid) field = f;
+      return '<option value="' + f.id + '"' + (f.id === fid ? " selected" : "") + ">" + esc(CN.name(f)) + "</option>";
+    }).join("");
+    return '<div class="fieldpick"' + (opts.id ? ' id="' + opts.id + '"' : "") + ">" +
+      '<select class="fp-field" aria-label="' + esc(L("研究领域", "Field")) + '"' + (opts.required ? " required" : "") + '><option value="">' +
+        esc(opts.any || L("选择领域", "Choose a field")) + "</option>" + main + "</select>" +
+      '<select class="fp-sub" aria-label="' + esc(L("细分方向", "Area")) + '"' + (field && field.subs.length ? "" : " disabled") + ">" + subOptions(field, sid) + "</select>" +
+      '<input type="hidden" name="' + (opts.name || "fieldsub") + '" value="' + esc(field ? (sid ? fid + ":" + sid : fid) : "") + '"></div>';
+  };
+  function subOptions(field, sid) {
+    if (!field) return '<option value="">' + esc(L("细分方向（先选领域）", "Area (choose a field first)")) + "</option>";
+    if (!field.subs.length) return '<option value="">' + esc(L("无细分方向", "No narrower areas")) + "</option>";
+    return '<option value="">' + esc(L("全部" + CN.name(field), "All of " + CN.name(field))) + "</option>" + field.subs.map(function (s) {
+      return '<option value="' + s.id + '"' + (s.id === sid ? " selected" : "") + ">" + esc(CN.name(s)) + "</option>";
+    }).join("");
+  }
+  // Runs in the capture phase, so the hidden value is up to date before any listener on the page sees the change.
+  document.addEventListener("change", function (e) {
+    var t = e.target, box = t.closest && t.closest(".fieldpick");
+    if (!box || t.type === "hidden") return;
+    var main = box.querySelector(".fp-field"), sub = box.querySelector(".fp-sub");
+    var field = null;
+    CN.data.fields.forEach(function (f) { if (f.id === main.value) field = f; });
+    if (t === main) {
+      sub.innerHTML = subOptions(field, "");
+      sub.disabled = !field || !field.subs.length;
+    }
+    box.querySelector('input[type="hidden"]').value = field ? (sub.value ? field.id + ":" + sub.value : field.id) : "";
+  }, true);
+
   CN.countryOptions = function(sel) {
     var codes = Object.keys(CN.data.countries).sort(function (a, b) { return CN.countryName(a).localeCompare(CN.countryName(b), CN.lang === "zh" ? "zh" : "en"); });
     return codes.map(function (c) { return '<option value="' + c + '"' + (sel === c ? " selected" : "") + ">" + esc(CN.countryName(c)) + "</option>"; }).join("");

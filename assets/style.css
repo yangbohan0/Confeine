@@ -183,6 +183,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .f textarea { height: auto; padding: 10px 12px; resize: vertical; }
 .f input:focus, .f select:focus, .f textarea:focus, .toolbar input:focus, .toolbar select:focus, .inline-form input:focus { border-color: var(--blue-2); outline: none; box-shadow: 0 0 0 3px var(--blue-soft); }
 .f input:disabled { background: var(--tint); color: var(--muted); }
+.fieldpick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.fieldpick select { width: 100%; min-width: 0; }
+.fieldpick select:disabled { background: var(--tint); color: var(--muted); }
+@media (max-width: 560px) { .fieldpick { grid-template-columns: 1fr; } }
 .f-check { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
 .f-check input { width: 17px; height: 17px; accent-color: var(--blue-2); }
 .months-head { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
