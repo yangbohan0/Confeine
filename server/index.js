@@ -11,7 +11,8 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { open } = require("./db");
 const sim = require("./similarity");
-const { sendMail } = require("./mailer");
+const defaultMailer = require("./mailer");
+const { createNotifier, KINDS: EMAIL_KINDS, COLUMN: EMAIL_COLUMN } = require("./notify");
 const registry = require("./registry");
 const tracker = require("./tracker");
 const search = require("./search");
@@ -43,6 +44,8 @@ const MIME = {
   ".gif": "image/gif", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8",
 };
 
+const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
 class HttpError extends Error {
   constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
 }
@@ -64,6 +67,11 @@ function createApp(opts = {}) {
   fs.mkdirSync(path.join(dataDir, "imgcache"), { recursive: true });
   const db = opts.db || open(path.join(dataDir, "confeine.db"));
   registry.ensure(db);
+  const mailer = opts.mailer || defaultMailer;
+  const sendMail = (m) => mailer.sendMail(m);
+  // Email reminders for invitations and confirmations, sent as throttled digests (server/notify.js).
+  const notifier = createNotifier({ db, mailer, publicUrl: opts.publicUrl || process.env.PUBLIC_URL, delayMs: opts.emailDelayMs, gapMs: opts.emailGapMs });
+  if (opts.emailTimer !== false) notifier.start();
 
   /* ---------------- conference data ----------------
      The built file (data/conferences.json) plus conferences submitted on the
@@ -231,6 +239,13 @@ function createApp(opts = {}) {
     const u = publicUser(row);
     Object.assign(u, { email: row.email, work_email: row.work_email, work_email_verified: !!row.work_email_verified, show_email: !!row.show_email,
       show_advisors: !!row.show_advisors, show_students: !!row.show_students, is_admin: adminEmails.has(String(row.email).toLowerCase()) });
+    return withEmailPrefs(u);
+  }
+  // Which email reminders I get (only shown to myself), and whether the server can send email at all.
+  function withEmailPrefs(u) {
+    const prefs = q(`SELECT ${Object.values(EMAIL_COLUMN).join(", ")} FROM users WHERE id = ?`).get(u.id);
+    u.email_prefs = Object.fromEntries(EMAIL_KINDS.map((k) => [k, !!prefs[EMAIL_COLUMN[k]]]));
+    u.email_enabled = notifier.enabled();
     return u;
   }
   const isApp = (req) => req.headers["x-confeine-client"] === "app";
@@ -460,7 +475,7 @@ function createApp(opts = {}) {
                       WHERE rm.user_id = ? AND m.id > rm.last_read AND m.user_id != ? AND rm.room NOT LIKE 'conf:%'`).get(ctx.user.id, ctx.user.id).n;
     const going = q("SELECT conf_id, status FROM attendance WHERE user_id = ?").all(ctx.user.id);
     const blocked = q(`SELECT ${USER_COLS} FROM blocks b JOIN users u ON u.id = b.blocked_id WHERE b.user_id = ?`).all(ctx.user.id).map(publicUser);
-    return { user: ctx.user, unread, pending: pendingCounts(ctx.user.id), attendance: Object.fromEntries(going.map((g) => [g.conf_id, g.status])), blocked };
+    return { user: withEmailPrefs({ ...ctx.user }), unread, pending: pendingCounts(ctx.user.id), attendance: Object.fromEntries(going.map((g) => [g.conf_id, g.status])), blocked };
   });
 
   route("PUT", "/api/me", async (req, res, ctx) => {
@@ -493,6 +508,8 @@ function createApp(opts = {}) {
     };
     const sets = [], args = [];
     for (const k of Object.keys(clean)) if (k in b) { sets.push(k + " = ?"); args.push(clean[k](b[k])); }
+    // email_prefs: { invite, friend, relation, photo } → on/off for each kind of email reminder.
+    if (b.email_prefs && typeof b.email_prefs === "object") for (const k of EMAIL_KINDS) if (k in b.email_prefs) { sets.push(EMAIL_COLUMN[k] + " = ?"); args.push(b.email_prefs[k] ? 1 : 0); }
     if ("work_email" in b && clean.work_email(b.work_email) !== ctx.user.work_email) sets.push("work_email_verified = 0");
     screen(b.name, b.bio, b.interests, b.title, b.institution);
     if (sets.length) q(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`).run(...args, ctx.user.id);
@@ -617,6 +634,35 @@ function createApp(opts = {}) {
     if (process.env.NODE_ENV !== "production") return { sent: false, devLink: link };
     throw new HttpError(503, "mail_not_configured");
   }, true);
+
+  // Unsubscribe link in every reminder email. Opening it only shows a button (link scanners open links too);
+  // pressing it, or a mail app's one-click unsubscribe (POST), switches the emails off.
+  const UNSUB_KIND = { invite: ["参会邀请", "conference invitations"], friend: ["好友请求", "friend requests"], relation: ["关系确认", "relationship confirmations"],
+    photo: ["照片标记", "photo tags"], all: ["所有提醒", "all reminders"] };
+  function unsubPage(res, status, body) {
+    res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(`<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confeine</title>
+<style>:root{color-scheme:light dark}body{font:16px/1.6 system-ui,sans-serif;max-width:460px;margin:12vh auto;padding:0 16px;background:Canvas;color:CanvasText}
+button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e2563b;color:#fff;cursor:pointer}a{color:#e2563b}small{opacity:.7}</style></head><body>${body}</body></html>`);
+  }
+  function unsubParams(query) {
+    const k = String(query.get("k") || "all");
+    return { u: query.get("u") || "", t: query.get("t") || "", k: UNSUB_KIND[k] ? k : "all" };
+  }
+  route("GET", "/api/email/unsubscribe", (req, res, ctx, m, query) => {
+    const { u, t, k } = unsubParams(query), [zh, en] = UNSUB_KIND[k];
+    const action = "/api/email/unsubscribe?" + new URLSearchParams({ u, t, k });
+    unsubPage(res, 200, `<h1>退订邮件提醒</h1><p>不再给你发送 Confeine 的${escHtml(zh)}邮件？<br><small>Stop Confeine emails about ${escHtml(en)}?</small></p>
+<form method="post" action="${escHtml(action)}"><button type="submit">退订 / Unsubscribe</button></form><p><small>以后可以在 <a href="/#/me">个人设置</a> 里重新打开。You can turn them back on in settings.</small></p>`);
+    return undefined;
+  });
+  route("POST", "/api/email/unsubscribe", (req, res, ctx, m, query) => {
+    const { u, t, k } = unsubParams(query), [zh, en] = UNSUB_KIND[k];
+    const ok = notifier.unsubscribe(u, t, k);
+    if (!ok) { unsubPage(res, 400, `<h1>链接无效</h1><p>请在 <a href="/#/me">个人设置</a> 里管理邮件提醒。<br><small>This link isn't valid. Manage emails in settings.</small></p>`); return undefined; }
+    unsubPage(res, 200, `<h1>已退订</h1><p>不会再收到${escHtml(zh)}邮件。<br><small>You won't get emails about ${escHtml(en)} any more.</small></p><p><small><a href="/#/me">邮件设置 / Email settings</a></small></p>`);
+    return undefined;
+  });
 
   route("GET", "/api/verify-email", (req, res, ctx, m, query) => {
     const row = q("SELECT * FROM email_tokens WHERE token_hash = ? AND expires_at > ?").get(sha(query.get("token") || ""), Date.now());
@@ -952,7 +998,9 @@ function createApp(opts = {}) {
     if (blockedSet(ctx.user.id).has(p.created_by)) throw new HttpError(403, "blocked");
     if (p.claimed_by && p.claimed_by !== ctx.user.id) throw new HttpError(409, "already_claimed");
     q("UPDATE placeholders SET claimed_by = ? WHERE id = ?").run(ctx.user.id, p.id);
-    nudge(p.created_by, { title: ctx.user.name, body: "says they are " + p.name + " in your academic lineage", data: { link: "#/friends" } });
+    nudge(p.created_by, { title: ctx.user.name, body: "says they are " + p.name + " in your academic lineage", data: { link: "#/friends" },
+      email: { kind: "relation", actor: ctx.user.id, ref: "claim:" + p.id, link: "#/friends",
+        zh: `${ctx.user.name} 说自己就是你学术谱系里的“${p.name}”，请确认`, en: `${ctx.user.name} says they are ${p.name} in your academic lineage` } });
     return placeholderOut(q("SELECT * FROM placeholders WHERE id = ?").get(p.id), ctx.user);
   }, true);
   // The creator turns down a claim, or the claimer withdraws it.
@@ -1040,6 +1088,9 @@ function createApp(opts = {}) {
     }
   }
   const RELATIONS = new Set(["colleague", "friend", "partner", "coauthor", "classmate", "advisor"]);
+  // How a proposed relation reads to the person asked to confirm it (advisor = "you are my advisor").
+  const RELATION_ZH = { colleague: "同事", friend: "朋友", partner: "伴侣", coauthor: "合作者", classmate: "同学", advisor: "你是 TA 的导师", student: "你是 TA 的学生" };
+  const RELATION_EN = { colleague: "colleagues", friend: "friends", partner: "partners", coauthor: "co-authors", classmate: "classmates", advisor: "you are their advisor", student: "you are their student" };
   const pair = (x, y) => (x < y ? [x, y] : [y, x]);
   // The cohort of an advisor/student link: what the link says, else the student's own from their profile.
   function relCohort(row) {
@@ -1075,6 +1126,7 @@ function createApp(opts = {}) {
     const data = `event: pending\ndata: ${JSON.stringify(pendingCounts(userId))}\n\n`;
     for (const st of streams.get(userId) || []) st.res.write(data);
     if (!note) return;
+    if (note.email) notifier.enqueue(userId, note.email);
     const devices = q("SELECT token, platform FROM devices WHERE user_id = ?").all(userId);
     if (devices.length) pusher.send(devices, note).then((bad) => { for (const t of bad) q("DELETE FROM devices WHERE token = ?").run(t); }).catch(() => {});
   }
@@ -1122,7 +1174,9 @@ function createApp(opts = {}) {
     } else if (!row) {
       const [a, bb] = pair(ctx.user.id, other.id);
       q("INSERT INTO friends (a, b, requested_by, status) VALUES (?, ?, ?, 'pending')").run(a, bb, ctx.user.id);
-      nudge(other.id, { title: ctx.user.name, body: "wants to be your friend on Confeine", data: { link: "#/friends" } });
+      nudge(other.id, { title: ctx.user.name, body: "wants to be your friend on Confeine", data: { link: "#/friends" },
+        email: { kind: "friend", actor: ctx.user.id, ref: "friend:" + ctx.user.id, link: "#/friends",
+          zh: `${ctx.user.name} 想加你为好友`, en: `${ctx.user.name} wants to be your friend` } });
     }
     if (b.relation) setRelation(ctx.user, other.id, str(b.relation, 20, "relation"), b);
     return friendView(friendRow(ctx.user.id, other.id), ctx.user.id);
@@ -1146,7 +1200,9 @@ function createApp(opts = {}) {
     const advisor = relation === "advisor" ? otherId : relation === "student" ? me.id : null;
     const { cohort, degree } = kind === "advisor" ? cohortDegree(extra || {}) : { cohort: null, degree: "" };
     q("UPDATE friends SET relation = ?, advisor = ?, relation_by = ?, relation_ok = 0, cohort = ?, degree = ? WHERE a = ? AND b = ?").run(kind, advisor, me.id, cohort, degree, row.a, row.b);
-    if (row.status === "accepted") nudge(otherId, { title: me.name, body: "asked you to confirm how you know each other", data: { link: "#/friends" } });
+    if (row.status === "accepted") nudge(otherId, { title: me.name, body: "asked you to confirm how you know each other", data: { link: "#/friends" },
+      email: { kind: "relation", actor: me.id, ref: "relation:" + me.id, link: "#/friends",
+        zh: `${me.name} 请你确认你们的关系（${RELATION_ZH[relation] || relation}）`, en: `${me.name} asked you to confirm how you know each other (${RELATION_EN[relation] || relation})` } });
   }
   route("PUT", "/api/friends/(\\d+)/relation", async (req, res, ctx, m) => {
     const other = otherUser(m[1], ctx.user);
@@ -1177,7 +1233,9 @@ function createApp(opts = {}) {
     const id = Number(q("INSERT INTO photos (conf_id, user_id, file, caption) VALUES (?, ?, ?, ?)").run(confId || "", ctx.user.id, file, caption).lastInsertRowid);
     q("INSERT INTO photo_tags (photo_id, user_id, tagged_by, status) VALUES (?, ?, ?, 'approved')").run(id, ctx.user.id, ctx.user.id);
     q("INSERT INTO photo_tags (photo_id, user_id, tagged_by, status) VALUES (?, ?, ?, 'pending')").run(id, other.id, ctx.user.id);
-    nudge(other.id, { title: ctx.user.name, body: "shared a photo of you two", data: { link: "#/messages" } });
+    nudge(other.id, { title: ctx.user.name, body: "shared a photo of you two", data: { link: "#/messages" },
+      email: { kind: "photo", actor: ctx.user.id, ref: "tag:" + id, link: "#/messages",
+        zh: `${ctx.user.name} 分享了你们的合照，请确认是否显示`, en: `${ctx.user.name} shared a photo of you two: confirm to show it` } });
     return { id, file };
   }, true);
 
@@ -1237,7 +1295,10 @@ function createApp(opts = {}) {
       if (uid === ctx.user.id || hidden.has(uid) || !q("SELECT 1 FROM users WHERE id = ? AND banned = 0").get(uid)) continue;
       if (q("SELECT 1 FROM invites WHERE conf_id = ? AND from_user = ? AND to_user = ? AND status = 'pending'").get(id, ctx.user.id, uid)) continue;
       q("INSERT INTO invites (conf_id, from_user, to_user, group_id) VALUES (?, ?, ?, ?)").run(id, ctx.user.id, uid, groupId);
-      nudge(uid, { title: ctx.user.name, body: `invites you to ${c.acronym} ${c.year}`, data: { link: "#/messages" } });
+      const invId = Number(q("SELECT last_insert_rowid() id").get().id);
+      nudge(uid, { title: ctx.user.name, body: `invites you to ${c.acronym} ${c.year}`, data: { link: "#/messages" },
+        email: { kind: "invite", actor: ctx.user.id, ref: "invite:" + invId, link: "#/messages",
+          zh: `${ctx.user.name} 邀请你一起参加 ${c.acronym} ${c.year}`, en: `${ctx.user.name} invites you to ${c.acronym} ${c.year}` } });
       sent++;
     }
     return { sent, group_id: groupId };
@@ -1832,7 +1893,9 @@ function createApp(opts = {}) {
     const had = q("SELECT status FROM photo_tags WHERE photo_id = ? AND user_id = ?").get(photo.id, who.id);
     if (!had) q("INSERT INTO photo_tags (photo_id, user_id, tagged_by, status) VALUES (?, ?, ?, ?)").run(photo.id, who.id, ctx.user.id, self ? "approved" : "pending");
     else if (self && had.status === "pending") q("UPDATE photo_tags SET status = 'approved' WHERE photo_id = ? AND user_id = ?").run(photo.id, who.id);
-    if (!self && !had) nudge(who.id, { title: ctx.user.name, body: "tagged you in a conference photo", data: { link: "#/messages" } });
+    if (!self && !had) nudge(who.id, { title: ctx.user.name, body: "tagged you in a conference photo", data: { link: "#/messages" },
+      email: { kind: "photo", actor: ctx.user.id, ref: "tag:" + photo.id, link: "#/messages",
+        zh: `${ctx.user.name} 在一张会议照片里标记了你，请确认`, en: `${ctx.user.name} tagged you in a conference photo` } });
     return { tags: photoTags([photo.id], ctx.user)[photo.id] || [] };
   }, true);
 
@@ -2087,7 +2150,8 @@ function createApp(opts = {}) {
         return serveStatic(req, res, u.pathname);
       }
       // Mutating requests must carry this header; browsers refuse to add it cross-site without CORS.
-      if (req.method !== "GET" && req.headers["x-confeine"] !== "1") throw new HttpError(403, "missing_header");
+      // The unsubscribe link is the exception: mail apps post to it directly (RFC 8058) and its secret token protects it.
+      if (req.method !== "GET" && req.headers["x-confeine"] !== "1" && u.pathname !== "/api/email/unsubscribe") throw new HttpError(403, "missing_header");
       const r = routes.find((x) => x.method === req.method && x.re.test(u.pathname));
       if (!r) throw new HttpError(404, "not_found");
       const ctx = { user: sessionUser(req, u) };
@@ -2106,7 +2170,7 @@ function createApp(opts = {}) {
   }
 
   const server = http.createServer((req, res) => { handle(req, res); });
-  return { server, db, hashPassword, dmRoom, postMessage, join };
+  return { server, db, hashPassword, dmRoom, postMessage, join, flushEmails: (t) => notifier.flush(t) };
 }
 
 module.exports = { createApp };
