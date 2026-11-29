@@ -19,6 +19,7 @@ const cityphoto = require("./cityphoto");
 const discover = require("./tracker/discover");
 const moderation = require("./moderation");
 const { createPusher } = require("./push");
+const { createProfileFill, normalizeOrcid } = require("./profilefill");
 
 const ROOT = path.join(__dirname, "..");
 const SESSION_DAYS = 30;
@@ -56,6 +57,7 @@ function createApp(opts = {}) {
   // and call this API cross-origin with a bearer token instead of a cookie.
   const appOrigins = new Set((opts.appOrigins || process.env.APP_ORIGINS || "capacitor://localhost,https://localhost,http://localhost").split(",").map((x) => x.trim()).filter(Boolean));
   const pusher = opts.pusher || createPusher();
+  const profileFill = opts.profileFill || createProfileFill();
   const adminEmails = new Set((opts.adminEmails || process.env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
   const blocklist = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "blocklist.json"), "utf8"));
   fs.mkdirSync(path.join(dataDir, "uploads"), { recursive: true });
@@ -404,11 +406,20 @@ function createApp(opts = {}) {
     if (b.accept_terms !== true) throw new HttpError(400, "terms_required");
     screen(name);
     if (q("SELECT 1 FROM users WHERE email = ?").get(email)) throw new HttpError(409, "email_taken");
+    // Filled in from ORCID or a profile page at sign-up (and reviewed by the person): saved as typed.
+    const extra = {
+      orcid: b.orcid ? normalizeOrcid(b.orcid) : "", title: str(b.title, 60, "title"), interests: str(b.interests, 200, "interests"),
+      bio: str(b.bio, 600, "bio"), homepage: url(b.homepage, "homepage"),
+    };
+    if (b.orcid && !extra.orcid) throw new HttpError(400, "invalid_orcid");
+    screen(extra.title, extra.interests, extra.bio);
     const mine = cohortDegree(b); // my own cohort as a student
     const r = q("INSERT INTO users (email, pass_hash, name, institution, field, sub, country, terms_accepted_at, cohort, degree) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .run(email, hashPassword(password), name, str(b.institution, 120, "institution"), str(b.field, 20, "field"),
         str(b.sub, 20, "sub"), str(b.country, 2, "country").toUpperCase(), now(), mine.cohort, mine.degree);
     const newId = Number(r.lastInsertRowid);
+    q("UPDATE users SET orcid = ?, title = ?, interests = ?, bio = ?, homepage = ? WHERE id = ?")
+      .run(extra.orcid, extra.title, extra.interests, extra.bio, extra.homepage, newId);
     // Optional: who my advisor is and which cohort I was. It goes into my tree as a not-yet-confirmed
     // placeholder, and drives the "people you may know" suggestions right after sign-up.
     const adv = b.advisor && typeof b.advisor === "object" ? b.advisor : null;
@@ -691,6 +702,24 @@ function createApp(opts = {}) {
     } catch (e) { db.exec("ROLLBACK"); throw e; }
     return { user: selfUser(ctx.user.id), imported: works.results.length };
   }, true);
+
+  // Sign-up and settings: suggest profile details from an ORCID iD and/or a university profile page.
+  // Nothing is saved; the form shows what was found and the person edits it before saving.
+  route("POST", "/api/profile/lookup", async (req) => {
+    limit(req, "profile-lookup", 20, 3600e3);
+    const b = await json(req);
+    const orcid = str(b.orcid, 60, "orcid"), page = str(b.url, 500, "url");
+    if (!orcid && !page) throw new HttpError(400, "missing_orcid");
+    if (orcid && !normalizeOrcid(orcid)) throw new HttpError(400, "invalid_orcid");
+    if (page) url(page, "url");
+    const r = await profileFill.lookup({ orcid, url: page });
+    const f = r.found;
+    if (f.field && !FIELD_SUBS[f.field]) { delete f.field; delete f.sub; }
+    if (f.field && f.sub && !FIELD_SUBS[f.field].has(f.sub)) f.sub = "";
+    if (f.cohort) f.cohort = cohortDegree({ cohort: f.cohort }).cohort;
+    if (!r.sources.length) throw new HttpError(r.notes.includes("orcid_not_found") ? 404 : 502, r.notes.includes("orcid_not_found") ? "orcid_not_found" : "lookup_unavailable");
+    return r;
+  });
 
   route("GET", "/api/users", (req, res, ctx, m, query) => {
     const where = [], args = [];

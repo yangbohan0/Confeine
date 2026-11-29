@@ -758,3 +758,17 @@ span.rel-badge { cursor: default; }
 .reg-advisor[open] summary { margin-bottom: 10px; }
 
 .friend-note { margin: 4px 0 0; font-size: 13px; color: var(--ink); }
+
+/* Auto-fill from ORCID / profile page (sign-up and settings) */
+.autofill { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--blue-soft); border: 1px solid #d3e2f8; }
+.autofill b { font-size: var(--s-0, 1rem); color: var(--blue); }
+.autofill small { line-height: 1.45; }
+.autofill-row { display: flex; gap: 8px; margin-top: 2px; }
+.autofill-row input { flex: 1; width: 0; min-width: 0; height: 40px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fff; font: inherit; }
+.autofill-row .btn { flex: none; }
+.af-result { margin: 2px 0 0; font-size: var(--s-1, 0.9rem); line-height: 1.45; }
+.af-result.ok { color: var(--live); }
+.af-result.bad { color: var(--bad); }
+.autofilled { background-color: #fffbea !important; border-color: var(--sun) !important; }
+.reg-extra { display: flex; flex-direction: column; gap: 12px; }
+.reg-extra[hidden] { display: none; }
