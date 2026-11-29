@@ -12,11 +12,12 @@
  */
 const crypto = require("node:crypto");
 
-const KINDS = ["invite", "friend", "relation", "photo"];
-const COLUMN = { invite: "email_invite", friend: "email_friend", relation: "email_relation", photo: "email_photo" };
+const KINDS = ["invite", "friend", "relation", "photo", "meet"];
+const COLUMN = { invite: "email_invite", friend: "email_friend", relation: "email_relation", photo: "email_photo", meet: "email_meet" };
 const KIND_NAME = {
   invite: ["参会邀请", "conference invitations"], friend: ["好友请求", "friend requests"],
   relation: ["关系确认", "relationship confirmations"], photo: ["照片标记", "photo tags"],
+  meet: ["会场约见", "meeting requests at conferences"],
 };
 const MAX_ITEMS = 10;
 
@@ -48,6 +49,7 @@ function createNotifier({ db, mailer, publicUrl, delayMs, gapMs, log = console }
       case "friend": return !!q("SELECT 1 FROM friends WHERE a = ? AND b = ? AND status = 'pending' AND requested_by = ?").get(a, b, other);
       case "relation": return !!q("SELECT 1 FROM friends WHERE a = ? AND b = ? AND status = 'accepted' AND relation != '' AND relation_ok = 0 AND relation_by = ?").get(a, b, other);
       case "claim": return !!q("SELECT 1 FROM placeholders WHERE id = ? AND created_by = ? AND claimed_by = ?").get(id, me, other);
+      case "meet": return !!q("SELECT 1 FROM meetings WHERE id = ? AND to_user = ? AND from_user = ? AND status = 'pending'").get(id, me, other);
       case "tag": return !!q("SELECT 1 FROM photo_tags WHERE photo_id = ? AND user_id = ? AND status = 'pending'").get(id, me);
       default: return false;
     }

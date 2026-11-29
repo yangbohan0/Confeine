@@ -16,7 +16,7 @@
     }
     var tab = query.get("tab") || "review";
     var TABS = [["review", L("审核队列", "Review queue")], ["submissions", L("学者投稿", "Submissions")], ["reports", L("举报处理", "Reports")], ["series", L("会议系列", "Series")],
-      ["new", L("新建系列", "New series")], ["sources", L("发现来源", "Discovery sources")], ["coverage", L("学科覆盖", "Coverage")]];
+      ["new", L("新建系列", "New series")], ["sources", L("发现来源", "Discovery sources")], ["programme", L("会议日程", "Programme")], ["coverage", L("学科覆盖", "Coverage")]];
     view.innerHTML = '<div class="wrap page"><div class="page-head admin-head"><div><p class="eyebrow">Confeine</p><h1>' + esc(L("数据中心", "Data center")) +
       '</h1><p class="muted">' + esc(L("核心会议数据库：追踪程序的发现、学者投稿和会议系列都在这里管理。", "The core conference database: tracker findings, submissions and series.")) + "</p></div>" +
       '<button class="btn sun" id="run-tracker">' + esc(L("立即运行一轮追踪", "Run the tracker now")) + "</button></div>" +
@@ -45,6 +45,7 @@
     else if (tab === "new") newSeries();
     else if (tab === "sources") sources();
     else if (tab === "reports") reports();
+    else if (tab === "programme") programme(query.get("conf"));
 
     /* ---------------- review queue ---------------- */
     function review() {
@@ -293,6 +294,95 @@
         var a = e.target.closest("[data-active]");
         if (a) CN.api("PUT", "/api/admin/sources/" + a.dataset.active, { active: a.checked });
       };
+    }
+
+    /* ---------------- programme: talks for one conference ----------------
+       Paste one talk per line (tab or comma separated): date, start, end, room, kind, session, title, speakers.
+       Times are the conference's local time. Editing a talk's room, time or status tells everyone who saved it. */
+    function programme(confId) {
+      if (!confId) {
+        body.innerHTML = '<div class="prog-find"><p class="muted">' + esc(L("选择一场会议来录入或修改日程。", "Pick a conference to enter or edit its programme.")) + '</p><input type="search" id="prog-q" placeholder="' + esc(L("会议简称或名称，例如 SIGGRAPH Asia", "Acronym or name, e.g. SIGGRAPH Asia")) + '"><ul class="prog-results" id="prog-results"></ul></div>';
+        var t = null;
+        $("#prog-q").addEventListener("input", function (e) {
+          clearTimeout(t);
+          var qv = e.target.value.trim();
+          t = setTimeout(function () {
+            if (qv.length < 2) { $("#prog-results").innerHTML = ""; return; }
+            CN.api("GET", "/api/search?q=" + encodeURIComponent(qv)).then(function (j) {
+              $("#prog-results").innerHTML = j.items.slice(0, 12).map(function (c) {
+                return '<li><a href="#/?tab=programme&conf=' + encodeURIComponent(c.id) + '"><b>' + esc(c.acronym + " " + c.year) + "</b> " + esc(c.name) + ' <span class="muted small">' + esc(dateRange(c) + " · " + placeOf(c)) + "</span></a></li>";
+              }).join("") || '<li class="muted">' + esc(L("没有找到", "Nothing found")) + "</li>";
+            });
+          }, 250);
+        });
+        return;
+      }
+      CN.api("GET", "/api/admin/programme/" + encodeURIComponent(confId)).then(function (j) {
+        var c = j.conf;
+        body.innerHTML = '<div class="prog-head"><div><h2>' + esc(c.acronym + " " + c.year) + '</h2><p class="muted small">' + esc(c.name + " · " + dateRange(c) + " · " + placeOf(c)) +
+          ' · <a href="/#/c/' + encodeURIComponent(c.id) + '?tab=schedule" target="_blank" rel="noopener">' + esc(L("在网站上查看", "View on the site")) + " ↗</a></p></div>" +
+          '<form class="inline-form" id="tz-form"><label>' + esc(L("时区", "Time zone")) + ' <input name="tz" value="' + esc(j.tz_set ? j.tz : j.tz_guess || "") + '" placeholder="Asia/Kuala_Lumpur" required></label><button class="btn ghost small">' + esc(L("保存时区", "Save time zone")) + "</button>" +
+          (j.tz_set ? "" : '<span class="muted small">' + esc(j.tz_guess ? L("按国家推测，确认后保存", "Guessed from the country; save to confirm") : L("这个国家有多个时区，请填写", "This country has several time zones; please enter one")) + "</span>") + "</form></div>" +
+          '<details class="prog-import"' + (j.talks.length ? "" : " open") + "><summary><b>" + esc(L("粘贴导入", "Paste to import")) + "</b></summary>" +
+          '<p class="muted small">' + esc(L("每行一个报告，用 Tab 或逗号分隔：日期, 开始, 结束, 会场, 类型, 分会场, 标题, 讲者。时间按会议当地时间。可以直接从 Excel 复制。类型：talk keynote panel poster workshop tutorial break social。",
+            "One talk per line, tab or comma separated: date, start, end, room, kind, session, title, speakers. Local conference time. You can copy straight from Excel. Kinds: talk keynote panel poster workshop tutorial break social.")) + "</p>" +
+          '<textarea id="prog-paste" rows="8" placeholder="2026-12-02, 09:00, 10:00, Hall A, keynote, Opening, The Future of Neural Rendering, Jane Doe"></textarea>' +
+          '<div class="row-actions"><label class="f-check"><input type="checkbox" id="prog-replace"><span>' + esc(L("替换现有全部日程（已收藏的人会失去收藏）", "Replace the whole programme (saved talks are lost)")) + '</span></label><button class="btn" id="prog-import">' + esc(L("导入", "Import")) + '</button><span class="muted small" id="prog-preview"></span></div></details>' +
+          '<div class="table-scroll"><table class="stable prog-table"><thead><tr><th>' + esc(L("开始", "Start")) + "</th><th>" + esc(L("结束", "End")) + "</th><th>" + esc(L("会场", "Room")) + "</th><th>" + esc(L("类型", "Kind")) + "</th><th>" + esc(L("标题 / 讲者", "Title / speakers")) + "</th><th>" + esc(L("状态", "Status")) + "</th><th>" + esc(L("收藏", "Saves")) + "</th><th></th></tr></thead><tbody>" +
+          (j.talks.length ? j.talks.map(function (t) {
+            return '<tr data-id="' + t.id + '"><td><input type="datetime-local" name="start" value="' + esc(t.start_local) + '"></td><td><input type="datetime-local" name="end" value="' + esc(t.end_local) + '"></td>' +
+              '<td><input name="room" value="' + esc(t.room) + '" size="10"></td><td><select name="kind">' + ["talk", "keynote", "panel", "poster", "workshop", "tutorial", "session", "break", "social"].map(function (k) { return "<option" + (k === t.kind ? " selected" : "") + ">" + k + "</option>"; }).join("") + "</select></td>" +
+              '<td><input name="title" value="' + esc(t.title) + '" class="wide-in"><input name="speakers" value="' + esc(t.speakers) + '" class="wide-in muted" placeholder="' + esc(L("讲者", "Speakers")) + '"></td>' +
+              '<td><select name="status"><option value="scheduled"' + (t.status === "scheduled" ? " selected" : "") + ">" + esc(L("正常", "Scheduled")) + '</option><option value="cancelled"' + (t.status === "cancelled" ? " selected" : "") + ">" + esc(L("取消", "Cancelled")) + "</option></select></td>" +
+              "<td>" + t.saves + '</td><td class="nowrap"><button class="btn small" data-save-talk="' + t.id + '">' + esc(L("保存", "Save")) + '</button> <button class="linkbtn small muted" data-del-talk="' + t.id + '">' + esc(L("删除", "Delete")) + "</button></td></tr>";
+          }).join("") : '<tr><td colspan="8" class="muted">' + esc(L("还没有日程", "No programme yet")) + "</td></tr>") + "</tbody></table></div>" +
+          '<p class="muted small">' + esc(L("改会场、改时间或取消后保存，收藏了这个报告的人会立刻收到通知。", "Changing a room, a time or cancelling notifies everyone who saved the talk as soon as you save.")) + "</p>";
+
+        function parse() {
+          return $("#prog-paste").value.split(/\r?\n/).map(function (line) {
+            if (!line.trim()) return null;
+            var cells = line.indexOf("\t") >= 0 ? line.split("\t") : csv(line);
+            cells = cells.map(function (x) { return x.trim(); });
+            var date = cells[0], st = cells[1], en = cells[2];
+            return { start: date + "T" + pad(st), end: en ? date + "T" + pad(en) : "", room: cells[3] || "", kind: (cells[4] || "talk").toLowerCase(), session: cells[5] || "", title: cells[6] || "", speakers: cells.slice(7).join(", ") };
+          }).filter(Boolean);
+        }
+        function pad(t) { var m = /^(\d{1,2}):(\d{2})/.exec(t || ""); return m ? CN.pad(+m[1]) + ":" + m[2] : t; }
+        function csv(line) {
+          var out = [], cur = "", inQ = false;
+          for (var i = 0; i < line.length; i++) {
+            var ch = line[i];
+            if (ch === '"') { if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
+            else if (ch === "," && !inQ) { out.push(cur); cur = ""; }
+            else cur += ch;
+          }
+          out.push(cur);
+          return out;
+        }
+        $("#prog-paste").addEventListener("input", function () { var n = parse().length; $("#prog-preview").textContent = n ? L(n + " 条", n + " rows") : ""; });
+        $("#prog-import").addEventListener("click", function () {
+          var rows = parse();
+          if (!rows.length) return;
+          CN.api("POST", "/api/admin/programme/" + encodeURIComponent(confId) + "/talks", { talks: rows, replace: $("#prog-replace").checked, tz: $("#tz-form").tz.value })
+            .then(function (r) { CN.toast(L("已导入 " + r.added + " 条", r.added + " imported")); programme(confId); })
+            .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        });
+        $("#tz-form").addEventListener("submit", function (e) {
+          e.preventDefault();
+          CN.api("PUT", "/api/admin/programme/" + encodeURIComponent(confId), { tz: e.target.tz.value.trim() }).then(function () { CN.toast(L("时区已保存", "Time zone saved")); programme(confId); })
+            .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        });
+        body.querySelector(".prog-table").addEventListener("click", function (e) {
+          var sv = e.target.closest("[data-save-talk]"), dl = e.target.closest("[data-del-talk]");
+          if (sv) {
+            var tr = sv.closest("tr"), v = function (n) { return tr.querySelector("[name=" + n + "]").value; };
+            CN.api("PUT", "/api/admin/talks/" + sv.dataset.saveTalk, { start: v("start"), end: v("end"), room: v("room"), kind: v("kind"), title: v("title"), speakers: v("speakers"), status: v("status") })
+              .then(function (r) { CN.toast(r.notified ? L("已保存，已通知 " + r.notified + " 位收藏者", "Saved. " + r.notified + " people who saved it were notified.") : L("已保存", "Saved")); })
+              .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+          }
+          if (dl) CN.api("DELETE", "/api/admin/talks/" + dl.dataset.delTalk).then(function () { dl.closest("tr").remove(); });
+        });
+      }).catch(function (e) { body.innerHTML = '<p class="muted">' + esc(CN.errText(e)) + "</p>"; });
     }
 
     /* ---------------- coverage ---------------- */
