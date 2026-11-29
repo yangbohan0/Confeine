@@ -102,12 +102,8 @@
   };
 
   document.documentElement.lang = CN.lang === "zh" ? "zh-CN" : "en";
-  Promise.all([
-    fetch("data/conferences.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }),
-    CN.boot(),
-  ]).then(function (r) {
-    CN.data = r[0]; CN.confs = r[0].conferences;
-    CN.confs.forEach(function (c) { CN.byId[c.id] = c; });
+  CN.boot().then(function () { return CN.reloadData(); }).then(function () {
+    if (!CN.data) throw new Error("no data");
     CN.prepare(); renderFoot(); route();
     window.addEventListener("hashchange", function () { route(); });
     setInterval(function () { var t = CN.today; CN.prepare(); if (t !== CN.today) route(); }, 60000);

@@ -44,12 +44,11 @@
 
   Promise.all([
     CN.api("GET", "/api/me").catch(function () { return {}; }),
-    fetch("/data/conferences.json").then(function (r) { return r.json(); }),
+    CN.api("GET", "/api/meta"),
     CN.api("GET", "/api/config").catch(function () { return {}; }),
   ]).then(function (r) {
     CN.me = r[0].user || null;
-    CN.data = r[1]; CN.confs = r[1].conferences; CN.byId = {};
-    CN.confs.forEach(function (c) { CN.byId[c.id] = c; });
+    CN.data = r[1]; CN.highlights = r[1].highlights;
     CN.config = Object.assign(CN.config, r[2]);
     route();
     window.addEventListener("hashchange", route);

@@ -14,6 +14,7 @@ const sim = require("./similarity");
 const { sendMail } = require("./mailer");
 const registry = require("./registry");
 const tracker = require("./tracker");
+const search = require("./search");
 
 const ROOT = path.join(__dirname, "..");
 const SESSION_DAYS = 30;
@@ -83,7 +84,8 @@ function createApp(opts = {}) {
       };
       const byId = new Map(), images = new Set();
       for (const c of data.conferences) { byId.set(c.id, c); if (c.image) images.add(c.image); }
-      confCache = { key: String(registryVersion), byId, images, json: JSON.stringify(data) };
+      const meta = { generated: data.generated, fields: data.fields, continents: data.continents, countries: data.countries, sources: data.sources };
+      confCache = { key: String(registryVersion), byId, images, json: JSON.stringify(data), meta, index: search.buildIndex(data.conferences, meta) };
     }
     return confCache;
   }
@@ -538,7 +540,7 @@ function createApp(opts = {}) {
                     ORDER BY u.citations DESC, u.id DESC LIMIT 200`).all(...args);
     const going = q("SELECT conf_id FROM attendance WHERE user_id = ? AND status = 'going'");
     let users = rows.map((r) => Object.assign(publicUser(r), {
-      going: going.all(r.id).map((g) => g.conf_id), similarity: similarity(ctx.user, r.id),
+      going: going.all(r.id).map((g) => confCard(g.conf_id)).filter(Boolean), similarity: similarity(ctx.user, r.id),
     }));
     if (query.get("sort") === "similar" && ctx.user) {
       users = users.filter((u) => u.id !== ctx.user.id && u.similarity && u.similarity.score > 0)
@@ -558,7 +560,7 @@ function createApp(opts = {}) {
     u.rank = { overall: rank, field: fieldRank };
     const pubs = q("SELECT id, title, venue, year, url, citations, source FROM publications WHERE user_id = ? ORDER BY citations DESC, year DESC").all(u.id);
     const att = q("SELECT conf_id, status FROM attendance WHERE user_id = ?").all(u.id);
-    return { user: u, publications: pubs, attendance: att };
+    return { user: u, publications: pubs, attendance: att.map((a) => Object.assign(a, { conf: confCard(a.conf_id) })) };
   });
 
   /* ---------------- conference submissions ---------------- */
@@ -822,10 +824,13 @@ function createApp(opts = {}) {
     if (query.get("country")) { where.push("u.country = ?"); args.push(query.get("country")); }
     const rows = q(`SELECT ${USER_COLS} FROM users u WHERE ${where.join(" AND ")} ORDER BY u.${metric} DESC, u.citations DESC LIMIT 100`).all(...args);
     const going = q("SELECT conf_id FROM attendance WHERE user_id = ? AND status = 'going' ORDER BY created_at DESC");
-    return { metric, users: rows.map((r, i) => Object.assign(publicUser(r), { rank: i + 1, going: going.all(r.id).map((g) => g.conf_id) })) };
+    return { metric, users: rows.map((r, i) => Object.assign(publicUser(r), { rank: i + 1, going: going.all(r.id).map((g) => confCard(g.conf_id)).filter(Boolean) })) };
   });
 
-  route("GET", "/api/stats", () => {
+  // Social numbers per conference (followers, groups, photos, prestige, heat), cached for a few seconds.
+  let statsCache = { at: 0, data: null };
+  function computeStats() {
+    if (statsCache.data && Date.now() - statsCache.at < 5000) return statsCache.data;
     const out = {};
     const bump = (id, k, n) => { (out[id] = out[id] || { going: 0, interested: 0, groups: 0, photos: 0 })[k] = n; };
     for (const r of q("SELECT conf_id, status, COUNT(*) n FROM attendance GROUP BY conf_id, status").all()) bump(r.conf_id, r.status, r.n);
@@ -855,8 +860,49 @@ function createApp(opts = {}) {
       if (o) o.hot = (o.hot || 0) + 2 * (0.4 + 0.6 * decay(r.created_at));
     }
     for (const o of Object.values(out)) if (o.hot) o.hot = +o.hot.toFixed(2);
-    return { conferences: out, scholars: q("SELECT COUNT(*) n FROM users").get().n };
+    statsCache = { at: Date.now(), data: out };
+    return out;
+  }
+  const invalidateStats = () => { statsCache.at = 0; };
+
+  route("GET", "/api/stats", () => ({ conferences: computeStats(), scholars: q("SELECT COUNT(*) n FROM users").get().n }));
+
+  /* ---------------- public conference reads (one page at a time) ---------------- */
+  const ANON_PAGES = 5;
+  route("GET", "/api/meta", (req, res, ctx, m, query) => {
+    limit(req, "meta", 120, 60e3);
+    const c = conferences();
+    const loc = str(query.get("loc"), 2, "loc").toUpperCase();
+    return Object.assign({}, c.meta, {
+      highlights: search.highlights(c.index, { stats: computeStats(), countries: c.meta.countries }, c.meta.countries[loc] ? loc : ""),
+      scholars: q("SELECT COUNT(*) n FROM users").get().n, anonPages: ANON_PAGES, pageSize: search.PAGE_SIZE,
+    });
   });
+  route("GET", "/api/search", (req, res, ctx, m, query) => {
+    limit(req, "search", 90, 60e3);
+    limit(req, "search-day", 4000, 864e5);
+    const c = conferences();
+    return search.search(c.index, Object.fromEntries(query), { stats: computeStats(), countries: c.meta.countries, signedIn: !!ctx.user, anonPageLimit: ANON_PAGES });
+  });
+  route("GET", "/api/conf/([^/]+)", (req, res, ctx, m) => {
+    limit(req, "conf", 120, 60e3);
+    const id = decodeURIComponent(m[1]);
+    const c = conferences().index.find((x) => x.id === id);
+    if (!c) throw new HttpError(404, "conference_not_found");
+    return search.publicConf(c, computeStats());
+  });
+  // A short card of a conference for lists on profiles, leaderboards and scholar cards.
+  function confCard(id) {
+    const c = conferences().byId.get(id);
+    if (!c) return null;
+    return { id: c.id, acronym: c.acronym, name: c.name, year: c.year, start: c.start, end: c.end, city: c.city, country: c.country,
+      mode: c.mode, image: c.image, field: c.field, sub: c.sub };
+  }
+  route("GET", "/api/admin/export", (req, res, ctx) => {
+    requireAdmin(ctx);
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": 'attachment; filename="confeine-conferences.json"', "Cache-Control": "no-store" });
+    res.end(conferences().json);
+  }, true);
 
   route("GET", "/api/conferences/([^/]+)", (req, res, ctx, m) => {
     const id = decodeURIComponent(m[1]);
@@ -892,6 +938,7 @@ function createApp(opts = {}) {
     } else {
       q("DELETE FROM attendance WHERE user_id = ? AND conf_id = ?").run(ctx.user.id, id);
     }
+    invalidateStats();
     return { status: b.status === "going" || b.status === "interested" ? b.status : null };
   }, true);
 
@@ -959,7 +1006,7 @@ function createApp(opts = {}) {
   route("GET", "/api/photos", (req, res, ctx, m, query) => {
     const rows = q(`SELECT p.id, p.conf_id, p.file, p.caption, p.created_at, ${USER_COLS} FROM photos p JOIN users u ON u.id = p.user_id
                     ORDER BY p.id DESC LIMIT ?`).all(Math.min(60, parseInt(query.get("limit"), 10) || 24));
-    return { photos: rows.map((p) => ({ id: p.id, conf_id: p.conf_id, file: p.file, caption: p.caption, created_at: p.created_at, user: publicUser(p) })) };
+    return { photos: rows.map((p) => ({ id: p.id, conf_id: p.conf_id, conf: confCard(p.conf_id), file: p.file, caption: p.caption, created_at: p.created_at, user: publicUser(p) })) };
   });
 
   function postMessage(room, userId, body, system) {
@@ -1074,12 +1121,7 @@ function createApp(opts = {}) {
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
       return sendFile(res, path.join(ROOT, "admin.html"), "no-store");
     }
-    if (pathname === "/data/conferences.json") {
-      const body = conferences().json;
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-cache" });
-      res.end(body);
-      return;
-    }
+    // The full database is never served to the public; admins can export it from the data center.
     let base, rel;
     if (pathname.startsWith("/assets/")) { base = path.join(ROOT, "assets"); rel = pathname.slice(8); }
     else if (pathname.startsWith("/uploads/")) { base = path.join(dataDir, "uploads"); rel = pathname.slice(9); }

@@ -596,3 +596,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .console .auth { background: var(--tint); min-height: calc(100vh - 62px); }
 .console .page-head h1 { font-size: var(--s3); }
 .console-nav .brand-mark g { stroke: #fff; }
+
+/* ---------- paged wall ---------- */
+.wall.loading { opacity: 0.55; transition: opacity 0.2s ease; }
+.locked-more { flex-direction: column; align-items: center; gap: 10px; padding: 26px 16px; border: 1px dashed #f3d58a; border-radius: var(--r); background: var(--sun-soft); text-align: center; }
+.locked-more p { margin: 0; max-width: 46ch; }
+.locked-more .btn { min-width: 140px; }

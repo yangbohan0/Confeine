@@ -58,9 +58,9 @@
   };
 
   /* ---------- data ---------- */
-  CN.data = null;       // conferences.json
-  CN.confs = [];
-  CN.byId = {};
+  CN.data = null;       // taxonomy and highlights from /api/meta (no conference list)
+  CN.highlights = null;
+  CN.byId = {};          // conferences seen so far (search pages, highlights, detail pages)
   CN.stats = { conferences: {}, scholars: 0 };
   CN.me = null;          // signed-in user
   CN.myAttendance = {};  // confId -> going | interested
@@ -79,7 +79,11 @@
     var now = new Date();
     CN.nowMs = now.getTime();
     CN.today = CN.localDateStr(now);
-    CN.confs.forEach(function (c) {
+    Object.keys(CN.byId).forEach(function (id) { CN.prepareConf(CN.byId[id]); });
+  };
+  CN.prepareConf = function (c) {
+    if (!CN.today) { var now = new Date(); CN.nowMs = now.getTime(); CN.today = CN.localDateStr(now); }
+    (function () {
       c._status = c.end < CN.today ? "past" : c.start > CN.today ? "upcoming" : "live";
       c._next = null; c._last = null;
       (c.deadlines || []).forEach(function (d) {
@@ -89,9 +93,22 @@
         if (!c._last || ms > c._last.ms) c._last = { ms: ms };
       });
       c._month = c.start.slice(0, 7);
-      c._hay = [c.acronym, c.name, c.city, c.placeText, c.year, CN.countryName(c.country),
-        c.country && CN.data.countries[c.country] ? CN.data.countries[c.country].en : "", CN.fieldName(c.field, c.sub)].join(" ").toLowerCase();
+    })();
+    return c;
+  };
+  // Keep conferences we received so other pages can show them without asking again.
+  CN.remember = function (list) {
+    return (list || []).map(function (c) {
+      var known = CN.byId[c.id];
+      if (known && !c.deadlines && known.deadlines) c = Object.assign({}, known, c); // short cards keep earlier details
+      if (c.stats) CN.stats.conferences[c.id] = c.stats;
+      CN.byId[c.id] = CN.prepareConf(c);
+      return CN.byId[c.id];
     });
+  };
+  CN.getConf = function (id) {
+    if (CN.byId[id] && CN.byId[id].deadlines) return Promise.resolve(CN.byId[id]);
+    return CN.api("GET", "/api/conf/" + encodeURIComponent(id)).then(function (c) { return CN.remember([c])[0]; });
   };
 
   /* ---------- API ---------- */
@@ -171,7 +188,7 @@
     return CN.config.imageProxy ? "/img?u=" + encodeURIComponent(u) : u;
   };
   CN.coverOf = function (c) {
-    var st = CN.stats.conferences[c.id];
+    var st = c.stats || CN.stats.conferences[c.id];
     return c.image ? CN.imgSrc(c.image) : st && st.cover ? st.cover : null;
   };
 
@@ -313,9 +330,10 @@
   };
   // Fetch the conference list again (after an admin change or a new submission).
   CN.reloadData = function () {
-    return fetch("/data/conferences.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
-      CN.data = d; CN.confs = d.conferences; CN.byId = {};
-      CN.confs.forEach(function (c) { CN.byId[c.id] = c; });
+    return CN.api("GET", "/api/meta?loc=" + encodeURIComponent(CN.location ? CN.location() : "")).then(function (d) {
+      CN.data = d; CN.highlights = d.highlights; CN.stats.scholars = d.scholars;
+      CN.byId = {};
+      ["hot", "near", "postcards"].forEach(function (k) { d.highlights[k] = CN.remember(d.highlights[k]); });
       CN.prepare();
     }).catch(function () {});
   };

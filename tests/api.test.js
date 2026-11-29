@@ -142,19 +142,19 @@ test("admin: add a series by hand, review a submission, normal users are kept ou
     organizer: "Example Society", website: "https://example-society.my/", tags: "food security, rice",
     edition: { start: "2027-09-01", end: "2027-09-03", city: "Serdang", country: "MY", link: "https://example-society.my/2027" } });
   assert.equal(r.status, 200, JSON.stringify(r.json));
-  let list = (await call("anon", "GET", "/data/conferences.json")).json.conferences;
+  let list = (await call("anon", "GET", "/api/search?q=MyConf")).json.items;
   const mine = list.find((c) => c.acronym === "MyConf");
   assert.ok(mine && mine.country === "MY" && mine.tags.includes("rice"));
   // A scholar submits; it is hidden until approved.
   r = await call("zoe", "POST", "/api/submissions", { acronym: "TestCon", name: "Test Conference on Soil", field: "agri", start: "2027-10-01",
     end: "2027-10-02", city: "Kuala Lumpur", country: "MY", link: "https://testcon.example.org/2027" });
   assert.equal(r.json.status, "pending");
-  assert.ok(!(await call("anon", "GET", "/data/conferences.json")).json.conferences.some((c) => c.acronym === "TestCon"));
+  assert.equal((await call("anon", "GET", "/api/search?q=TestCon")).json.total, 0);
   assert.equal((await call("zoe", "POST", "/api/submissions", { acronym: "Bad", name: "Bad", field: "eng", start: "2027-10-01",
     link: "https://waset.org/x-2027" })).json.error, "blocked_organizer");
   r = await call("boss", "POST", `/api/admin/submissions/${r.json.id}/review`, { action: "approve" });
   assert.equal(r.json.status, "approved");
-  list = (await call("anon", "GET", "/data/conferences.json")).json.conferences;
+  list = (await call("anon", "GET", "/api/search?q=TestCon")).json.items;
   assert.ok(list.some((c) => c.acronym === "TestCon" && c.source === "submission"));
   const ov = (await call("boss", "GET", "/api/admin/overview")).json;
   assert.ok(ov.series >= 2 && ov.submissions === 0);
@@ -168,4 +168,31 @@ test("the data center is a separate page, not part of the public site", async ()
   const site = await (await fetch(base + "/")).text();
   assert.ok(!/admin\.js/.test(site), "public site does not load admin code");
   assert.equal((await fetch(base + "/admin.html")).status, 404);
+});
+
+test("the conference database is served one page at a time", async () => {
+  assert.equal((await fetch(base + "/data/conferences.json")).status, 404, "no full download");
+  let r = await call("anon", "GET", "/api/search?status=all");
+  assert.equal(r.status, 200);
+  assert.ok(r.json.total > 100, "total " + r.json.total);
+  assert.equal(r.json.items.length, 24);
+  assert.ok(r.json.facets.country.US > 0 && r.json.facets.field.cs > 0 && Object.keys(r.json.facets.month).length > 3);
+  // Signed-out visitors stop after a few pages; signed-in users keep going.
+  r = await call("anon", "GET", "/api/search?status=all&page=9");
+  assert.equal(r.json.locked, true);
+  assert.equal(r.json.items.length, 0);
+  r = await call("ann", "GET", "/api/search?status=all&page=9");
+  assert.equal(r.json.locked, false);
+  assert.equal(r.json.items.length, 24);
+  // Filters narrow results; facets count what each filter would give.
+  r = await call("anon", "GET", "/api/search?field=med&country=MY");
+  assert.ok(r.json.items.every((c) => c.field === "med" && c.country === "MY"));
+  assert.ok(r.json.facets.country.US > 0, "country facet ignores the country filter");
+  // One conference by id; the export is for admins only.
+  const id = r.json.items[0] ? r.json.items[0].id : (await call("anon", "GET", "/api/search")).json.items[0].id;
+  assert.equal((await call("anon", "GET", "/api/conf/" + id)).json.id, id);
+  assert.equal((await call("anon", "GET", "/api/conf/nope")).status, 404);
+  assert.equal((await call("ann", "GET", "/api/admin/export")).status, 403);
+  const meta = (await call("anon", "GET", "/api/meta?loc=MY")).json;
+  assert.ok(meta.fields.length === 14 && meta.highlights.upcoming > 100 && !("conferences" in meta));
 });

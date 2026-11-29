@@ -6,70 +6,61 @@
   var DEFAULTS = { q: "", country: "", field: "", status: "active", rank: "", open: false, month: "", sort: "date" };
   var RANKS = [["ccf:A", "CCF A"], ["ccf:B", "CCF B"], ["ccf:C", "CCF C"], ["core:A*", "CORE A*"], ["core:A", "CORE A"], ["core:B", "CORE B"], ["thcpl:A", "TH-CPL A"]];
   var PAGE = 24;
-  var state = Object.assign({}, DEFAULTS), shown = PAGE;
+  var state = Object.assign({}, DEFAULTS);
 
-  function matches(c, skip) {
-    if (skip !== "status") {
-      if (state.status === "active" && c._status === "past") return false;
-      if (state.status === "live" && c._status !== "live") return false;
-      if (state.status === "upcoming" && c._status !== "upcoming") return false;
-      if (state.status === "popular" && !(CN.stats.conferences[c.id] || {}).going) return false;
-      if (state.status === "week" && !(c._status === "live" || (c._status === "upcoming" && CN.dayDiff(CN.today, c.start) <= 7))) return false;
-    }
-    if (skip !== "country" && state.country && (state.country === "_none" ? c.country : c.country !== state.country)) return false;
-    if (skip !== "field" && state.field) {
-      var p = state.field.split(":");
-      if (c.field !== p[0] || (p[1] && c.sub !== p[1])) return false;
-    }
-    if (skip !== "rank" && state.rank) { var r = state.rank.split(":"); if (!c.rank || c.rank[r[0]] !== r[1]) return false; }
-    if (skip !== "open" && state.open && !c._next) return false;
-    if (skip !== "month" && state.month && c._month !== state.month) return false;
-    if (skip !== "q" && state.q) {
-      var words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
-      for (var i = 0; i < words.length; i++) if (c._hay.indexOf(words[i]) < 0) return false;
-    }
-    return true;
-  }
-  function filtered(skip) { return CN.confs.filter(function (c) { return matches(c, skip); }); }
-  function countBy(list, key) { var m = {}; list.forEach(function (c) { var k = key(c); if (k != null) m[k] = (m[k] || 0) + 1; }); return m; }
+  var results = { items: [], total: 0, page: 0, pages: 0, facets: { country: {}, field: {}, rank: {}, month: {} }, locked: false };
+  var ticket = 0;
+
   function opt(v, label, n, sel) { return '<option value="' + esc(v) + '"' + (sel ? " selected" : "") + ">" + esc(label + (n != null ? " (" + n + ")" : "")) + "</option>"; }
+  function sum(o, pred) { var n = 0; Object.keys(o || {}).forEach(function (k) { if (!pred || pred(k)) n += o[k]; }); return n; }
+
+  // Ask the server for one page of results (and the filter counts). Older answers are ignored.
+  function runSearch(append) {
+    var my = ++ticket;
+    var p = new URLSearchParams();
+    Object.keys(DEFAULTS).forEach(function (k) { if (state[k] !== DEFAULTS[k]) p.set(k, state[k] === true ? "1" : state[k]); });
+    if (state.sort === "nearby") p.set("loc", CN.location());
+    p.set("page", append ? results.page + 1 : 1);
+    if (!append && $("#wall")) $("#wall").classList.add("loading");
+    return CN.api("GET", "/api/search?" + p).then(function (j) {
+      if (my !== ticket || !$("#wall")) return;
+      var items = CN.remember(j.items);
+      results = { items: append ? results.items.concat(items) : items, total: j.total, page: j.page, pages: j.pages, facets: j.facets, locked: j.locked };
+      renderFilters(); renderWall();
+    }).catch(function (err) {
+      if (my !== ticket || !$("#wall")) return;
+      $("#wall").classList.remove("loading");
+      $("#wall").innerHTML = '<div class="empty"><h3>' + esc(CN.errText(err)) + "</h3></div>";
+    });
+  }
 
   /* ---------- hero ---------- */
   function heroCards() {
-    // Postcards: upcoming conferences that have real promotional images, prestige first.
-    var withImg = CN.confs.filter(function (c) { return c._status !== "past" && c.image; });
-    withImg.sort(function (a, b) {
-      var sa = (CN.stats.conferences[a.id] || {}).impact || 0, sb = (CN.stats.conferences[b.id] || {}).impact || 0;
-      var ra = a.rank && (a.rank.ccf === "A" || a.rank.core === "A*") ? 1 : 0, rb = b.rank && (b.rank.ccf === "A" || b.rank.core === "A*") ? 1 : 0;
-      return sb - sa || rb - ra || a.start.localeCompare(b.start);
-    });
-    return withImg.slice(0, 4).map(function (c, i) {
+    // Postcards: upcoming conferences with real promotional images, prestige first (chosen by the server).
+    return (CN.highlights.postcards || []).map(function (c, i) {
       return '<a class="postcard pc' + i + '" href="#/c/' + encodeURIComponent(c.id) + '">' + CN.coverHtml(c) +
         '<span class="pc-label"><b>' + esc(c.acronym + " " + c.year) + "</b><small>" + esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</small></span></a>";
     }).join("");
   }
 
   function heroStats() {
-    var live = CN.confs.filter(function (c) { return c._status === "live"; }).length;
-    var in30 = CN.confs.filter(function (c) { var d = CN.dayDiff(CN.today, c.start); return d >= 0 && d <= 30; }).length;
-    var dl = CN.confs.filter(function (c) { return c._next && c._next.ms - CN.nowMs <= 30 * 864e5; }).length;
-    var countries = Object.keys(countBy(CN.confs.filter(function (c) { return c._status !== "past"; }), function (c) { return c.country; })).length;
+    var h = CN.highlights;
     function stat(k, n, label, cls) {
       return '<button type="button" class="hstat ' + (cls || "") + '" data-hstat="' + k + '"><b>' + n + "</b><span>" + esc(label) + "</span></button>";
     }
-    return stat("live", live, L("场正在召开", "happening now"), "live") +
-      stat("month", in30, L("场 30 天内开幕", "opening within 30 days")) +
-      stat("deadline", dl, L("个投稿即将截止", "deadlines within 30 days"), "warn") +
-      stat("countries", countries, L("个国家和地区", "countries & regions")) +
-      stat("scholars", CN.stats.scholars || 0, L("位学者已加入", "scholars joined"), "sun");
+    return stat("live", h.live, L("场正在召开", "happening now"), "live") +
+      stat("month", h.next30, L("场 30 天内开幕", "opening within 30 days")) +
+      stat("deadline", h.deadlines30, L("个投稿即将截止", "deadlines within 30 days"), "warn") +
+      stat("countries", h.countries, L("个国家和地区", "countries & regions")) +
+      stat("scholars", CN.stats.scholars || CN.data.scholars || 0, L("位学者已加入", "scholars joined"), "sun");
   }
 
-  /* ---------- filters ---------- */
+  /* ---------- filters (counts come from the server) ---------- */
   function renderFilters() {
-    var base = filtered("country"), counts = countBy(base, function (c) { return c.country || "_none"; });
-    var byCont = {};
+    var f = results.facets;
+    var counts = f.country, byCont = {};
     Object.keys(CN.data.countries).forEach(function (code) { var ct = CN.data.countries[code].continent; (byCont[ct] = byCont[ct] || []).push(code); });
-    var h = opt("", L("全部国家和地区", "All countries"), base.length, !state.country);
+    var h = opt("", L("全部国家和地区", "All countries"), sum(counts), !state.country);
     Object.keys(CN.data.continents).forEach(function (ct) {
       var codes = (byCont[ct] || []).filter(function (c) { return counts[c] || c === state.country; });
       if (!codes.length) return;
@@ -79,24 +70,20 @@
     if (counts._none) h += opt("_none", L("线上 / 待定", "Online / TBD"), counts._none, state.country === "_none");
     $("#f-country").innerHTML = h;
 
-    base = filtered("field");
-    var fc = countBy(base, function (c) { return c.field; }), sc = countBy(base, function (c) { return c.field + ":" + c.sub; });
-    h = opt("", L("全部领域", "All fields"), base.length, !state.field);
-    CN.data.fields.forEach(function (f) {
-      if (f.subs.length) {
-        h += '<optgroup label="' + esc(CN.name(f)) + '">' + opt(f.id, L("全部", "All of ") + CN.name(f), fc[f.id] || 0, state.field === f.id) +
-          f.subs.map(function (s) { var k = f.id + ":" + s.id; return opt(k, CN.name(s), sc[k] || 0, state.field === k); }).join("") + "</optgroup>";
-      } else h += opt(f.id, CN.name(f), fc[f.id] || 0, state.field === f.id);
+    var fc = f.field;
+    h = opt("", L("全部领域", "All fields"), sum(fc, function (k) { return k.indexOf(":") < 0; }), !state.field);
+    CN.data.fields.forEach(function (fd) {
+      if (fd.subs.length) {
+        h += '<optgroup label="' + esc(CN.name(fd)) + '">' + opt(fd.id, L("全部", "All of ") + CN.name(fd), fc[fd.id] || 0, state.field === fd.id) +
+          fd.subs.map(function (s) { var k = fd.id + ":" + s.id; return opt(k, CN.name(s), fc[k] || 0, state.field === k); }).join("") + "</optgroup>";
+      } else h += opt(fd.id, CN.name(fd), fc[fd.id] || 0, state.field === fd.id);
     });
     $("#f-field").innerHTML = h;
 
     $("#f-status").innerHTML = [["active", L("正在召开和即将召开", "Now & upcoming")], ["live", L("正在召开", "Happening now")],
       ["week", L("未来 7 天", "Next 7 days")], ["upcoming", L("即将召开", "Upcoming")], ["popular", L("有学者报名", "Scholars signed up")], ["all", L("全部（含已结束）", "All, including past")]]
       .map(function (s) { return opt(s[0], s[1], null, state.status === s[0]); }).join("");
-    base = filtered("rank");
-    var rc = {};
-    base.forEach(function (c) { Object.keys(c.rank || {}).forEach(function (k) { var key = k + ":" + c.rank[k]; rc[key] = (rc[key] || 0) + 1; }); });
-    $("#f-rank").innerHTML = opt("", L("全部评级", "Any ranking"), null, !state.rank) + RANKS.map(function (r) { return opt(r[0], r[1], rc[r[0]] || 0, state.rank === r[0]); }).join("");
+    $("#f-rank").innerHTML = opt("", L("全部评级", "Any ranking"), null, !state.rank) + RANKS.map(function (r) { return opt(r[0], r[1], f.rank[r[0]] || 0, state.rank === r[0]); }).join("");
     $("#f-sort").innerHTML = [["date", L("按开幕日期", "By date")], ["hot", L("最热门", "Most popular")], ["nearby", L("离我最近", "Nearest to me")],
       ["deadline", L("按投稿截止", "By deadline")], ["popular", L("按参会学者影响力", "By attendee prestige")]]
       .map(function (s) { return opt(s[0], s[1], null, state.sort === s[0]); }).join("");
@@ -104,8 +91,7 @@
     if (document.activeElement !== $("#f-q")) $("#f-q").value = state.q;
 
     // Month strip
-    base = filtered("month");
-    var mc = countBy(base, function (c) { return c._month; });
+    var mc = f.month;
     var d = new Date(), keys = [];
     d.setDate(1);
     for (var i = 0; i < 15; i++) { keys.push(d.getFullYear() + "-" + CN.pad(d.getMonth() + 1)); d.setMonth(d.getMonth() + 1); }
@@ -163,30 +149,28 @@
   CN.confCard = card;
 
   function renderWall() {
-    var list = filtered();
-    if (state.sort === "deadline") list.sort(function (a, b) { return (a._next ? a._next.ms : Infinity) - (b._next ? b._next.ms : Infinity) || a.start.localeCompare(b.start); });
-    if (state.sort === "hot") list.sort(function (a, b) {
-      var x = CN.stats.conferences[a.id] || {}, y = CN.stats.conferences[b.id] || {};
-      return (y.hot || 0) - (x.hot || 0) || a.start.localeCompare(b.start);
-    });
-    if (state.sort === "nearby") { var here = CN.location(); list.sort(function (a, b) { return CN.distanceRank(a, here) - CN.distanceRank(b, here) || a.start.localeCompare(b.start); }); }
-    if (state.sort === "popular") list.sort(function (a, b) {
-      var x = CN.stats.conferences[a.id] || {}, y = CN.stats.conferences[b.id] || {};
-      return (y.impact || 0) - (x.impact || 0) || (y.going || 0) - (x.going || 0) || a.start.localeCompare(b.start);
-    });
+    var wall = $("#wall");
+    wall.classList.remove("loading");
+    var list = results.items;
     var ml = state.month ? L("，" + CN.monthName(+state.month.slice(0, 4), +state.month.slice(5)) + "开幕", " opening in " + CN.monthName(+state.month.slice(0, 4), +state.month.slice(5))) : "";
-    $("#wall-summary").innerHTML = L("找到 <b>" + list.length + "</b> 场会议", "<b>" + list.length + "</b> conferences") + esc(ml);
-    if (!list.length) {
-      var f = state.field && CN.data.fields.find(function (x) { return x.id === state.field.split(":")[0]; });
-      var fieldEmpty = f && !CN.confs.some(function (c) { return c.field === f.id; });
-      $("#wall").innerHTML = '<div class="empty"><h3>' + esc(fieldEmpty ? L("这个领域的会议正在收录中", "Conferences in this field are being added") : L("没有符合条件的会议", "No conferences match")) +
+    $("#wall-summary").innerHTML = L("找到 <b>" + results.total + "</b> 场会议", "<b>" + results.total + "</b> conferences") + esc(ml);
+    if (!results.total) {
+      var fid = state.field && state.field.split(":")[0];
+      var fieldEmpty = fid && !results.facets.field[fid];
+      wall.innerHTML = '<div class="empty"><h3>' + esc(fieldEmpty ? L("这个领域的会议正在收录中", "Conferences in this field are being added") : L("没有符合条件的会议", "No conferences match")) +
         "</h3><p>" + esc(L("放宽筛选条件试试；如果你知道这个领域的会议，欢迎提交。", "Try loosening the filters, or submit a conference you know.")) +
         '</p><div class="row-actions"><button type="button" class="btn ghost" data-reset="1">' + esc(L("清除筛选", "Clear filters")) +
         '</button><a class="btn" href="' + CN.SUBMIT_URL + '">' + esc(L("提交会议", "Submit a conference")) + "</a></div></div>";
       return;
     }
-    $("#wall").innerHTML = list.slice(0, shown).map(card).join("") +
-      (list.length > shown ? '<div class="more-wrap"><button type="button" class="btn ghost" data-more="1">' + esc(L("再看 " + Math.min(PAGE, list.length - shown) + " 场", "Show " + Math.min(PAGE, list.length - shown) + " more")) + "</button></div>" : "");
+    var rest = results.total - list.length, more = "";
+    if (results.locked) {
+      more = '<div class="more-wrap locked-more"><p>' + esc(L("还有 " + rest + " 场会议，注册后即可查看全部，并关注、结伴、和学者交流。", rest + " more conferences. Join free to see them all, follow conferences and meet scholars.")) +
+        '</p><a class="btn sun" href="#/register?next=' + encodeURIComponent(location.hash.slice(1) || "/") + '">' + esc(L("免费注册", "Join free")) + '</a><a class="btn ghost" href="#/login">' + esc(L("登录", "Sign in")) + "</a></div>";
+    } else if (results.page < results.pages) {
+      more = '<div class="more-wrap"><button type="button" class="btn ghost" data-more="1">' + esc(L("再看 " + Math.min(PAGE, rest) + " 场", "Show " + Math.min(PAGE, rest) + " more")) + "</button></div>";
+    }
+    wall.innerHTML = list.map(card).join("") + more;
   }
 
   function writeQuery() {
@@ -195,7 +179,7 @@
     var h = "#/" + (p.toString() ? "?" + p.toString() : "");
     if (location.hash !== h && !(h === "#/" && !location.hash)) history.replaceState(null, "", h);
   }
-  function set(patch) { Object.assign(state, patch); shown = PAGE; renderFilters(); renderWall(); writeQuery(); }
+  function set(patch) { Object.assign(state, patch); writeQuery(); return runSearch(false); }
 
   /* ---------- side sections ---------- */
   function loadExtras() {
@@ -212,7 +196,7 @@
       var sec = $("#moments"); if (!sec) return;
       sec.hidden = !j.photos.length;
       $("#moments-grid").innerHTML = j.photos.map(function (p) {
-        var c = CN.byId[p.conf_id];
+        var c = p.conf;
         return '<a class="moment" href="#/c/' + encodeURIComponent(p.conf_id) + '"><img src="' + esc(p.file) + '" alt="' + esc(p.caption) + '" loading="lazy">' +
           '<span>' + esc((c ? c.acronym + " " + c.year : "") + (p.caption ? " · " + p.caption : "")) + "</span></a>";
       }).join("");
@@ -228,18 +212,11 @@
   }
   function renderStrips() {
     var box = $("#strips"); if (!box) return;
-    var upcoming = CN.confs.filter(function (c) { return c._status !== "past"; });
-    var hot = upcoming.filter(function (c) { return (CN.stats.conferences[c.id] || {}).hot; })
-      .sort(function (a, b) { return CN.stats.conferences[b.id].hot - CN.stats.conferences[a.id].hot; }).slice(0, 8);
-    var here = CN.location(), near = [];
-    if (here) {
-      near = upcoming.filter(function (c) { return c.country === here; }).slice(0, 8);
-      if (near.length < 4) near = near.concat(upcoming.filter(function (c) { return CN.distanceRank(c, here) === 1; }).slice(0, 8 - near.length));
-    }
+    var hot = CN.highlights.hot || [], near = CN.highlights.near || [], here = CN.location();
     var html = "";
     if (hot.length) html += '<div class="strip"><div class="strip-head"><h2>' + CN.FLAME + esc(L("热门会议", "Popular right now")) + '</h2><span class="muted small">' +
       esc(L("按学者的关注和报名人数，最近的关注权重更高", "By scholars following and going, recent interest counts more")) + '</span><button type="button" class="linkbtn small" data-hotall="1">' + esc(L("查看全部", "See all")) + '</button></div><div class="strip-row">' + hot.map(mini).join("") + "</div></div>";
-    if (near.length) html += '<div class="strip"><div class="strip-head"><h2>' + esc(L("你附近的会议 · ", "Near you · ") + CN.countryName(here)) + '</h2><button type="button" class="linkbtn small" data-nearall="1">' +
+    if (near.length && here) html += '<div class="strip"><div class="strip-head"><h2>' + esc(L("你附近的会议 · ", "Near you · ") + CN.countryName(here)) + '</h2><button type="button" class="linkbtn small" data-nearall="1">' +
       esc(L("查看全部", "See all")) + '</button></div><div class="strip-row">' + near.map(mini).join("") + "</div></div>";
     box.innerHTML = html;
     box.hidden = !html;
@@ -253,7 +230,7 @@
   CN.views.home = function (view, query) {
     state = Object.assign({}, DEFAULTS);
     Object.keys(DEFAULTS).forEach(function (k) { if (query.has(k)) state[k] = typeof DEFAULTS[k] === "boolean" ? query.get(k) === "1" : query.get(k); });
-    shown = PAGE;
+    results = { items: [], total: 0, page: 0, pages: 0, facets: { country: {}, field: {}, rank: {}, month: {} }, locked: false };
     var d = new Date();
     view.innerHTML =
       '<section class="hero"><div class="sunrays" aria-hidden="true"></div><div class="wrap hero-grid">' +
@@ -294,11 +271,11 @@
 
       '<section class="wrap moments" id="moments" hidden><div class="section-head"><h2>' + esc(L("学术现场", "From the venues")) + '</h2><p class="muted">' + esc(L("学者们上传的会场照片和海报", "Photos and posters shared by scholars")) + '</p></div><div class="moments-grid" id="moments-grid"></div></section>';
 
-    renderFilters(); renderWall(); loadExtras(); renderStrips(); renderLoc();
+    renderFilters(); runSearch(false); loadExtras(); renderStrips(); renderLoc();
     $("#f-loc").addEventListener("change", function (e) {
       CN.setLocation(e.target.value);
-      if (CN.me && CN.me.country !== e.target.value) CN.me.country = e.target.value, CN.api("PUT", "/api/me", { country: e.target.value }).catch(function () {});
-      renderStrips(); if (state.sort === "nearby") renderWall();
+      if (CN.me && CN.me.country !== e.target.value) { CN.me.country = e.target.value; CN.api("PUT", "/api/me", { country: e.target.value }).catch(function () {}); }
+      CN.reloadData().then(function () { renderStrips(); if (state.sort === "nearby") runSearch(false); });
     });
 
     $("#hero-search").addEventListener("submit", function (e) { e.preventDefault(); set({ q: $("#f-q").value.trim() }); $("#wall").scrollIntoView({ behavior: "smooth", block: "start" }); });
@@ -326,7 +303,7 @@
         }).then(function () { renderWall(); renderStrips(); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
         return;
       }
-      if (e.target.closest("[data-more]")) { shown += PAGE; renderWall(); return; }
+      if (e.target.closest("[data-more]")) { e.target.closest("[data-more]").disabled = true; runSearch(true); return; }
       if (e.target.closest("[data-hotall]")) { set({ sort: "hot", status: "active", month: "" }); $(".wall-section").scrollIntoView({ behavior: "smooth" }); return; }
       if (e.target.closest("[data-nearall]")) { set({ sort: "nearby", status: "active", month: "", country: CN.location() }); $(".wall-section").scrollIntoView({ behavior: "smooth" }); return; }
       if (e.target.closest("[data-reset]")) { set(Object.assign({}, DEFAULTS)); return; }

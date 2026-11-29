@@ -99,8 +99,11 @@
   }
 
   CN.views.conf = function (view, query, id) {
-    var c = CN.byId[id];
-    if (!c) return notFound(view, L("没有找到这场会议", "Conference not found"));
+    view.innerHTML = '<div class="boot"><span class="boot-sun"></span></div>';
+    CN.getConf(id).then(function (c) { if (view.isConnected) confPage(view, c, id); })
+      .catch(function () { notFound(view, L("没有找到这场会议", "Conference not found")); });
+  };
+  function confPage(view, c, id) {
     var link = CN.safeUrl(c.link);
     view.innerHTML =
       '<section class="conf-hero">' + CN.coverHtml(c, "hero-cover") + '<div class="conf-hero-shade"></div>' +
@@ -237,11 +240,11 @@
         .then(function () { CN.toast(L("照片已上传", "Photo uploaded")); CN.refreshStats(); load(); })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
     });
-  };
+  }
 
   /* ============================================================== scholars */
   function scholarCard(u) {
-    var going = (u.going || []).map(function (id) { return CN.byId[id]; }).filter(function (c) { return c && c._status !== "past"; }).slice(0, 2);
+    var going = CN.remember(u.going || []).filter(function (c) { return c._status !== "past"; }).slice(0, 2);
     return '<article class="scholar">' +
       '<a class="scholar-top" href="#/u/' + u.id + '">' + CN.avatar(u, 56) + '<span><b>' + esc(u.name) +
       (u.work_domain ? ' <i class="verified" title="' + esc(L("已验证工作邮箱", "Verified work email")) + '">✓</i>' : "") +
@@ -316,7 +319,7 @@
     CN.api("GET", "/api/leaderboard?" + p).then(function (j) {
       var label = METRICS.find(function (m) { return m[0] === metric; })[1];
       $("#board").innerHTML = j.users.length ? j.users.map(function (u) {
-        var going = (u.going || []).map(function (id) { return CN.byId[id]; }).filter(function (c) { return c && c._status !== "past"; })[0];
+        var going = CN.remember(u.going || []).filter(function (c) { return c._status !== "past"; })[0];
         return '<li class="board-row' + (u.rank <= 3 ? " medal m" + u.rank : "") + (CN.me && CN.me.id === u.id ? " me" : "") + '"><span class="board-rank">' + u.rank + "</span>" +
           '<a class="board-who" href="#/u/' + u.id + '">' + CN.avatar(u, 48) + "<span><b>" + esc(u.name) + (u.work_domain ? ' <i class="verified">✓</i>' : "") + "</b><small>" +
           esc([CN.userLine(u), CN.countryName(u.country)].filter(Boolean).join(" · ")) + "</small>" +
@@ -342,7 +345,7 @@
       }).join("") + (u.wechat ? '<span class="social">' + esc(L("微信 ", "WeChat ") + u.wechat) + "</span>" : "");
       var shareUrl = location.origin + location.pathname + "#/u/" + u.id;
       var shareText = L(u.name + " 在 Confeine 的学术主页", u.name + " on Confeine");
-      var upcoming = j.attendance.map(function (a) { return CN.byId[a.conf_id]; }).filter(function (c) { return c && c._status !== "past"; });
+      var upcoming = CN.remember(j.attendance.map(function (a) { return a.conf; }).filter(Boolean)).filter(function (c) { return c._status !== "past"; });
       upcoming.sort(function (a, b) { return a.start.localeCompare(b.start); });
       view.innerHTML = '<div class="profile-band"><div class="wrap profile-head">' + CN.avatar(u, 112) +
         '<div class="profile-id"><h1>' + esc(u.name) + (u.is_demo ? ' <span class="chip">' + esc(L("示例账号", "Demo account")) + "</span>" : "") + "</h1>" +
