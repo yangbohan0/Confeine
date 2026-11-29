@@ -12,9 +12,33 @@
     if (!CN.me) return Promise.resolve();
     return CN.api("GET", "/api/me").then(function (j) { CN.unread = j.unread || 0; CN.myAttendance = j.attendance || {}; setBlocked(j.blocked); renderBadge(); }).catch(function () {});
   };
+  // In the mobile apps the main sections sit in a bottom tab bar, as in other phone apps.
+  var TAB_ICONS = {
+    home: '<path d="M4 6.5h16v13H4zM4 10h16M8.5 4v4M15.5 4v4" />',
+    scholars: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.8 14.2c2.4-.2 4.3 1.3 4.8 4.3"/>',
+    rank: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8.5 20h7M8 6H5c0 2.5 1.2 4 3 4.3M16 6h3c0 2.5-1.2 4-3 4.3"/>',
+    messages: '<path d="M4 5.5h16v10H9l-4.5 3.5V15.5H4z"/>',
+    me: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.8 7-5.8s6.2 2 7 5.8"/>',
+  };
+  function renderTabbar(current) {
+    document.body.classList.add("in-app");
+    var bar = $("#tabbar");
+    if (!bar) { bar = document.createElement("nav"); bar.id = "tabbar"; bar.className = "tabbar"; document.body.appendChild(bar); }
+    var meHref = CN.me ? "#/u/" + CN.me.id : "#/login";
+    var tabs = [["home", "#/", L("会议", "Conferences")], ["scholars", "#/scholars", L("学者", "Scholars")], ["rank", "#/rank", L("排行", "Ranking")],
+      ["messages", CN.me ? "#/messages" : "#/login", L("消息", "Messages")], ["me", meHref, CN.me ? L("我", "Me") : L("登录", "Sign in")]];
+    var on = current === "user" && CN.me && location.hash === "#/u/" + CN.me.id ? "me" : current === "me" ? "me" : current;
+    bar.innerHTML = tabs.map(function (t) {
+      return '<a href="' + t[1] + '" class="' + (on === t[0] ? "on" : "") + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + TAB_ICONS[t[0]] + "</svg><span>" + esc(t[2]) + "</span>" +
+        (t[0] === "messages" ? '<b class="badge" id="tab-unread" hidden></b>' : "") + "</a>";
+    }).join("");
+  }
+
   function renderBadge() {
     var b = $("#nav-unread");
     if (b) { b.textContent = CN.unread > 99 ? "99+" : CN.unread; b.hidden = !CN.unread; }
+    var t = $("#tab-unread");
+    if (t) { t.textContent = CN.unread > 99 ? "99+" : CN.unread; t.hidden = !CN.unread; }
   }
 
   CN.renderNav = function () {
@@ -34,6 +58,7 @@
         '<button type="button" class="linkbtn small" id="logout">' + esc(L("退出", "Sign out")) + "</button>" :
         '<a class="btn ghost small" href="#/login">' + esc(L("登录", "Sign in")) + '</a><a class="btn sun small" href="#/register">' + esc(L("注册", "Join")) + "</a>") +
       "</div></div>";
+    if (CN.APP) renderTabbar(r);
     renderBadge();
     $("#lang").addEventListener("click", function () {
       CN.lang = CN.lang === "zh" ? "en" : "zh"; CN.store("confeine.lang", CN.lang);
@@ -42,7 +67,10 @@
     });
     var lo = $("#logout");
     if (lo) lo.addEventListener("click", function () {
-      CN.api("POST", "/api/logout").then(function () { CN.me = null; CN.unread = 0; CN.myAttendance = {}; CN.watchRooms([]); location.hash = "#/"; route(); });
+      (CN.mobile ? CN.mobile.signOut() : Promise.resolve()).then(function () { return CN.api("POST", "/api/logout"); }).then(function () {
+        if (CN.APP) CN.setToken(null);
+        CN.me = null; CN.unread = 0; CN.myAttendance = {}; CN.watchRooms([]); location.hash = "#/"; route();
+      });
     });
   };
 
@@ -105,7 +133,8 @@
   };
 
   document.documentElement.lang = CN.lang === "zh" ? "zh-CN" : "en";
-  CN.boot().then(function () { return CN.reloadData(); }).then(function () {
+  CN.loadToken().then(function () { return CN.boot(); }).then(function () { return CN.reloadData(); }).then(function () {
+    if (CN.mobile) CN.mobile.start();
     if (!CN.data) throw new Error("no data");
     CN.prepare(); renderFoot(); route();
     window.addEventListener("hashchange", function () { route(); });

@@ -146,7 +146,7 @@
         ' <a href="' + esc(c.verifiedAt) + '" target="_blank" rel="noopener">' + esc(L("来源", "source")) + "</a></p>" : "") +
       (c.source === "submission" ? "<p>" + esc(L("由学者或主办方提交，经 Confeine 审核。", "Submitted by a scholar or organizer and reviewed by Confeine.")) + "</p>" : "") +
       "<p>" + esc(L("日期与截止时间请以官网为准；截止时间已换算为你的本地时间。", "Confirm dates on the official website. Deadlines are in your local time.")) + "</p>" +
-      '<p><button type="button" class="linkbtn" id="ics">' + esc(L("加入我的日历", "Add to my calendar")) + "</button></p></section>" +
+      (CN.APP ? "" : '<p><button type="button" class="linkbtn" id="ics">' + esc(L("加入我的日历", "Add to my calendar")) + "</button></p>") + "</section>" +
       "</aside></div>";
 
     // deadlines
@@ -157,7 +157,7 @@
         (d.note ? " · " + esc(d.note) : "") + "</span><b>" + esc(CN.fmtDateTime(ms)) + "</b><small>" +
         esc(past ? L("已截止", "Closed") : left <= 0 ? L("今天截止", "Closes today") : L("还剩 " + left + " 天", left + " days left")) + "</small></li>";
     }).join("") : '<li class="muted">' + esc(L("暂无截止信息", "No deadlines listed")) + "</li>";
-    $("#ics").addEventListener("click", function () { icsDownload(c); });
+    if ($("#ics")) $("#ics").addEventListener("click", function () { icsDownload(c); });
 
     var detail = null;
     function renderAttend() {
@@ -190,7 +190,7 @@
     }
     function renderPhotos() {
       $("#photos").innerHTML = detail.photos.length ? detail.photos.map(function (p) {
-        return '<figure class="photo"><a href="' + esc(p.file) + '" target="_blank" rel="noopener"><img src="' + esc(p.file) + '" alt="' + esc(p.caption) + '" loading="lazy"></a>' +
+        return '<figure class="photo"><a href="' + esc(CN.asset(p.file)) + '" target="_blank" rel="noopener"><img src="' + esc(CN.asset(p.file)) + '" alt="' + esc(p.caption) + '" loading="lazy"></a>' +
           "<figcaption>" + esc(p.caption || "") + ' <a href="#/u/' + p.user.id + '">' + esc(p.user.name) + "</a>" +
           (CN.me && CN.me.id === p.user.id ? ' <button class="linkbtn" data-delphoto="' + p.id + '">' + esc(L("删除", "Delete")) + "</button>" :
             CN.me ? ' <button class="linkbtn muted" data-report="photo:' + p.id + '">' + esc(L("举报", "Report")) + "</button>" : "") + "</figcaption></figure>";
@@ -352,7 +352,7 @@
         var href = s[0] === "orcid" ? "https://orcid.org/" + v : CN.safeUrl(v);
         return href ? '<a class="social" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(SOCIAL_LABEL(s)) + "</a>" : "";
       }).join("") + (u.wechat ? '<span class="social">' + esc(L("微信 ", "WeChat ") + u.wechat) + "</span>" : "");
-      var shareUrl = location.origin + location.pathname + "#/u/" + u.id;
+      var shareUrl = CN.PUBLIC_URL.replace(/\/$/, "") + "/#/u/" + u.id;
       var shareText = L(u.name + " 在 Confeine 的学术主页", u.name + " on Confeine");
       var upcoming = CN.remember(j.attendance.map(function (a) { return a.conf; }).filter(Boolean)).filter(function (c) { return c._status !== "past"; });
       upcoming.sort(function (a, b) { return a.start.localeCompare(b.start); });
@@ -606,7 +606,7 @@
   }
   function afterAuth(query, j, fallback) {
     CN.me = j.user;
-    CN.boot().then(function () { location.hash = "#" + (query.get("next") || fallback); });
+    CN.boot().then(function () { if (CN.mobile) CN.mobile.registerPush(); location.hash = "#" + (query.get("next") || fallback); });
   }
   CN.views.login = function (view, query) {
     authShell(view, L("欢迎回来", "Welcome back"), L("登录后可以报名会议、结伴同行、和学者聊天。", "Sign in to join conferences, travel together and chat with scholars."),

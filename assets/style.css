@@ -622,3 +622,20 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .linkbtn.muted { color: var(--muted); }
 .legal .panel p { margin: 0 0 10px; }
 .conf-meter.late { color: var(--bad); }
+
+/* ---------- mobile app: bottom tab bar ---------- */
+.tabbar { display: none; }
+.in-app .tabbar { position: fixed; z-index: 25; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr);
+  padding: 6px max(8px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px));
+  background: rgba(255, 255, 255, 0.96); backdrop-filter: saturate(1.4) blur(12px); border-top: 1px solid var(--line); }
+.in-app .tabbar a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; color: var(--muted); font-size: 11px; font-weight: 600; text-decoration: none; }
+.in-app .tabbar a.on { color: var(--blue); }
+.in-app .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.in-app .tabbar a.on svg { stroke-width: 2.2; }
+.in-app .tabbar .badge { position: absolute; top: 0; left: calc(50% + 6px); margin: 0; }
+.in-app .nav-links { display: none; }
+.in-app .nav-row { min-height: 52px; }
+.in-app .foot { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+.in-app .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+.in-app .sticky-save { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+.in-app #room-chat .chat-log { max-height: calc(100vh - 300px); }

@@ -2,3 +2,7 @@ var/
 .git/
 node_modules/
 *.db
+android/
+ios/
+resources/
+app-web/

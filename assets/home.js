@@ -197,7 +197,7 @@
       sec.hidden = !j.photos.length;
       $("#moments-grid").innerHTML = j.photos.map(function (p) {
         var c = p.conf;
-        return '<a class="moment" href="#/c/' + encodeURIComponent(p.conf_id) + '"><img src="' + esc(p.file) + '" alt="' + esc(p.caption) + '" loading="lazy">' +
+        return '<a class="moment" href="#/c/' + encodeURIComponent(p.conf_id) + '"><img src="' + esc(CN.asset(p.file)) + '" alt="' + esc(p.caption) + '" loading="lazy">' +
           '<span>' + esc((c ? c.acronym + " " + c.year : "") + (p.caption ? " · " + p.caption : "")) + "</span></a>";
       }).join("");
     }).catch(function () {});

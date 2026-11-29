@@ -112,14 +112,42 @@
     return CN.api("GET", "/api/conf/" + encodeURIComponent(id)).then(function (c) { return CN.remember([c])[0]; });
   };
 
+  /* ---------- running inside the mobile app ---------- */
+  // The app build sets window.CONFEINE_APP = { api: "https://confeine.com" }. The website leaves it unset.
+  CN.APP = !!window.CONFEINE_APP;
+  CN.API = (window.CONFEINE_APP && window.CONFEINE_APP.api) || "";
+  CN.PUBLIC_URL = CN.API || (location.origin + location.pathname);
+  CN.token = null; // app session token (the website uses an HttpOnly cookie instead)
+  CN.plugin = function (name) {
+    var C = window.Capacitor;
+    if (!C) return null;
+    return (C.Plugins && C.Plugins[name]) || (C.registerPlugin ? C.registerPlugin(name) : null);
+  };
+  CN.loadToken = function () {
+    if (!CN.APP) return Promise.resolve();
+    var prefs = CN.plugin("Preferences");
+    var p = prefs ? prefs.get({ key: "confeine.token" }).then(function (r) { return r && r.value; }) : Promise.resolve(store("confeine.token"));
+    return p.then(function (t) { CN.token = t || null; }).catch(function () {});
+  };
+  CN.setToken = function (t) {
+    CN.token = t || null;
+    var prefs = CN.plugin("Preferences");
+    if (prefs) (t ? prefs.set({ key: "confeine.token", value: t }) : prefs.remove({ key: "confeine.token" })).catch(function () {});
+    else store("confeine.token", t || "");
+  };
+  // Server files ("/uploads/…", "/img?…") live on the server, not inside the app.
+  CN.asset = function (u) { return u && u.charAt(0) === "/" && CN.API ? CN.API + u : u; };
+
   /* ---------- API ---------- */
   CN.api = function (method, path, body, raw) {
-    var opts = { method: method, headers: { "x-confeine": "1" }, credentials: "same-origin" };
+    var opts = { method: method, headers: { "x-confeine": "1" }, credentials: CN.APP ? "omit" : "same-origin" };
+    if (CN.APP) { opts.headers["x-confeine-client"] = "app"; if (CN.token) opts.headers.authorization = "Bearer " + CN.token; path = CN.API + path; }
     if (raw) { opts.body = raw; opts.headers["content-type"] = raw.type || "application/octet-stream"; }
     else if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers["content-type"] = "application/json"; }
     return fetch(path, opts).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (!r.ok) { var e = new Error(j.error || "http_" + r.status); e.code = j.error; e.status = r.status; throw e; }
+        if (CN.APP && j && j.token) CN.setToken(j.token);
         return j;
       });
     });
@@ -179,7 +207,10 @@
     if (es) es.close();
     esRooms = key;
     if (!window.EventSource) return;
-    es = new EventSource("/api/stream" + (key ? "?rooms=" + encodeURIComponent(key) : ""));
+    var q = [];
+    if (key) q.push("rooms=" + encodeURIComponent(key));
+    if (CN.APP && CN.token) q.push("access_token=" + encodeURIComponent(CN.token));
+    es = new EventSource(CN.API + "/api/stream" + (q.length ? "?" + q.join("&") : ""));
     es.addEventListener("message", function (ev) {
       var msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
       listeners.forEach(function (fn) { fn(msg); });
@@ -189,12 +220,12 @@
   /* ---------- images & covers ---------- */
   CN.imgSrc = function (u) {
     if (!u) return null;
-    if (u.charAt(0) === "/") return u;
-    return CN.config.imageProxy ? "/img?u=" + encodeURIComponent(u) : u;
+    if (u.charAt(0) === "/") return CN.asset(u);
+    return CN.config.imageProxy ? CN.asset("/img?u=" + encodeURIComponent(u)) : u;
   };
   CN.coverOf = function (c) {
     var st = c.stats || CN.stats.conferences[c.id];
-    return c.image ? CN.imgSrc(c.image) : st && st.cover ? st.cover : null;
+    return c.image ? CN.imgSrc(c.image) : st && st.cover ? CN.asset(st.cover) : null;
   };
 
   // Generated artwork for conferences without a promotional image: a sky in
@@ -249,7 +280,7 @@
     size = size || 36;
     if (!u) return "";
     var st = 'style="width:' + size + "px;height:" + size + "px;font-size:" + Math.round(size * 0.42) + 'px"';
-    if (u.avatar) return '<img class="avatar" ' + st + ' src="' + esc(u.avatar) + '" alt="">';
+    if (u.avatar) return '<img class="avatar" ' + st + ' src="' + esc(CN.asset(u.avatar)) + '" alt="">';
     var ch = (u.name || "?").trim().charAt(0).toUpperCase();
     return '<span class="avatar" ' + st.replace('style="', 'style="background:' + AV[(u.id || 0) % AV.length] + ";") + ">" + esc(ch) + "</span>";
   };
