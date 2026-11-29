@@ -1341,6 +1341,9 @@ function createApp(opts = {}) {
 
   function serveStatic(req, res, pathname) {
     if (pathname === "/" || pathname === "/index.html") return sendFile(res, path.join(ROOT, "index.html"), "no-cache");
+    // Plain addresses for app-store listings: privacy policy, terms and support.
+    const SHORT = { "/privacy": "/#/privacy", "/terms": "/#/terms", "/support": "/#/support" };
+    if (SHORT[pathname.replace(/\/$/, "")]) { res.writeHead(302, { Location: SHORT[pathname.replace(/\/$/, "")] }); res.end(); return; }
     if (pathname === adminPath || pathname === adminPath + "/") {
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
       return sendFile(res, path.join(ROOT, "admin.html"), "no-store");

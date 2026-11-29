@@ -13,7 +13,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
-const OUT = path.join(ROOT, "app-web");
+const OUT = process.env.APP_OUT ? path.resolve(process.env.APP_OUT) : path.join(ROOT, "app-web");
 const API = (process.env.CONFEINE_API || "https://confeine.com").replace(/\/+$/, "");
 if (!/^https:\/\//.test(API) && !/^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)/.test(API)) {
   console.error("CONFEINE_API must be an https:// address (http only for local testing).");

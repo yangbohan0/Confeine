@@ -126,8 +126,12 @@ data/conferences.json   生成的会议数据（不要手改）
 data/images.json        会议宣传图
 data/manual.yml         手工收录的会议
 scripts/                数据脚本和示例数据
+scripts/build_app.js    生成手机 App 页面（见 APP.md）
+ios/ android/           iOS 和安卓原生项目（Capacitor）
 tests/                  接口测试
 ```
+
+上架 App Store 和 Google Play 的完整步骤见 [APP.md](APP.md)。
 
 ## 数据来源
 

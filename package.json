@@ -15,7 +15,9 @@
     "app:build": "node scripts/build_app.js",
     "app:sync": "node scripts/build_app.js && npx cap sync",
     "app:ios": "npm run app:sync && npx cap open ios",
-    "app:android": "npm run app:sync && npx cap open android"
+    "app:android": "npm run app:sync && npx cap open android",
+    "app:shots": "node --no-warnings scripts/store_shots.js",
+    "app:version": "node scripts/version.js"
   },
   "dependencies": {
     "@capacitor/app": "8.1.2",
