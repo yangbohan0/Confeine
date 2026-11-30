@@ -23,7 +23,7 @@ const travel = require("./travel");
 const { createPusher } = require("./push");
 const { createProfileFill, normalizeOrcid } = require("./profilefill");
 const onsiteMod = require("./onsite");
-const { createDeadlines, LEADS: CFP_LEADS, CATS: CFP_CATS, parseLead } = require("./deadlines");
+const { createDeadlines, LEADS: CFP_LEADS, CATS: CFP_CATS, parseLead, category: dlCategory } = require("./deadlines");
 const { registerForum } = require("./forum");
 
 const ROOT = path.join(__dirname, "..");
@@ -445,6 +445,7 @@ function createApp(opts = {}) {
       .run(email, hashPassword(password), name, str(b.institution, 120, "institution"), str(b.field, 20, "field"),
         str(b.sub, 20, "sub"), str(b.country, 2, "country").toUpperCase(), now(), mine.cohort, mine.degree);
     const newId = Number(r.lastInsertRowid);
+    deadlines.seedField(newId, str(b.field, 20, "field"), str(b.sub, 20, "sub")); // new conferences in my field, by default
     q("UPDATE users SET orcid = ?, title = ?, interests = ?, bio = ?, homepage = ? WHERE id = ?")
       .run(extra.orcid, extra.title, extra.interests, extra.bio, extra.homepage, newId);
     // Optional: who my advisor is and which cohort I was. It goes into my tree as a not-yet-confirmed
@@ -2321,7 +2322,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   route("POST", "/api/me/cfp/calendar/reset", (req, res, ctx) => { deadlines.calToken(ctx.user.id, true); return cfpOut(req, ctx.user.id); }, true);
   route("GET", "/api/me/alerts", (req, res, ctx) => {
     const list = deadlines.alerts(ctx.user.id), byId = conferences().byId, confsOut = {};
-    for (const a of list) for (const id of a.kind === "digest" ? a.items.map((x) => x.conf_id) : [a.conf_id]) confsOut[id] = byId.get(id);
+    for (const a of list) for (const id of a.kind !== "deadline" ? a.items.map((x) => x.conf_id) : [a.conf_id]) confsOut[id] = byId.get(id);
     return { alerts: list, conferences: confsOut };
   }, true);
   route("POST", "/api/me/alerts/seen", (req, res, ctx) => { if (deadlines.markSeen(ctx.user.id)) nudge(ctx.user.id); return { ok: true }; }, true);
@@ -2336,7 +2337,10 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const out = b.deadlines.map((d) => {
       const type = str(d && d.type, 60, "type") || "paper", note = str(d && d.note, 200, "note"), day = str(d && d.day, 10, "day"), utc = str(d && d.utc, 25, "utc");
       let iso;
-      if (day) { if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || isNaN(Date.parse(day))) throw new HttpError(400, "invalid_deadline"); iso = aoe(day); }
+      if (day) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || isNaN(Date.parse(day))) throw new HttpError(400, "invalid_deadline");
+        iso = dlCategory(type) === "open" ? day + "T12:00:00Z" : aoe(day); // opening: from 00:00 AoE; deadlines: until 23:59 AoE
+      }
       else if (utc && !isNaN(Date.parse(utc))) iso = new Date(utc).toISOString().replace(/\.\d+Z$/, "Z");
       else throw new HttpError(400, "invalid_deadline");
       return { type, utc: iso, note };
