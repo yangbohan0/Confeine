@@ -250,6 +250,27 @@ CREATE TABLE IF NOT EXISTS email_tokens (
   email      TEXT NOT NULL,
   expires_at INTEGER NOT NULL
 );
+-- Trip planner (server/travel.js): one saved budget and checklist per scholar and conference.
+CREATE TABLE IF NOT EXISTS trip_plans (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  conf_id    TEXT NOT NULL,
+  plan       TEXT NOT NULL DEFAULT '{}',
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  PRIMARY KEY (user_id, conf_id)
+);
+-- Room sharing: an opt-in listing per conference. Gender is optional and only used to filter matches.
+CREATE TABLE IF NOT EXISTS room_shares (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  conf_id     TEXT NOT NULL,
+  check_in    TEXT NOT NULL,
+  check_out   TEXT NOT NULL,
+  gender      TEXT NOT NULL DEFAULT '' CHECK (gender IN ('','woman','man','nonbinary')),
+  same_gender INTEGER NOT NULL DEFAULT 0,
+  budget_usd  INTEGER,
+  note        TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  PRIMARY KEY (conf_id, user_id)
+);
 `;
 
 // Advisor/student relations carry the student's cohort (year they started) and degree,
