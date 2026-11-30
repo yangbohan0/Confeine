@@ -194,6 +194,7 @@ const USER_COLUMNS = {
   cfp_lead: "TEXT NOT NULL DEFAULT '7,1'",
   cfp_attending: "INTEGER NOT NULL DEFAULT 1",
   email_deadline: "INTEGER NOT NULL DEFAULT 1",
+  email_newconf: "INTEGER NOT NULL DEFAULT 1", // new conferences in the fields I subscribe to
   cal_token: "TEXT NOT NULL DEFAULT ''",
   cfp_digest_at: "INTEGER NOT NULL DEFAULT 0",
   email_meet: "INTEGER NOT NULL DEFAULT 1",

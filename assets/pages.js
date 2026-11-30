@@ -310,6 +310,21 @@
     }).catch(empty);
   }
 
+  // The submission deadline that decides whether you can present: the first abstract, paper or proposal deadline still ahead.
+  function nextSubmission(c) {
+    return (c.deadlines || []).filter(function (d) { var k = CN.dl.category(d.type); return (k === "abstract" || k === "paper" || k === "proposal") && Date.parse(d.utc) > CN.nowMs; })
+      .sort(function (a, b) { return Date.parse(a.utc) - Date.parse(b.utc); })[0] || null;
+  }
+  function shortDay(ms) { var d = new Date(ms); return CN.lang === "zh" ? d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日" : d.getDate() + " " + CN.MON[d.getMonth()] + " " + d.getFullYear(); }
+  // In the header, under the conference dates: the submission deadline, so nobody mistakes one for the other.
+  function submissionLine(c) {
+    var d = nextSubmission(c);
+    var open = (c.deadlines || []).filter(function (x) { return CN.dl.category(x.type) === "open" && Date.parse(x.utc) > CN.nowMs; })[0];
+    if (!d && !open) return "";
+        return '<p class="conf-due">' + (open ? "<span>" + esc(L("投稿开放 ", "Submissions open ") + shortDay(Date.parse(open.utc))) + "</span>" : "") +
+      (d ? "<span><b>" + esc(CN.dl.label(d.type) + L("：", ": ") + shortDay(Date.parse(d.utc))) + "</b>" + esc(" · " + CN.dl.leftText(Date.parse(d.utc))) + "</span>" : "") + "</p>";
+  }
+
   CN.views.conf = function (view, query, id) {
     view.innerHTML = '<div class="boot"><span class="boot-sun"></span></div>';
     CN.getConf(id).then(function (c) { if (view.isConnected) confPage(view, c, id, query); })
@@ -342,12 +357,16 @@
       (c.organizer ? '<p class="conf-org">' + esc(L("主办：", "Organized by ") + c.organizer) + "</p>" : "") +
       '<p class="conf-when">' + esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) +
       (c.mode === "hybrid" ? '<span class="sep">·</span>' + esc(L("线上线下", "Hybrid")) : "") + "</p>" +
+      submissionLine(c) +
       '<div class="conf-actions" id="att-actions"></div></div></section>' +
       (CN.onsite && !phone ? CN.onsite.tabStrip(c, tab, canTrip) : "") +
       '<div class="wrap conf-grid"><div class="conf-main">' +
       '<section class="panel invite-panel" id="invite-panel" hidden></section>' +
       aboutHtml(c, link) +
-      '<section class="panel" data-sec="about prepare" data-w="overview"><div class="panel-head"><h2>' + esc(L("重要日期", "Key dates")) + '</h2></div><ul class="deadlines key-dates" id="deadlines"></ul><div id="cfp-follow"></div></section>' +
+      '<section class="panel" data-sec="about prepare" data-w="overview"><div class="panel-head"><h2>' + esc(L("重要日期", "Key dates")) + '</h2></div>' +
+      (nextSubmission(c) ? '<p class="muted small kd-note">' + esc(L("想在会上报告，先要在投稿截止前提交摘要或论文；会议本身在 " + CN.fmtRange(c) + " 举行。",
+        "To present, you submit an abstract or paper by the deadline first. The conference itself runs " + CN.fmtRange(c) + ".")) + "</p>" : "") +
+      '<ul class="deadlines key-dates" id="deadlines"></ul><div id="cfp-follow"></div></section>' +
       '<section class="panel" id="programme-panel" data-sec="about" data-w="overview"><div class="panel-head"><h2>' + esc(L("会议日程", "Programme")) + '</h2></div><div id="programme-peek"><div class="boot small"><span class="boot-sun"></span></div></div></section>' +
       (canTrip ? '<section class="panel trip-panel" id="trip-panel" data-sec="prepare" data-w="trip"></section>' : "") +
       '<section class="panel" id="groups-panel" data-sec="prepare" data-w="trip"><div class="panel-head"><h2>' + esc(L("结伴同行", "Travel together")) + "</h2>" +
@@ -380,13 +399,15 @@
       "</aside></div>";
 
     // deadlines
-    var now = CN.nowMs;
+    var now = CN.nowMs, nextSub = nextSubmission(c);
     var startMs = Date.parse(c.start + "T00:00:00"), toGo = Math.ceil((startMs - now) / 864e5);
     $("#deadlines").innerHTML = (c.deadlines || []).map(function (d) {
-      var ms = Date.parse(d.utc), left = Math.floor((ms - now) / 864e5), past = ms < now;
-      return '<li class="' + (past ? "past" : left < 14 ? "soon" : "") + '"><span>' + esc(CN.dl.label(d.type)) +
-        (d.note ? " · " + esc(d.note) : "") + "</span><b>" + esc(CN.fmtDateTime(ms)) + "</b><small>" +
-        esc(past ? L("已截止", "Closed") : left <= 0 ? L("今天截止", "Closes today") : L("还剩 " + left + " 天", left + " days left")) + "</small></li>";
+      var ms = Date.parse(d.utc), left = Math.floor((ms - now) / 864e5), past = ms < now, cat = CN.dl.category(d.type);
+      if (cat === "open") return '<li class="kd-open"><span>' + esc(CN.dl.label(d.type)) + (d.note ? " · " + esc(d.note) : "") + "</span><b>" + esc(CN.fmtDateTime(ms)) + "</b><small>" + esc(CN.dl.leftFor(ms, cat)) + "</small></li>";
+      var key = nextSub && nextSub.utc === d.utc && nextSub.type === d.type;
+      return '<li class="' + (past ? "past" : left < 14 ? "soon" : "") + (key ? " kd-key" : "") + '"><span>' + esc(CN.dl.label(d.type)) +
+        (d.note ? " · " + esc(d.note) : "") + (key ? ' <i class="kd-flag">' + esc(L("下一个截止", "Next due")) + "</i>" : "") + "</span><b>" + esc(CN.fmtDateTime(ms)) + "</b><small>" +
+        esc(CN.dl.leftText(ms)) + "</small></li>";
     }).join("") + (c.deadlines && c.deadlines.length ? "" : '<li class="muted">' + esc(L("官网还没有公布截止时间", "No deadlines listed yet")) + "</li>") +
       '<li class="kd-conf' + (c._status === "past" ? " past" : "") + '"><span>' + esc(L("会议举行", "Conference")) + "</span><b>" + esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + "</b><small>" +
       esc(c._status === "live" ? L("正在进行", "Happening now") : c._status === "past" ? L("已结束", "Ended") : L("还有 " + toGo + " 天", "in " + toGo + " days")) + "</small></li>";
@@ -394,9 +415,11 @@
     // Follow this conference series: reminders before each deadline, this year and next (assets/deadlines.js).
     var following = false;
     function renderFollow() {
+      var due = nextSub ? CN.dl.label(nextSub.type) + " " + shortDay(Date.parse(nextSub.utc)) : "";
       $("#cfp-follow").innerHTML = '<button type="button" class="btn ' + (following ? "ghost" : "sun") + ' small block dl-follow-btn" id="cfp-follow-btn" aria-pressed="' + following + '">' + CN.dl.BELL +
-        esc(following ? L("已关注截止提醒", "Following deadlines") : L("截止前提醒我", "Remind me before deadlines")) + "</button>" +
-        '<p class="muted small">' + esc(following ? L("截止前会在消息页提醒你，下一届也会继续提醒。", "We'll remind you on the Messages page, next year's edition too.") + " " : "") +
+        esc(following ? L("已关注投稿提醒", "Following submission dates") : due ? L("提醒我投稿（" + due + "）", "Remind me to submit (" + due + ")") : L("投稿开放和截止前提醒我", "Remind me when submissions open and close")) + "</button>" +
+        '<p class="muted small">' + esc(following ? L("投稿开放当天、截止前 7 天和 1 天会发消息和邮件提醒你，下一届也会继续提醒。", "We'll message and email you when submissions open and 7 days and 1 day before each deadline, next year's edition too.") + " "
+          : L("点“感兴趣”或“我要参加”也会收到这些提醒。", "Marking yourself Interested or Going turns these on too.") + " ") +
         '<a href="#/deadlines">' + esc(L("打开投稿日历", "Open the deadline calendar")) + "</a></p>";
     }
     renderFollow();
@@ -908,7 +931,8 @@
         (u.email_enabled === false ? " " + esc(L("（网站的发信服务开通后才会发送。）", "(Emails start once the site's mail service is set up.)")) : "") + "</p>" +
       [["invite", L("参会邀请", "Conference invitations")], ["friend", L("好友请求", "Friend requests")],
         ["relation", L("关系确认（导师、学生、同事等，以及学术谱系认领）", "Relationship confirmations (advisor, student, colleague…, and lineage claims)")], ["photo", L("照片标记", "Photo tags")],
-        ["deadline", L("投稿截止提醒（在“截稿日历”里选择关注什么）", "Deadline reminders (choose what to follow on the Deadlines page)")],
+        ["deadline", L("投稿开放和截止提醒（关注、要参加或感兴趣的会议）", "Submission opening and deadline reminders (conferences you follow, attend or are interested in)")],
+        ["newconf", L("我订阅的研究方向有新会议（在“截稿日历”里选择方向）", "New conferences in my fields (choose fields on the Deadlines page)")],
         ["forum", L("讨论区：有人回复我、@我、报告人回答我的问题、请我确认报告人身份", "Discussions: replies to me, mentions, the speaker answering my question, being named as a speaker")], ["meet", L("会场约见请求", "Meeting requests at conferences")]].map(function (k) {
         return '<label class="f-check wide"><input type="checkbox" name="email_' + k[0] + '"' + (!u.email_prefs || u.email_prefs[k[0]] ? " checked" : "") + "><span>" + esc(k[1]) + "</span></label>";
       }).join("") +
@@ -969,7 +993,7 @@
       body.show_email = f.show_email.checked;
       body.show_advisors = f.show_advisors.checked;
       body.show_students = f.show_students.checked;
-      body.email_prefs = { invite: f.email_invite.checked, friend: f.email_friend.checked, relation: f.email_relation.checked, photo: f.email_photo.checked, deadline: f.email_deadline.checked, forum: f.email_forum.checked, meet: f.email_meet.checked };
+      body.email_prefs = { invite: f.email_invite.checked, friend: f.email_friend.checked, relation: f.email_relation.checked, photo: f.email_photo.checked, deadline: f.email_deadline.checked, newconf: f.email_newconf.checked, forum: f.email_forum.checked, meet: f.email_meet.checked };
       body.cohort = Number(f.cohort.value) || null; body.degree = f.degree.value;
       CN.api("PUT", "/api/me", body).then(function (j) { CN.me = j.user; CN.toast(L("资料已保存", "Profile saved")); CN.renderNav(); CN.views.me(view, new URLSearchParams()); })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });

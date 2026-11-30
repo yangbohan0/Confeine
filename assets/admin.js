@@ -171,7 +171,7 @@
           }).join("") : '<li class="muted">' + esc(L("还没有检查过", "Not checked yet")) + "</li>") + "</ul>";
         $("#sclose").onclick = function () { box.hidden = true; };
         // Every deadline of one edition, by kind. Date-only entries mean the end of that day, Anywhere on Earth.
-        var DL_KINDS = [["abstract", L("摘要截止", "Abstract")], ["paper", L("论文截止", "Paper")], ["notification", L("录用通知", "Notification")],
+        var DL_KINDS = [["submission-open", L("投稿开放", "Submissions open")], ["abstract", L("摘要截止", "Abstract")], ["paper", L("论文截止", "Paper")], ["notification", L("录用通知", "Notification")],
           ["camera-ready", L("终稿截止", "Camera-ready")], ["registration", L("注册截止（早鸟）", "Registration (early)")]];
         box.querySelectorAll("[data-dl-edit]").forEach(function (b) {
           b.onclick = function () {
@@ -183,7 +183,7 @@
             dbox.innerHTML = '<form class="inline-form wrapy">' + DL_KINDS.map(function (k) {
               return '<label class="f"><span>' + esc(k[1]) + '</span><input type="date" name="' + k[0] + '" value="' + (known[k[0]] ? aoeDay(known[k[0]].utc) : "") + '"></label>';
             }).join("") + (others.length ? '<p class="muted small">' + esc(L("另有 " + others.length + " 个其他截止会保留：", "Kept as they are: ")) + esc(others.map(function (d) { return d.type + " " + d.utc.slice(0, 10); }).join(", ")) + "</p>" : "") +
-              '<p class="muted small">' + esc(L("日期按“地球上任何地方”（AoE）当天 23:59 计算。", "Dates count until 23:59 Anywhere on Earth.")) + '</p><button class="btn small" type="submit">' + esc(L("保存截止日期", "Save deadlines")) + "</button></form>";
+              '<p class="muted small">' + esc(L("截止日期按“地球上任何地方”（AoE）当天 23:59 计算，投稿开放按当天 0:00 计算。", "Deadlines count until 23:59 Anywhere on Earth; opening dates from 00:00.")) + '</p><button class="btn small" type="submit">' + esc(L("保存截止日期", "Save deadlines")) + "</button></form>";
             dbox.hidden = false;
             dbox.querySelector("form").onsubmit = function (ev) {
               ev.preventDefault();

@@ -5,12 +5,14 @@
   var DAY = 864e5;
 
   var CAT = {
+    open: ["投稿开放", "Submissions open"],
     abstract: ["摘要截止", "Abstract"], paper: ["论文截止", "Paper"], notification: ["录用通知", "Notification"],
     camera: ["终稿截止", "Camera-ready"], registration: ["注册截止", "Registration"], proposal: ["提案截止", "Proposals"], other: ["截止", "Deadline"],
   };
   // Same rules as server/deadlines.js: the many names organizers use, in a few kinds.
   function category(type) {
     var t = String(type || "").toLowerCase();
+    if (/\bopens?\b|opening|submissions? start|call opens/.test(t)) return "open";
     if (/camera|final (paper|version)|publication[- ]ready/.test(t)) return "camera";
     if (/notif|decision|accept/.test(t)) return "notification";
     if (/regist/.test(t)) return "registration";
@@ -23,9 +25,9 @@
   function label(type, cat) {
     cat = cat || category(type);
     var base = L(CAT[cat][0], CAT[cat][1]), t = String(type || "").toLowerCase();
-    var plain = { abstract: "abstract", paper: "paper", notification: "notification", camera: "camera-ready", registration: "registration", proposal: "proposal" };
+    var plain = { open: "submission-open", abstract: "abstract", paper: "paper", notification: "notification", camera: "camera-ready", registration: "registration", proposal: "proposal" };
     if (cat === "other") return type || base;
-    if (!t || t === plain[cat] || t === "submission" || t === "full paper") return base;
+    if (!t || cat === "open" || t === plain[cat] || t === "submission" || t === "full paper") return base;
     return base + " · " + t.replace(/\b(abstract|paper|deadline|proposals?)\b/g, "").replace(/\s+/g, " ").trim();
   }
   function leftText(ms) {
@@ -34,6 +36,14 @@
     if (d < DAY) { var h = Math.max(1, Math.round(d / 3600e3)); return L("还剩 " + h + " 小时", h + " h left"); }
     var n = Math.ceil(d / DAY);
     return L("还剩 " + n + " 天", n + (n === 1 ? " day" : " days") + " left");
+  }
+  // Submissions opening is a start, not a deadline.
+  function leftFor(ms, cat) {
+    if (cat !== "open") return leftText(ms);
+    var d = ms - CN.nowMs;
+    if (d <= 0) return L("已开放投稿", "Open now");
+    var n = Math.ceil(d / DAY);
+    return L(n + " 天后开放", "Opens in " + n + (n === 1 ? " day" : " days"));
   }
   function hm(ms) { var d = new Date(ms); return CN.pad(d.getHours()) + ":" + CN.pad(d.getMinutes()); }
   var WD = { zh: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"], en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] };
@@ -47,7 +57,7 @@
       CN.toast(on ? L("已关注，截止前会提醒你", "Following. We'll remind you before each deadline.") : L("已取消关注", "Unfollowed"));
     });
   }
-  CN.dl = { category: category, label: label, leftText: leftText, setFollow: setFollow, BELL: BELL };
+  CN.dl = { category: category, label: label, leftText: leftText, leftFor: leftFor, setFollow: setFollow, BELL: BELL };
 
   /* ============================================================ the page */
   CN.views.deadlines = function (view, query) {
@@ -77,7 +87,7 @@
       (narrow ? "" : '<div class="dl-seg" role="group"><a href="' + esc(href({ view: "", m: "" })) + '" class="' + (mode === "list" ? "on" : "") + '">' + esc(L("列表", "List")) + '</a><a href="' + esc(href({ view: "month", m: month })) + '" class="' + (mode === "month" ? "on" : "") + '">' + esc(L("月历", "Month")) + "</a></div>") +
       "</div>" +
       '<div class="toolbar dl-tools">' + CN.fieldPicker(field, { id: "dl-field", name: "field", any: L("全部领域", "All fields") }) +
-      '<select id="dl-cat"><option value="">' + esc(L("全部截止类型", "All deadline types")) + "</option>" + ["abstract", "paper", "notification", "camera", "registration", "proposal"].map(function (k) {
+      '<select id="dl-cat"><option value="">' + esc(L("全部截止类型", "All deadline types")) + "</option>" + ["open", "abstract", "paper", "notification", "camera", "registration", "proposal"].map(function (k) {
         return '<option value="' + k + '"' + (k === cat ? " selected" : "") + ">" + esc(L(CAT[k][0], CAT[k][1])) + "</option>";
       }).join("") + "</select>" +
       '<input id="dl-q" type="search" placeholder="' + esc(L("会议简称或名称", "Conference name")) + '" value="' + esc(text) + '"></div>' +
@@ -124,12 +134,12 @@
     }
     function row(x) {
       var c = confs[x.conf_id], d = new Date(x.ms), left = x.ms - CN.nowMs;
-      var cls = left < 0 ? "past" : left < 3 * DAY ? "urgent" : left < 14 * DAY ? "soon" : "";
+      var cls = x.cat === "open" ? (left < 0 ? "opened" : "") : left < 0 ? "past" : left < 3 * DAY ? "urgent" : left < 14 * DAY ? "soon" : "";
       return '<li class="dl-row ' + cls + '"><time class="dl-date" datetime="' + esc(x.utc) + '"><b>' + d.getDate() + "</b><small>" + esc(wd(d)) + "</small></time>" +
         '<a class="dl-what" href="#/c/' + encodeURIComponent(c.id) + '"><span class="dl-title"><b>' + esc(c.acronym + " " + c.year) + '</b><span class="dl-type cat-' + x.cat + '">' + esc(label(x.type, x.cat)) + "</span>" + why(x) + "</span>" +
         '<small class="dl-sub">' + esc(c.name) + "</small>" +
-        '<small class="dl-sub2">' + esc(CN.placeText(c) + " · " + CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + "</small></a>" +
-        '<span class="dl-left"><b>' + esc(leftText(x.ms)) + "</b><small>" + esc(hm(x.ms)) + "</small></span>" + (CN.me ? bell(c) : "") + "</li>";
+        '<small class="dl-sub2">' + esc(L("会议 ", "Conference ") + CN.fmtRange(c) + ", " + c.start.slice(0, 4) + " · " + CN.placeText(c)) + "</small></a>" +
+        '<span class="dl-left"><b>' + esc(leftFor(x.ms, x.cat)) + "</b><small>" + esc(hm(x.ms)) + "</small></span>" + (CN.me ? bell(c) : "") + "</li>";
     }
     function render() {
       if (mode === "month") return renderMonth();
@@ -293,14 +303,21 @@
       if (j.alerts.some(function (a) { return !a.seen; })) CN.api("POST", "/api/me/alerts/seen").then(function () { CN.pending.deadlines = 0; if (CN.renderBadge) CN.renderBadge(); }).catch(function () {});
       return '<section class="tag-requests dl-notices"><div class="panel-head"><h2>' + esc(L("投稿截止提醒", "Deadline reminders")) + '</h2><a class="small" href="#/deadlines">' + esc(L("打开日历 →", "Open calendar →")) + "</a></div>" +
         fresh.map(function (a) {
+          if (a.kind === "newconf") {
+            var nl = a.items.map(function (x) { return byId[x.conf_id]; }).filter(Boolean);
+            var one = nl.length === 1 ? nl[0] : null;
+            return '<a class="dl-notice' + (a.seen ? "" : " new") + '" href="' + (one ? "#/c/" + encodeURIComponent(one.id) : "#/deadlines?scope=all") + '">' + BELL + "<span><b>" +
+              esc(one ? L("你订阅的方向有新会议：" + one.acronym + " " + one.year, "New in your field: " + one.acronym + " " + one.year) : L("你订阅的方向新增 " + a.total + " 个会议", a.total + " new conferences in your fields")) + "</b><small>" +
+              esc(one ? L("会议 ", "Conference ") + CN.fmtRange(one) + ", " + one.start.slice(0, 4) + " · " + CN.placeText(one) : nl.slice(0, 5).map(function (c) { return c.acronym; }).join(", ")) + "</small></span></a>";
+          }
           if (a.kind === "digest") {
             var list = a.items.map(function (x) { return byId[x.conf_id]; }).filter(Boolean);
             var names = list.slice(0, 4).map(function (c) { return c.acronym; }).join(", ") + (list.length > 4 ? " …" : "");
             return '<a class="dl-notice' + (a.seen ? "" : " new") + '" href="#/deadlines">' + BELL + "<span><b>" + esc(L("你订阅的方向未来两周有 " + a.total + " 个截止", a.total + " deadline" + (a.total > 1 ? "s" : "") + " in your fields in the next two weeks")) + "</b><small>" + esc(names) + "</small></span></a>";
           }
           var c = byId[a.conf_id], ms = Date.parse(a.utc);
-          return '<a class="dl-notice' + (a.seen ? "" : " new") + (ms - CN.nowMs < 3 * DAY ? " urgent" : "") + '" href="#/c/' + encodeURIComponent(c.id) + '">' + BELL + "<span><b>" + esc(c.acronym + " " + c.year + " · " + label(a.type, a.cat)) + "</b><small>" +
-            esc(leftText(ms) + " · " + CN.fmtDateTime(ms)) + "</small></span></a>";
+          return '<a class="dl-notice' + (a.seen ? "" : " new") + (a.cat !== "open" && ms - CN.nowMs < 3 * DAY ? " urgent" : "") + '" href="#/c/' + encodeURIComponent(c.id) + '">' + BELL + "<span><b>" + esc(c.acronym + " " + c.year + " · " + label(a.type, a.cat)) + "</b><small>" +
+            esc((a.cat === "open" ? L("已开放", "Open now") : leftText(ms)) + " · " + CN.fmtDateTime(ms) + " · " + L("会议 ", "Conference ") + CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + "</small></span></a>";
         }).join("") + "</section>";
     }).catch(function () { return ""; });
   };

@@ -1604,3 +1604,16 @@ body.in-app:has(#view .today) .nav { display: none; }
 .in-app .conf-hero .chips .chip.light, .conf-phone .conf-hero .chips .chip.light { display: none; }
 .in-app .conf-actions, .conf-phone .conf-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .in-app .conf-actions .btn, .conf-phone .conf-actions .btn { flex: none; height: 38px; padding: 0 14px; font-size: var(--s-1); }
+
+/* Submission dates on the conference page, kept apart from the conference dates. */
+.conf-due { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 14px; }
+.conf-due span { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: var(--s-1); backdrop-filter: blur(6px); }
+.conf-due span:has(b) { background: var(--sun); color: #2b1d00; }
+.conf-due b { font-weight: 700; }
+.kd-note { margin: -2px 0 10px; }
+.key-dates li.kd-key { box-shadow: inset 0 0 0 2px var(--sun); }
+.kd-flag { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--sun); color: #2b1d00; font-style: normal; font-size: 11px; font-weight: 700; }
+.key-dates li.kd-open { background: var(--live-soft); }
+.key-dates li.kd-open small { color: #0d7149; }
+.cat-open { background: var(--live-soft); color: #0d7149; }
+.dl-row.opened .dl-left b { color: #0d7149; }
