@@ -52,7 +52,7 @@
       '<path d="M11 10 17.06 13.5 17.06 20.5 11 24 4.94 20.5 4.94 13.5Z"/><path d="M17.06 13.5 23.72 11.34 27.83 17 23.72 22.66 17.06 20.5"/></g>' +
       '<circle cx="11" cy="10" r="3.1" fill="var(--sun)"/><circle cx="27.83" cy="17" r="2.3" fill="var(--sun)"/></svg>' +
       '<span class="brand-name">Confeine</span></a>' +
-      '<nav class="nav-links">' + link("#/", "home", L("会议", "Conferences")) + link("#/scholars", "scholars", L("学者", "Scholars")) +
+      '<nav class="nav-links">' + link("#/", "home", L("会议", "Conferences")) + link("#/deadlines", "deadlines", L("截稿日历", "Deadlines")) + link("#/scholars", "scholars", L("学者", "Scholars")) +
       link("#/rank", "rank", L("排行榜", "Leaderboard")) +
       (CN.me ? link("#/messages", "messages", L("消息", "Messages"), '<span class="badge" id="nav-unread" hidden></span>') : "") +
       "</nav>" +
@@ -72,7 +72,7 @@
     if (lo) lo.addEventListener("click", function () {
       (CN.mobile ? CN.mobile.signOut() : Promise.resolve()).then(function () { return CN.api("POST", "/api/logout"); }).then(function () {
         if (CN.APP) CN.setToken(null);
-        CN.me = null; CN.unread = 0; CN.pending = { tags: 0, friends: 0, invites: 0, forum: 0 }; CN.myAttendance = {}; CN.watchRooms([]); location.hash = "#/"; route();
+        CN.me = null; CN.unread = 0; CN.pending = { tags: 0, friends: 0, invites: 0, deadlines: 0, forum: 0 }; CN.myAttendance = {}; CN.watchRooms([]); location.hash = "#/"; route();
       });
     });
   };
@@ -93,7 +93,7 @@
     var query = new URLSearchParams(qs.split("#")[0]);
     var parts = path.split("/").filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
     var name = parts[0] || "home", arg = parts.slice(1).join("/");
-    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", discuss: "discuss", topic: "topic" };
+    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", deadlines: "deadlines", discuss: "discuss", topic: "topic" };
     return { name: map[name] || "missing", arg: arg, query: query, path: path };
   }
 

@@ -279,7 +279,7 @@
       '<input type="file" id="photo-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label></div><div class="photo-grid" id="photos"></div></section>' +
       "</div>" +
       '<aside class="conf-side">' +
-      '<section class="panel"><h2>' + esc(L("投稿截止", "Deadlines")) + '</h2><ul class="deadlines" id="deadlines"></ul>' +
+      '<section class="panel"><h2>' + esc(L("投稿截止", "Deadlines")) + '</h2><ul class="deadlines" id="deadlines"></ul><div id="cfp-follow"></div>' +
       (link ? '<a class="btn block" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(L("会议官网 ↗", "Official website ↗")) + "</a>" : "") + "</section>" +
       '<section class="panel"><div class="panel-head"><h2>' + esc(L("参会学者", "Who's going")) + '</h2><span class="muted small" id="going-count"></span></div><div id="attendees"></div></section>' +
       '<section class="panel muted small">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已对照官网核实", "Dates checked on the official website")) + (c.verifiedOn ? esc(L("（" + c.verifiedOn.slice(0, 10) + "）", " (" + c.verifiedOn.slice(0, 10) + ")")) : "") +
@@ -294,11 +294,25 @@
     var now = CN.nowMs;
     $("#deadlines").innerHTML = (c.deadlines || []).length ? c.deadlines.map(function (d) {
       var ms = Date.parse(d.utc), left = Math.floor((ms - now) / 864e5), past = ms < now;
-      return '<li class="' + (past ? "past" : left < 14 ? "soon" : "") + '"><span>' + esc(d.type === "abstract" ? L("摘要截止", "Abstract") : L("论文截止", "Paper")) +
+      return '<li class="' + (past ? "past" : left < 14 ? "soon" : "") + '"><span>' + esc(CN.dl.label(d.type)) +
         (d.note ? " · " + esc(d.note) : "") + "</span><b>" + esc(CN.fmtDateTime(ms)) + "</b><small>" +
         esc(past ? L("已截止", "Closed") : left <= 0 ? L("今天截止", "Closes today") : L("还剩 " + left + " 天", left + " days left")) + "</small></li>";
     }).join("") : '<li class="muted">' + esc(L("暂无截止信息", "No deadlines listed")) + "</li>";
     if ($("#ics")) $("#ics").addEventListener("click", function () { icsDownload(c); });
+    // Follow this conference series: reminders before each deadline, this year and next (assets/deadlines.js).
+    var following = false;
+    function renderFollow() {
+      $("#cfp-follow").innerHTML = '<button type="button" class="btn ' + (following ? "ghost" : "sun") + ' small block dl-follow-btn" id="cfp-follow-btn" aria-pressed="' + following + '">' + CN.dl.BELL +
+        esc(following ? L("已关注截止提醒", "Following deadlines") : L("截止前提醒我", "Remind me before deadlines")) + "</button>" +
+        '<p class="muted small">' + esc(following ? L("截止前会在消息页提醒你，下一届也会继续提醒。", "We'll remind you on the Messages page, next year's edition too.") + " " : "") +
+        '<a href="#/deadlines">' + esc(L("打开投稿日历", "Open the deadline calendar")) + "</a></p>";
+    }
+    renderFollow();
+    if (CN.me) CN.api("GET", "/api/me/cfp").then(function (s) { following = s.series.some(function (x) { return x.series === c.series; }); if (view.isConnected) renderFollow(); }).catch(function () {});
+    $("#cfp-follow").addEventListener("click", function (e) {
+      if (!e.target.closest("#cfp-follow-btn") || !CN.requireLogin()) return;
+      CN.dl.setFollow(c.series, !following).then(function () { following = !following; renderFollow(); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
 
     var detail = null;
     function renderAttend() {
@@ -797,6 +811,7 @@
         (u.email_enabled === false ? " " + esc(L("（网站的发信服务开通后才会发送。）", "(Emails start once the site's mail service is set up.)")) : "") + "</p>" +
       [["invite", L("参会邀请", "Conference invitations")], ["friend", L("好友请求", "Friend requests")],
         ["relation", L("关系确认（导师、学生、同事等，以及学术谱系认领）", "Relationship confirmations (advisor, student, colleague…, and lineage claims)")], ["photo", L("照片标记", "Photo tags")],
+        ["deadline", L("投稿截止提醒（在“截稿日历”里选择关注什么）", "Deadline reminders (choose what to follow on the Deadlines page)")],
         ["forum", L("讨论区：有人回复我、@我、报告人回答我的问题、请我确认报告人身份", "Discussions: replies to me, mentions, the speaker answering my question, being named as a speaker")]].map(function (k) {
         return '<label class="f-check wide"><input type="checkbox" name="email_' + k[0] + '"' + (!u.email_prefs || u.email_prefs[k[0]] ? " checked" : "") + "><span>" + esc(k[1]) + "</span></label>";
       }).join("") +
@@ -857,7 +872,7 @@
       body.show_email = f.show_email.checked;
       body.show_advisors = f.show_advisors.checked;
       body.show_students = f.show_students.checked;
-      body.email_prefs = { invite: f.email_invite.checked, friend: f.email_friend.checked, relation: f.email_relation.checked, photo: f.email_photo.checked, forum: f.email_forum.checked };
+      body.email_prefs = { invite: f.email_invite.checked, friend: f.email_friend.checked, relation: f.email_relation.checked, photo: f.email_photo.checked, deadline: f.email_deadline.checked, forum: f.email_forum.checked };
       body.cohort = Number(f.cohort.value) || null; body.degree = f.degree.value;
       CN.api("PUT", "/api/me", body).then(function (j) { CN.me = j.user; CN.toast(L("资料已保存", "Profile saved")); CN.renderNav(); CN.views.me(view, new URLSearchParams()); })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
@@ -935,11 +950,11 @@
     loadRooms();
     // Things waiting for my answer: invitations, friend requests, photo tags.
     function loadNotices() {
-      Promise.all([CN.api("GET", "/api/invites"), CN.api("GET", "/api/me/tags")]).then(function (r) {
+      Promise.all([CN.api("GET", "/api/invites"), CN.api("GET", "/api/me/tags"), CN.dl.notices()]).then(function (r) {
         var invites = r[0].invites, tags = r[1].pending;
         CN.pending.invites = invites.length; CN.pending.tags = tags.length; if (CN.renderBadge) CN.renderBadge();
         var box = $("#tag-requests"); if (!box) return;
-        var html = "";
+        var html = r[2] || "";
         if (invites.length) html += '<section class="tag-requests"><h2>' + esc(L("会议邀请", "Conference invitations")) + "</h2>" + invites.map(function (v) {
           var c = v.conf ? CN.remember([v.conf])[0] : null;
           return '<div class="tag-req">' + (c ? '<a href="#/c/' + encodeURIComponent(c.id) + '">' + CN.coverHtml(c, "mini") + "</a>" : "<span></span>") + '<div><p class="small">' +
