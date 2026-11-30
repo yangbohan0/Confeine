@@ -15,7 +15,7 @@
       return;
     }
     var tab = query.get("tab") || "review";
-    var TABS = [["review", L("审核队列", "Review queue")], ["submissions", L("学者投稿", "Submissions")], ["reports", L("举报处理", "Reports")], ["coaching", L("投稿咨询", "Coaching")], ["series", L("会议系列", "Series")],
+    var TABS = [["review", L("审核队列", "Review queue")], ["submissions", L("会议提交", "Submissions")], ["reports", L("举报处理", "Reports")], ["coaching", L("投稿咨询", "Coaching")], ["series", L("会议系列", "Series")],
       ["new", L("新建系列", "New series")], ["sources", L("发现来源", "Discovery sources")], ["programme", L("会议日程", "Programme")], ["coverage", L("学科覆盖", "Coverage")]];
     view.innerHTML = '<div class="wrap page"><div class="page-head admin-head"><div><p class="eyebrow">Confeine</p><h1>' + esc(L("数据中心", "Data center")) +
       '</h1><p class="muted">' + esc(L("核心会议数据库：追踪程序的发现、学者投稿和会议系列都在这里管理。", "The core conference database: tracker findings, submissions and series.")) + "</p></div>" +
@@ -29,7 +29,7 @@
         function st(n, label, warn) { return '<div class="ov' + (warn && n ? " warn" : "") + '"><b>' + n + "</b><span>" + esc(label) + "</span></div>"; }
         $("#ov").innerHTML = st(o.series, L("会议系列", "series")) + st(o.tracked, L("自动追踪中", "tracked")) + st(o.upcoming, L("即将举办的届次", "upcoming editions")) +
           st(o.verified30, L("30 天内官网核实", "verified in 30 days")) + st(o.reviews, L("待审核发现", "findings to review"), true) +
-          st(o.submissions, L("待审投稿", "submissions to review"), true) + st(o.reports, L("待处理举报", "open reports"), true) + st(o.coaching || 0, L("新的投稿咨询", "new coaching requests"), true) + st(o.checks24h, L("24 小时内检查网页", "pages checked in 24h")) + st(o.sources, L("发现来源", "discovery sources"));
+          st(o.submissions, L("待审会议提交", "submissions to review"), true) + st(o.reports, L("待处理举报", "open reports"), true) + st(o.coaching || 0, L("新的投稿咨询", "new coaching requests"), true) + st(o.checks24h, L("24 小时内检查网页", "pages checked in 24h")) + st(o.sources, L("发现来源", "discovery sources"));
         if (tab === "coverage") coverage(o);
       });
     }
@@ -90,28 +90,75 @@
       };
     }
 
-    /* ---------------- submissions ---------------- */
-    function submissions() {
-      CN.api("GET", "/api/admin/submissions?status=pending").then(function (j) {
-        if (!j.submissions.length) { body.innerHTML = '<div class="empty"><h3>' + esc(L("没有待审核的投稿", "No submissions waiting")) + "</h3></div>"; return; }
-        body.innerHTML = '<div class="review-list">' + j.submissions.map(function (s) {
-          var d = s.data;
-          return '<article class="review" data-sid="' + s.id + '"><div class="review-top"><span class="chip">' + esc(L("学者投稿", "Submission")) + "</span><b>" + esc(d.acronym + " " + d.start.slice(0, 4)) +
-            '</b><span class="muted small">' + esc(d.name + " · " + fieldSubLabel(d.field, d.sub)) + "</span></div>" +
-            '<div class="review-body"><p><b>' + esc(dateRange(d)) + "</b> · " + esc(placeOf(d)) + " · " + esc(d.mode) + "</p>" +
-            "<p>" + esc(L("主办：", "Organizer: ") + (d.organizer || "—")) + " · " + esc(L("提交人：", "By: ") + (s.user ? s.user.name : "?")) + "</p>" +
-            (d.image ? '<img class="sub-poster" src="' + esc(d.image) + '" alt="">' : "") +
-            '<a href="' + esc(CN.safeUrl(d.link) || "#") + '" target="_blank" rel="noopener" class="small">' + esc(L("打开官网核对 ↗", "Check the official website ↗")) + "</a></div>" +
-            '<div class="row-actions"><input class="note" placeholder="' + esc(L("审核意见（可选，提交人可见）", "Note to submitter (optional)")) + '"><button class="btn small" data-sact="approve">' + esc(L("通过", "Approve")) +
-            '</button><button class="btn ghost small" data-sact="reject">' + esc(L("拒绝", "Reject")) + "</button></div></article>";
+    /* ---------------- submissions: new listings and updates from organizers ---------------- */
+    function submissions(status) {
+      status = status || query.get("status") || "pending";
+      var ROLE = { chair: L("大会/程序主席", "Chair"), committee: L("委员会成员", "Committee member"), secretariat: L("秘书处", "Secretariat"), society: L("主办机构人员", "Society staff"), other: L("其他主办方人员", "Other organizer") };
+      var DLN = { "submission-open": L("投稿开放", "Submissions open"), abstract: L("摘要截止", "Abstract"), paper: L("论文截止", "Paper"), notification: L("录用通知", "Notification"), "camera-ready": L("终稿", "Camera-ready"), registration: L("注册截止", "Registration") };
+      var FIELD = { name: L("全称", "Full name"), organizer: L("主办单位", "Organizer"), start: L("开幕", "Start"), end: L("闭幕", "End"), city: L("城市", "City"), country: L("国家", "Country"), mode: L("形式", "Format"),
+        venue: L("会场", "Venue"), link: L("官网", "Website"), cfp_link: L("征稿页", "Call for papers"), reg_link: L("注册页", "Registration"), about: L("简介", "Overview"), programme: L("日程条数", "Programme items"), image: L("图片", "Image") };
+      var sub = '<div class="subtabs">' + [["pending", L("待审核", "Pending")], ["approved", L("已通过", "Approved")], ["rejected", L("未通过", "Rejected")], ["organizers", L("主办方账号", "Organizer accounts")]].map(function (t) {
+        return '<a class="' + (status === t[0] ? "on" : "") + '" href="#/?tab=submissions&status=' + t[0] + '">' + esc(t[1]) + "</a>"; }).join("") + "</div>";
+      if (status === "organizers") return organizerAccounts(sub);
+      CN.api("GET", "/api/admin/submissions?status=" + status).then(function (j) {
+        if (!j.submissions.length) { body.innerHTML = sub + '<div class="empty"><h3>' + esc(status === "pending" ? L("没有待审核的提交", "No submissions waiting") : L("暂无记录", "Nothing here yet")) + "</h3></div>"; return; }
+        var link = function (u, t) { return CN.safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t || u) + " ↗</a>" : "—"; };
+        body.innerHTML = sub + '<div class="review-list">' + j.submissions.map(function (s) {
+          var d = s.data, dls = Object.keys(d.deadlines || {});
+          var who = (s.user ? s.user.name : "?") + (d.role ? " · " + (ROLE[d.role] || d.role) : s.manager ? "" : " · " + L("非主办方", "not an organizer")) + (s.manager ? " · " + L("已确认的主办方", "confirmed organizer") : "");
+          var facts = '<dl class="sub-facts">' +
+            "<div><dt>" + esc(L("日期", "Dates")) + "</dt><dd>" + esc(dateRange(d)) + "</dd></div>" +
+            "<div><dt>" + esc(L("地点", "Place")) + "</dt><dd>" + esc([d.venue, placeOf(d)].filter(Boolean).join(" · ") || "—") + " · " + esc(d.mode) + "</dd></div>" +
+            "<div><dt>" + esc(L("主办", "Organizer")) + "</dt><dd>" + esc(d.organizer || "—") + "</dd></div>" +
+            "<div><dt>" + esc(L("官网", "Website")) + "</dt><dd>" + link(d.link) + "</dd></div>" +
+            (d.cfp_link ? "<div><dt>" + esc(L("征稿页", "CFP")) + "</dt><dd>" + link(d.cfp_link) + "</dd></div>" : "") +
+            (d.reg_link ? "<div><dt>" + esc(L("注册页", "Registration")) + "</dt><dd>" + link(d.reg_link) + "</dd></div>" : "") +
+            "<div><dt>" + esc(L("投稿时间线", "Timeline")) + "</dt><dd>" + (dls.length ? dls.map(function (k) { return esc((DLN[k] || k) + " " + d.deadlines[k]); }).join("<br>") : "—") + "</dd></div>" +
+            "<div><dt>" + esc(L("日程", "Programme")) + "</dt><dd>" + (Array.isArray(d.talks) ? esc(L(d.talks.length + " 条", d.talks.length + " items") + (d.tz ? " · " + d.tz : "")) : "—") + "</dd></div>" +
+            "<div><dt>" + esc(L("提交人", "Sent by")) + "</dt><dd>" + esc(who) + (d.contact_email ? '<br><a href="mailto:' + esc(d.contact_email) + '">' + esc((d.contact_name ? d.contact_name + " · " : "") + d.contact_email) + "</a>" : "") + "</dd></div></dl>";
+          var changes = s.changes ? '<div class="sub-diff"><b>' + esc(L("改动", "Changes")) + "</b>" + (s.changes.length ? "<table>" + s.changes.map(function (c) {
+            var k = c.field.indexOf("deadline:") === 0 ? DLN[c.field.slice(9)] || c.field : FIELD[c.field] || c.field;
+            var cut = function (x) { return x.length > 160 ? x.slice(0, 157) + "…" : x; };
+            if (c.field === "programme") return "<tr><th>" + esc(L("日程", "Programme")) + '</th><td colspan="2">' + esc(L(c.from + " → " + c.to + " 条：修改 " + c.changed + "、新增 " + c.added + "、删除 " + c.removed,
+              c.from + " → " + c.to + " items: " + c.changed + " changed, " + c.added + " added, " + c.removed + " removed")) + '<br><small class="muted">' + esc(L("通过后，收藏了被修改或取消报告的学者会收到通知。", "On approval, scholars who saved a changed or cancelled talk are notified.")) + "</small></td></tr>";
+            return "<tr><th>" + esc(k) + '</th><td class="was">' + esc(cut(c.from) || "—") + '</td><td class="now">' + esc(cut(c.to) || "—") + "</td></tr>"; }).join("") + "</table>"
+            : '<p class="muted small">' + esc(L("与当前信息相同", "No differences from the listing")) + "</p>") + "</div>" : "";
+          var prog = Array.isArray(d.talks) && d.talks.length ? '<details class="sub-prog"><summary>' + esc(L("查看日程（前 8 条）", "Programme (first 8 rows)")) + '</summary><table class="stable">' + d.talks.slice(0, 8).map(function (t) {
+            return "<tr><td>" + esc(t.start.replace("T", " ")) + "</td><td>" + esc(t.room) + "</td><td>" + esc(t.kind) + "</td><td>" + esc(t.title) + '<br><small class="muted">' + esc(t.speakers) + "</small></td></tr>"; }).join("") + "</table></details>" : "";
+          return '<article class="review" data-sid="' + s.id + '"><div class="review-top"><span class="chip' + (s.kind === "edit" ? " chip-top" : "") + '">' + esc(s.kind === "edit" ? L("信息更新", "Update") : L("新会议", "New listing")) + "</span><b>" + esc(d.acronym + " " + d.start.slice(0, 4)) +
+            '</b><span class="muted small">' + esc(d.name + " · " + fieldSubLabel(d.field, d.sub)) + "</span>" + (s.conf ? ' <a class="small" href="/#/c/' + encodeURIComponent(s.conf.id) + '" target="_blank" rel="noopener">' + esc(L("会议页", "Conference page")) + " ↗</a>" : "") + "</div>" +
+            (s.duplicate ? '<p class="sub-warn">' + esc(L("可能与已收录的会议重复：", "May duplicate a listed conference: ") + s.duplicate.acronym + " " + s.duplicate.year) + "</p>" : "") +
+            '<div class="review-body">' + facts + changes + (d.about && !s.changes ? '<p class="sub-about">' + esc(d.about) + "</p>" : "") + prog +
+            (d.note ? '<p class="small"><b>' + esc(L("备注：", "Note: ")) + "</b>" + esc(d.note) + "</p>" : "") +
+            (d.image ? '<img class="sub-poster" src="' + esc(CN.asset ? CN.asset(d.image) : d.image) + '" alt="">' : "") + "</div>" +
+            (s.status === "pending" ? '<div class="row-actions">' + (d.role ? '<label class="f-check"><input type="checkbox" class="grant" checked><span>' + esc(L("确认其主办方身份（之后可直接维护该会议）", "Confirm as an organizer of this conference")) + "</span></label>" : "") +
+              '<input class="note" placeholder="' + esc(L("审核意见（可选，提交人可见）", "Note to the sender (optional)")) + '"><button class="btn small" data-sact="approve">' + esc(L("通过并发布", "Approve and publish")) +
+              '</button><button class="btn ghost small" data-sact="reject">' + esc(L("不通过", "Reject")) + "</button></div>"
+              : '<p class="muted small">' + esc(STATUSN(s.status) + (s.reviewed_at ? " · " + s.reviewed_at.slice(0, 10) : "") + (s.review_note ? " · " + s.review_note : "")) + "</p>") + "</article>";
         }).join("") + "</div>";
       });
+      function STATUSN(x) { return x === "approved" ? L("已通过", "Approved") : L("未通过", "Rejected"); }
       body.onclick = function (e) {
         var b = e.target.closest("[data-sact]"); if (!b) return;
-        var card = b.closest(".review");
-        CN.api("POST", "/api/admin/submissions/" + card.dataset.sid + "/review", { action: b.dataset.sact, note: $(".note", card).value }).then(function () {
-          card.remove(); CN.toast(L("已处理", "Done")); overview(); CN.reloadData();
-        }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        var card = b.closest(".review"), grant = $(".grant", card);
+        b.disabled = true;
+        CN.api("POST", "/api/admin/submissions/" + card.dataset.sid + "/review", { action: b.dataset.sact, note: $(".note", card).value, grant: !!(grant && grant.checked) }).then(function () {
+          card.remove(); CN.toast(b.dataset.sact === "approve" ? L("已发布", "Published") : L("已处理", "Done")); overview(); CN.reloadData();
+        }).catch(function (err) { b.disabled = false; CN.toast(CN.errText(err), "bad"); });
+      };
+    }
+    function organizerAccounts(sub) {
+      CN.api("GET", "/api/admin/organizers").then(function (j) {
+        body.innerHTML = sub + (j.organizers.length ? '<div class="table-scroll"><table class="stable"><thead><tr><th>' + esc(L("会议", "Conference")) + "</th><th>" + esc(L("主办方", "Organizer")) + "</th><th>" + esc(L("身份", "Role")) + "</th><th>" + esc(L("联系邮箱", "Contact")) + "</th><th>" + esc(L("确认时间", "Since")) + "</th><th></th></tr></thead><tbody>" +
+          j.organizers.map(function (o) {
+            return "<tr><td>" + esc(o.conf.acronym ? o.conf.acronym + " " + o.conf.year : o.conf.id) + "</td><td>" + esc(o.user ? o.user.name : "?") + "</td><td>" + esc(o.role) + "</td><td>" + esc(o.contact_email) + "</td><td>" + esc((o.created_at || "").slice(0, 10)) +
+              '</td><td><button class="linkbtn small muted" data-revoke="' + esc(o.conf.id) + "/" + (o.user ? o.user.id : 0) + '">' + esc(L("取消身份", "Revoke")) + "</button></td></tr>";
+          }).join("") + "</tbody></table></div>" : '<div class="empty"><h3>' + esc(L("还没有确认的主办方", "No confirmed organizers yet")) + "</h3></div>");
+      });
+      body.onclick = function (e) {
+        var b = e.target.closest("[data-revoke]"); if (!b) return;
+        var parts = b.dataset.revoke.split("/");
+        CN.api("DELETE", "/api/admin/organizers/" + encodeURIComponent(parts[0]) + "/" + parts[1]).then(function () { b.closest("tr").remove(); CN.toast(L("已取消", "Revoked")); });
       };
     }
 
