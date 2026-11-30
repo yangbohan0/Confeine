@@ -408,6 +408,31 @@
       '<p class="bcard-brand">Confeine</p></div>';
   }
 
+  // The card someone sees after scanning: a formal, upright business card. Photo and name on top,
+  // the name large, title and institution smaller beneath; research areas and contacts below a rule.
+  function cardPortrait(k) {
+    var rows = [];
+    if (k.contact && k.contact.work_email) rows.push(["Email", '<a href="mailto:' + esc(k.contact.work_email) + '">' + esc(k.contact.work_email) + "</a>"]);
+    if (CN.safeUrl(k.homepage)) rows.push([L("主页", "Web"), '<a href="' + esc(k.homepage) + '" target="_blank" rel="noopener">' + esc(k.homepage.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")) + "</a>"]);
+    if (k.orcid) rows.push(["ORCID", '<a href="https://orcid.org/' + esc(k.orcid) + '" target="_blank" rel="noopener">' + esc(k.orcid) + "</a>"]);
+    var more = [];
+    if (CN.safeUrl(k.scholar_url)) more.push('<a href="' + esc(k.scholar_url) + '" target="_blank" rel="noopener">Google Scholar</a>');
+    if (CN.safeUrl(k.linkedin)) more.push('<a href="' + esc(k.linkedin) + '" target="_blank" rel="noopener">LinkedIn</a>');
+    if (CN.safeUrl(k.researchgate)) more.push('<a href="' + esc(k.researchgate) + '" target="_blank" rel="noopener">ResearchGate</a>');
+    if (more.length) rows.push([L("链接", "Links"), more.join(" · ")]);
+    var field = [CN.fieldName(k.field, k.sub)].concat(k.topics || []).filter(Boolean).slice(0, 3).join(" · ");
+    var place = [k.city, CN.countryName(k.country)].filter(Boolean).join(", ");
+    return '<article class="pcard"><div class="pcard-head">' + CN.avatar(k, 96) + "<h1>" + esc(k.name) + "</h1>" +
+      (k.title ? '<p class="pcard-title">' + esc(k.title) + "</p>" : "") +
+      (k.institution ? '<p class="pcard-inst">' + esc(k.institution) + (k.work_domain ? ' <span class="verified" title="' + esc(L("已验证工作邮箱 ", "Verified work email at ") + k.work_domain) + '">✓</span>' : "") + "</p>" : "") +
+      (place ? '<p class="pcard-place">' + esc(place) + "</p>" : "") + "</div>" +
+      '<div class="pcard-rule"><span></span></div>' +
+      (field ? '<p class="pcard-field">' + esc(field) + "</p>" : "") +
+      (k.metrics_verified && k.h_index ? '<p class="pcard-metrics"><span><b>' + esc(CN.num(k.citations)) + "</b>" + esc(L("引用", "citations")) + "</span><span><b>" + k.h_index + "</b>h-index</span></p>" : "") +
+      (rows.length ? '<dl class="pcard-rows">' + rows.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl>" : "") +
+      '<p class="pcard-brand">Confeine</p></article>';
+  }
+
   // My card: QR code for in-person exchange, a permanent link, and the cards I've collected.
   O.card = function (el) {
     if (!CN.me) { location.hash = "#/login?next=" + encodeURIComponent("/card"); return; }
@@ -540,8 +565,8 @@
       else if (j.live) act = (j.saved && f && f.status === "friends" ? '<p class="ok-line">✓ ' + esc(L("已交换名片，你们已是好友", "Cards exchanged. You're friends.")) + "</p>" :
         '<button class="btn sun" id="exchange">' + esc(L("交换名片并加为好友", "Exchange cards and connect")) + '</button><p class="small muted">' + esc(L("你们会互存名片，并直接成为好友。", "You'll save each other's cards and become friends.")) + "</p>");
       else act = (j.saved ? '<p class="ok-line">✓ ' + esc(L("已保存到你的名片夹", "Saved to your cards")) + "</p>" : '<label class="f-check"><input type="checkbox" id="also-friend"' + (f && f.status !== "none" ? " disabled" : " checked") + "><span>" + esc(L("同时发送好友请求", "Also send a friend request")) + '</span></label><button class="btn sun" id="exchange">' + esc(L("保存名片", "Save card")) + "</button>");
-      el.innerHTML = '<div class="wrap page card-view">' + cardFace(k) + '<div class="card-view-act">' + act +
-        (CN.me && !j.mine ? '<p class="small"><a href="#/u/' + k.id + '">' + esc(L("查看完整主页", "Full profile")) + '</a> · <a href="#/card">' + esc(L("我的名片夹", "My cards")) + "</a></p>" : "") + "</div></div>";
+      el.innerHTML = '<div class="card-view-bg"><div class="wrap page card-view">' + cardPortrait(k) + '<div class="card-view-act">' + act +
+        (CN.me && !j.mine ? '<p class="small"><a href="#/u/' + k.id + '">' + esc(L("查看完整主页", "Full profile")) + '</a> · <a href="#/card">' + esc(L("我的名片夹", "My cards")) + "</a></p>" : "") + "</div></div></div>";
       var ex = el.querySelector("#exchange");
       if (ex) ex.addEventListener("click", function () {
         var af = el.querySelector("#also-friend");
