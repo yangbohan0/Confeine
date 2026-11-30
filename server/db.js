@@ -196,6 +196,11 @@ const USER_COLUMNS = {
   email_deadline: "INTEGER NOT NULL DEFAULT 1",
   cal_token: "TEXT NOT NULL DEFAULT ''",
   cfp_digest_at: "INTEGER NOT NULL DEFAULT 0",
+  email_meet: "INTEGER NOT NULL DEFAULT 1",
+  // At the conference (server/onsite.js): minutes before a saved talk or meeting to remind me (0 = off),
+  // and the permanent link to my business card.
+  remind_minutes: "INTEGER NOT NULL DEFAULT 10",
+  card_token: "TEXT NOT NULL DEFAULT ''",
 };
 
 const EXTRA = `
@@ -252,6 +257,87 @@ CREATE TABLE IF NOT EXISTS email_queue (
   sent_at    INTEGER
 );
 CREATE INDEX IF NOT EXISTS email_queue_user ON email_queue(user_id, sent_at);
+-- At the conference (server/onsite.js). The programme: talks entered in the data center, times in UTC,
+-- shown in the conference's time zone. talk_changes keeps each move, new time and cancellation so
+-- everyone who saved a talk sees what changed.
+CREATE TABLE IF NOT EXISTS programme (
+  conf_id    TEXT PRIMARY KEY,
+  tz         TEXT NOT NULL DEFAULT '',
+  updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS talks (
+  id         INTEGER PRIMARY KEY,
+  conf_id    TEXT NOT NULL,
+  kind       TEXT NOT NULL DEFAULT 'talk',
+  title      TEXT NOT NULL,
+  session    TEXT NOT NULL DEFAULT '',
+  speakers   TEXT NOT NULL DEFAULT '',
+  abstract   TEXT NOT NULL DEFAULT '',
+  room       TEXT NOT NULL DEFAULT '',
+  link       TEXT NOT NULL DEFAULT '',
+  starts_at  INTEGER NOT NULL,
+  ends_at    INTEGER NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','cancelled')),
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS talks_conf ON talks(conf_id, starts_at);
+CREATE TABLE IF NOT EXISTS talk_saves (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  talk_id    INTEGER NOT NULL REFERENCES talks(id) ON DELETE CASCADE,
+  reminded   INTEGER NOT NULL DEFAULT 0,
+  seen_at    INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, talk_id)
+);
+CREATE INDEX IF NOT EXISTS talk_saves_talk ON talk_saves(talk_id);
+CREATE TABLE IF NOT EXISTS talk_changes (
+  id      INTEGER PRIMARY KEY,
+  talk_id INTEGER NOT NULL REFERENCES talks(id) ON DELETE CASCADE,
+  what    TEXT NOT NULL CHECK (what IN ('room','time','status')),
+  before  TEXT NOT NULL DEFAULT '',
+  after   TEXT NOT NULL DEFAULT '',
+  at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS talk_changes_talk ON talk_changes(talk_id);
+-- "I'm here" at a conference: seen by everyone there or only friends; open_to_meet lets others ask for a meeting.
+CREATE TABLE IF NOT EXISTS presence (
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  conf_id      TEXT NOT NULL,
+  visible      TEXT NOT NULL DEFAULT 'everyone' CHECK (visible IN ('everyone','friends')),
+  note         TEXT NOT NULL DEFAULT '',
+  open_to_meet INTEGER NOT NULL DEFAULT 1,
+  since        INTEGER NOT NULL,
+  PRIMARY KEY (user_id, conf_id)
+);
+CREATE INDEX IF NOT EXISTS presence_conf ON presence(conf_id);
+CREATE TABLE IF NOT EXISTS meetings (
+  id            INTEGER PRIMARY KEY,
+  conf_id       TEXT NOT NULL,
+  from_user     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  to_user       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  starts_at     INTEGER NOT NULL,
+  minutes       INTEGER NOT NULL DEFAULT 30,
+  place         TEXT NOT NULL DEFAULT '',
+  note          TEXT NOT NULL DEFAULT '',
+  reply         TEXT NOT NULL DEFAULT '',
+  status        TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','declined','cancelled')),
+  reminded_from INTEGER NOT NULL DEFAULT 0,
+  reminded_to   INTEGER NOT NULL DEFAULT 0,
+  created_at    TEXT NOT NULL,
+  answered_at   TEXT
+);
+CREATE INDEX IF NOT EXISTS meetings_to ON meetings(to_user, status);
+CREATE INDEX IF NOT EXISTS meetings_from ON meetings(from_user);
+-- Business cards I've collected: scanned in person (via 'scan', saved both ways) or opened from a link.
+CREATE TABLE IF NOT EXISTS card_contacts (
+  owner_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  contact_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  conf_id    TEXT NOT NULL DEFAULT '',
+  via        TEXT NOT NULL CHECK (via IN ('scan','link')),
+  note       TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (owner_id, contact_id)
+);
 CREATE TABLE IF NOT EXISTS email_tokens (
   token_hash TEXT PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
