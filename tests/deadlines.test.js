@@ -151,7 +151,7 @@ test("subscribed fields get a weekly round-up, not one reminder per deadline", a
   await register("dan");
   const s = (await call("dan", "PUT", "/api/me/cfp", { fields: [{ field: "cs", sub: "AI" }, { field: "cs", sub: "AI" }, { field: "nope" }] })).json;
   assert.deepEqual(s.fields, [{ field: "cs", sub: "AI" }]);
-  assert.ok((await call("dan", "GET", "/api/deadlines?scope=mine&q=zztc")).json.items.every((i) => i.why === "field"));
+  assert.equal((await call("dan", "GET", "/api/deadlines?scope=mine&q=zztc")).json.items.length, 0, "fields stay out of my calendar");
   app.runDeadlines(Date.now());
   let alerts = (await call("dan", "GET", "/api/me/alerts")).json.alerts;
   assert.equal(alerts.length, 1);

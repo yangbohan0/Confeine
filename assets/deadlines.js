@@ -148,9 +148,9 @@
       $("#dl-body").innerHTML = html + "</ul>";
     }
     function empty() {
-      var setup = mine && settings && !settings.fields.length && !settings.series.length;
+      var setup = mine && settings && !settings.series.length;
       $("#dl-body").innerHTML = '<div class="empty"><h3>' + esc(setup ? L("还没有关注任何会议或方向", "You're not following anything yet") : L("没有符合条件的截止日期", "No deadlines match")) + "</h3><p>" +
-        esc(setup ? L("在右边订阅你的研究方向，或在会议上点铃铛关注。你报名参加的会议也会自动出现在这里。", "Subscribe to your field on the right, or tap the bell on any conference. Conferences you're going to show up here too.")
+        esc(setup ? L("在“全部会议”里点铃铛关注会议，或在会议页选“我要参加”或“感兴趣”，它们的截止就会出现在这里。", "Tap the bell on a conference in All conferences, or mark yourself going or interested on its page, and its deadlines show up here.")
           : L("换个领域或类型试试。", "Try another field or deadline type.")) + "</p>" +
         (mine ? '<div class="row-actions"><a class="btn ghost" href="' + esc(hrefScope(false)) + '">' + esc(L("看全部会议的截止", "See all deadlines")) + "</a></div>" : "") + "</div>";
     }
@@ -202,7 +202,7 @@
         }).join("") : '<span class="muted small">' + esc(L("还没有订阅", "None yet")) + "</span>") + "</div>" +
         (hasMine ? '<button type="button" class="btn ghost small block" id="dl-addmine">+ ' + esc(L("订阅我的方向：", "Add my field: ") + CN.fieldName(me.field, me.sub)) + "</button>" : "") +
         '<div class="dl-addfield">' + CN.fieldPicker("", { id: "dl-newfield", name: "newfield", any: L("添加一个方向…", "Add a field…") }) + '<button type="button" class="btn small" id="dl-addfield">' + esc(L("订阅", "Add")) + "</button></div>" +
-        '<p class="muted small">' + esc(L("订阅的方向每周汇总一次未来两周的截止。", "Fields get a weekly round-up of what closes in the next two weeks.")) + "</p>" +
+        '<p class="muted small">' + esc(L("订阅的方向只会每周汇总一次未来两周的截止，不会加进你的日历；想加进日历，就关注那个会议。", "Fields get a weekly round-up of the next two weeks. They don't go into your calendar: follow a conference to add it.")) + "</p>" +
         '<h3 class="sub-h">' + esc(L("关注的会议", "Conferences I follow")) + "</h3>" +
         (s.series.length ? '<ul class="dl-follows">' + s.series.map(function (f) {
           var c = CN.remember([f.conf])[0];

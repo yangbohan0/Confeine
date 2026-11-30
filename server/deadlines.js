@@ -7,8 +7,9 @@
  *   - conferences they marked "going" or "interested" (unless they switch that off);
  *   - research fields or areas they subscribe to (cfp_fields).
  * Followed conferences get a reminder a chosen number of days before each deadline (default 7 and 1).
- * Subscribed fields are broad (a field can hold hundreds of conferences), so they get a weekly
- * round-up of what closes in the next two weeks instead of one reminder per deadline.
+ * Only those (followed, going, interested) appear in "my" calendar and the calendar feed.
+ * Subscribed fields are broad (a field can hold hundreds of conferences), so they only get a weekly
+ * round-up of what closes in the next two weeks.
  * Reminders show on the Messages page, update the badge, go to phones, and are emailed through
  * server/notify.js (kind "deadline"). A private calendar feed (/cal/<token>.ics) carries the
  * same deadlines into Google, Apple or Outlook calendars.
@@ -132,7 +133,9 @@ CREATE INDEX IF NOT EXISTS cfp_alerts_user ON cfp_alerts(user_id, seen);`);
       if (p.cat && d.cat !== p.cat) continue;
       if (text && !(c.acronym + " " + c.name + " " + (c.city || "")).toLowerCase().includes(text)) continue;
       const why = it ? reason(c, it) : null;
-      if (p.scope === "mine" && !why) continue;
+      // "Mine" (and my calendar feed) holds only conferences I chose: followed, going or interested.
+      // Subscribed fields only feed the weekly round-up.
+      if (p.scope === "mine" && (!why || why === "field")) continue;
       total++;
       if (out.length < p.limit) out.push({ conf_id: c.id, type: d.type, cat: d.cat, utc: d.utc, note: d.note, why, followed: !!(it && it.series.has(c.series)) });
     }
@@ -258,7 +261,7 @@ CREATE INDEX IF NOT EXISTS cfp_alerts_user ON cfp_alerts(user_id, seen);`);
     for (const d of allDeadlines()) {
       if (d.ms < nowMs - 60 * DAY) continue;
       const why = reason(d.c, it);
-      if (!why) continue;
+      if (!why || why === "field") continue;
       const c = d.c, [, en] = CAT_NAME[d.cat];
       const label = d.cat === "other" || (d.cat !== "paper" && d.type.toLowerCase() !== d.cat) ? d.type : en;
       if (why !== "field") confs.set(c.id, c);
