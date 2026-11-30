@@ -212,7 +212,7 @@ CREATE INDEX IF NOT EXISTS cfp_alerts_user ON cfp_alerts(user_id, seen);`);
         const r = insertAlert.run(uid, "digest", "", "", new Date(nowMs).toISOString().slice(0, 10), soon.length, JSON.stringify(items), nowMs);
         if (!r.changes) continue;
         const names = [...new Set(soon.map((d) => d.c.acronym))].slice(0, 6).join(", ") + (soon.length > 6 ? " …" : "");
-        const zh = `你订阅的方向未来两周有 ${soon.length} 个投稿截止：${names}`;
+        const zh = `您订阅的方向未来两周有 ${soon.length} 个投稿截止：${names}`;
         const en = `${soon.length} deadline${soon.length > 1 ? "s" : ""} in your fields in the next two weeks: ${names}`;
         nudge(uid, { title: "Confeine", body: en, data: { link: "#/deadlines" },
           email: it.settings.email ? { kind: "deadline", actor: uid, ref: "digest:" + r.lastInsertRowid, zh, en, link: "#/deadlines" } : null });
@@ -253,7 +253,7 @@ CREATE INDEX IF NOT EXISTS cfp_alerts_user ON cfp_alerts(user_id, seen);`);
       if (!r.changes) continue;
       const names = mine.slice(0, 5).map((c) => `${c.acronym} ${c.year}`).join(", ") + (mine.length > 5 ? " …" : "");
       const one = mine.length === 1 ? mine[0] : null;
-      const zh = one ? `你订阅的方向有新会议：${names}（${confWhen(one).zh}）` : `你订阅的方向新增 ${mine.length} 个会议：${names}`;
+      const zh = one ? `您订阅的方向有新会议：${names}（${confWhen(one).zh}）` : `您订阅的方向新增 ${mine.length} 个会议：${names}`;
       const en = one ? `New conference in your field: ${names} (${confWhen(one).en})` : `${mine.length} new conferences in your fields: ${names}`;
       const want = q("SELECT email_newconf FROM users WHERE id = ?").get(uid).email_newconf;
       nudge(uid, { title: "Confeine", body: en, data: { link: one ? "#/c/" + one.id : "#/deadlines?scope=all" },

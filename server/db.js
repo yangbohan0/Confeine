@@ -236,6 +236,24 @@ CREATE TABLE IF NOT EXISTS reports (
   resolved_at TEXT
 );
 CREATE INDEX IF NOT EXISTS report_status ON reports(status, id);
+-- Submission coaching inquiries from a conference page ("Planning to submit here?"). Guests may send one too.
+CREATE TABLE IF NOT EXISTS coaching_requests (
+  id          INTEGER PRIMARY KEY,
+  user_id     INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  conf_id     TEXT NOT NULL,
+  name        TEXT NOT NULL,
+  email       TEXT NOT NULL,
+  institution TEXT NOT NULL DEFAULT '',
+  stage       TEXT NOT NULL DEFAULT '',
+  services    TEXT NOT NULL DEFAULT '[]',
+  message     TEXT NOT NULL DEFAULT '',
+  lang        TEXT NOT NULL DEFAULT 'en',
+  status      TEXT NOT NULL DEFAULT 'new',
+  admin_note  TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  updated_at  TEXT
+);
+CREATE INDEX IF NOT EXISTS coaching_status ON coaching_requests(status, id);
 CREATE TABLE IF NOT EXISTS devices (
   token      TEXT PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

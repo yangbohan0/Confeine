@@ -15,7 +15,7 @@
       return;
     }
     var tab = query.get("tab") || "review";
-    var TABS = [["review", L("审核队列", "Review queue")], ["submissions", L("学者投稿", "Submissions")], ["reports", L("举报处理", "Reports")], ["series", L("会议系列", "Series")],
+    var TABS = [["review", L("审核队列", "Review queue")], ["submissions", L("学者投稿", "Submissions")], ["reports", L("举报处理", "Reports")], ["coaching", L("投稿咨询", "Coaching")], ["series", L("会议系列", "Series")],
       ["new", L("新建系列", "New series")], ["sources", L("发现来源", "Discovery sources")], ["programme", L("会议日程", "Programme")], ["coverage", L("学科覆盖", "Coverage")]];
     view.innerHTML = '<div class="wrap page"><div class="page-head admin-head"><div><p class="eyebrow">Confeine</p><h1>' + esc(L("数据中心", "Data center")) +
       '</h1><p class="muted">' + esc(L("核心会议数据库：追踪程序的发现、学者投稿和会议系列都在这里管理。", "The core conference database: tracker findings, submissions and series.")) + "</p></div>" +
@@ -29,7 +29,7 @@
         function st(n, label, warn) { return '<div class="ov' + (warn && n ? " warn" : "") + '"><b>' + n + "</b><span>" + esc(label) + "</span></div>"; }
         $("#ov").innerHTML = st(o.series, L("会议系列", "series")) + st(o.tracked, L("自动追踪中", "tracked")) + st(o.upcoming, L("即将举办的届次", "upcoming editions")) +
           st(o.verified30, L("30 天内官网核实", "verified in 30 days")) + st(o.reviews, L("待审核发现", "findings to review"), true) +
-          st(o.submissions, L("待审投稿", "submissions to review"), true) + st(o.reports, L("待处理举报", "open reports"), true) + st(o.checks24h, L("24 小时内检查网页", "pages checked in 24h")) + st(o.sources, L("发现来源", "discovery sources"));
+          st(o.submissions, L("待审投稿", "submissions to review"), true) + st(o.reports, L("待处理举报", "open reports"), true) + st(o.coaching || 0, L("新的投稿咨询", "new coaching requests"), true) + st(o.checks24h, L("24 小时内检查网页", "pages checked in 24h")) + st(o.sources, L("发现来源", "discovery sources"));
         if (tab === "coverage") coverage(o);
       });
     }
@@ -45,6 +45,7 @@
     else if (tab === "new") newSeries();
     else if (tab === "sources") sources();
     else if (tab === "reports") reports();
+    else if (tab === "coaching") coaching(query.get("status") || "new");
     else if (tab === "programme") programme(query.get("conf"));
 
     /* ---------------- review queue ---------------- */
@@ -253,6 +254,40 @@
     }
 
     /* ---------------- reports ---------------- */
+    /* ---------------- submission coaching inquiries (from conference pages) ---------------- */
+    function coaching(status) {
+      var STAGE = { idea: L("还在构思", "Idea or outline"), drafting: L("正在写", "Writing"), draft_ready: L("初稿已完成", "Draft ready"), revising: L("修改或重投", "Revising"), accepted: L("已录用，准备报告", "Accepted, preparing talk") };
+      var SERV = { review: L("稿件评审", "Manuscript review"), fit: L("会议定位", "Fit for the conference"), language: L("英语润色", "English editing"), presentation: L("报告辅导", "Talk coaching"), other: L("其他", "Other") };
+      var ST = [["new", L("新的", "New")], ["contacted", L("已联系", "Contacted")], ["closed", L("已结束", "Closed")], ["all", L("全部", "All")]];
+      CN.api("GET", "/api/admin/coaching" + (status === "all" ? "" : "?status=" + status)).then(function (j) {
+        var head = '<div class="chips coach-filter">' + ST.map(function (s) { return '<a class="chip' + (s[0] === status ? " chip-top" : "") + '" href="#/?tab=coaching&status=' + s[0] + '">' + esc(s[1]) + "</a>"; }).join("") + "</div>";
+        if (!j.requests.length) { body.innerHTML = head + '<div class="empty"><h3>' + esc(L("没有咨询", "No requests")) + "</h3><p>" + esc(L("学者在会议页点“预约投稿咨询”后，会出现在这里，同时发邮件到 COACHING_EMAIL（未设置时发给 ADMIN_EMAILS）。", "Requests from \u201cRequest a consultation\u201d on conference pages show up here and are emailed to COACHING_EMAIL (or ADMIN_EMAILS).")) + "</p></div>"; return; }
+        body.innerHTML = head + '<div class="review-list">' + j.requests.map(function (r) {
+          var c = r.conf || {}, days = Math.floor((Date.now() - Date.parse(r.created_at)) / 864e5);
+          var nd = (c.deadlines || []).map(function (d) { return Date.parse(d.utc); }).filter(function (ms) { return ms > Date.now(); }).sort()[0];
+          var subject = encodeURIComponent("Confeine: your " + (c.acronym ? c.acronym + " " + c.year + " " : "") + "submission");
+          return '<article class="review" data-cid="' + r.id + '"><div class="review-top"><span class="chip ' + (r.status === "new" ? "warn-chip" : "") + '">' + esc((ST.filter(function (s) { return s[0] === r.status; })[0] || [0, r.status])[1]) + "</span>" +
+            "<b>" + esc(r.name) + '</b><span class="muted small">' + esc([r.institution, r.lang === "zh" ? "中文" : "English", r.user_id ? L("已注册用户 #" + r.user_id, "member #" + r.user_id) : L("未注册访客", "guest")].filter(Boolean).join(" · ")) + "</span>" +
+            '<span class="conf-meter">' + esc(days ? L(days + " 天前", days + "d ago") : L("今天", "today")) + "</span></div>" +
+            '<div class="review-body"><p><a href="/#/c/' + encodeURIComponent(c.id) + '" target="_blank" rel="noopener"><b>' + esc(c.acronym ? c.acronym + " " + c.year : c.id) + "</b></a> " + esc(c.name || "") +
+            (nd ? ' <span class="muted small">' + esc(L("最近截止 ", "next deadline ") + new Date(nd).toISOString().slice(0, 10)) + "</span>" : "") + "</p>" +
+            "<p>" + esc(L("进展：", "Stage: ") + (STAGE[r.stage] || "—") + " · " + L("需要：", "Wants: ") + (r.services.map(function (x) { return SERV[x] || x; }).join(", ") || "—")) + "</p>" +
+            (r.message ? "<blockquote>" + esc(r.message) + "</blockquote>" : "") +
+            '<p><a href="mailto:' + esc(r.email) + "?subject=" + subject + '">' + esc(r.email) + "</a></p>" +
+            '<label class="f"><span>' + esc(L("内部备注", "Internal note")) + '</span><input data-cnote maxlength="1000" value="' + esc(r.admin_note || "") + '"></label></div>' +
+            '<div class="row-actions">' + (r.status !== "contacted" ? '<button class="btn small" data-cact="contacted">' + esc(L("标为已联系", "Mark contacted")) + "</button>" : "") +
+            (r.status !== "closed" ? '<button class="btn ghost small" data-cact="closed">' + esc(L("结束", "Close")) + "</button>" : '<button class="btn ghost small" data-cact="new">' + esc(L("重新打开", "Reopen")) + "</button>") +
+            '<button class="btn ghost small" data-cact="note">' + esc(L("保存备注", "Save note")) + "</button></div></article>";
+        }).join("") + "</div>";
+      });
+      body.onclick = function (e) {
+        var b = e.target.closest("[data-cact]"); if (!b) return;
+        var card = b.closest(".review"), act = b.dataset.cact, note = card.querySelector("[data-cnote]").value;
+        CN.api("POST", "/api/admin/coaching/" + card.dataset.cid, act === "note" ? { note: note } : { status: act, note: note }).then(function () {
+          CN.toast(L("已保存", "Saved")); overview(); if (act !== "note") coaching(status);
+        }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+      };
+    }
     function reports() {
       var REASON = { spam: L("垃圾信息", "Spam"), harassment: L("骚扰", "Harassment"), hate: L("仇恨", "Hate"), sexual: L("色情", "Sexual"), violence: L("暴力", "Violence"),
         impersonation: L("冒充", "Impersonation"), fake: L("虚假信息", "False info"), other: L("其他", "Other") };

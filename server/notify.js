@@ -74,10 +74,10 @@ function createNotifier({ db, mailer, publicUrl, delayMs, gapMs, isPending, log 
     const subject = items.length === 1
       ? `Confeine：${items[0].zh} / ${items[0].en}`
       : kinds.every((k) => k === "deadline") ? `Confeine：${items.length} 个投稿截止提醒 / ${items.length} deadline reminders`
-      : `Confeine：你有 ${items.length} 条待处理的提醒 / ${items.length} things are waiting for you`;
+      : `Confeine：您有 ${items.length} 条待处理的提醒 / You have ${items.length} pending notifications`;
     const line = (i) => `• ${i.zh}\n  ${i.en}\n  ${base}/${i.link.replace(/^\/+/, "")}`;
     const text = [
-      `${user.name}，你好：`, "", kinds.every((k) => k === "deadline" || k === "newconf") ? "会议和投稿提醒：" : kinds.includes("deadline") || kinds.includes("newconf") ? "下面这些事需要你留意：" : "下面这些事在等你：", "",
+      `${user.name}，您好：`, "", kinds.every((k) => k === "deadline" || k === "newconf") ? "会议和投稿提醒：" : kinds.includes("deadline") || kinds.includes("newconf") ? "以下事项需要您留意：" : "以下事项待您处理：", "",
       shown.map(line).join("\n\n"),
       more > 0 ? `\n……还有 ${more} 条 / and ${more} more` : null,
       "", `打开 Confeine 处理：${base}/#/messages`,

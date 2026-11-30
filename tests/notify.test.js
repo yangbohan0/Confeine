@@ -58,8 +58,8 @@ test("reminders wait, then go out together in one digest; the next one waits for
   assert.ok(mail, "one digest after the delay");
   assert.equal(mailsTo("bo").length, 1);
   assert.match(mail.subject, /2 /);
-  assert.match(mail.text, new RegExp(`ann 邀请你一起参加 ${UP.acronym}`));
-  assert.match(mail.text, /cy 想加你为好友/);
+  assert.match(mail.text, new RegExp(`ann 邀请您参加 ${UP.acronym}`));
+  assert.match(mail.text, /cy 请求添加您为好友/);
   assert.match(mail.text, /https:\/\/confeine\.test\/#\/friends/);
   assert.match(mail.headers["List-Unsubscribe"], /^<https:\/\/confeine\.test\/api\/email\/unsubscribe\?u=\d+&t=[\w-]+&k=all>$/);
 
@@ -70,8 +70,8 @@ test("reminders wait, then go out together in one digest; the next one waits for
   assert.equal(mailsTo("bo").length, 1, "held back by the gap");
   await app.flushEmails(later(GAP + DELAY + 5000));
   assert.equal(mailsTo("bo").length, 2);
-  assert.match(mailsTo("bo")[1].text, /dee 想加你为好友/);
-  assert.doesNotMatch(mailsTo("bo")[1].text, /cy 想加你为好友/, "already emailed");
+  assert.match(mailsTo("bo")[1].text, /dee 请求添加您为好友/);
+  assert.doesNotMatch(mailsTo("bo")[1].text, /cy 请求添加您为好友/, "already emailed");
   assert.ok(ann && cy);
 });
 
@@ -94,7 +94,7 @@ test("answered, withdrawn or blocked reminders are dropped before sending", asyn
   await call("eve", "PUT", `/api/friends/${fay.id}/relation`, { relation: "advisor" });
   await app.flushEmails(later(DELAY + 3000));
   assert.equal(mailsTo("fay").length, 1);
-  assert.match(mailsTo("fay")[0].text, /eve 请你确认你们的关系（你是 TA 的导师）/);
+  assert.match(mailsTo("fay")[0].text, /eve 请您确认双方的关系（您是其导师）/);
 });
 
 test("each kind can be switched off in settings; the unsubscribe link switches it off without signing in", async () => {
