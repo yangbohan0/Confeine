@@ -109,7 +109,8 @@ function createApp(opts = {}) {
       const data = {
         generated: build.generated, fields: build.fields, continents: build.continents, countries: build.countries,
         sources: (build.sources || []).concat([{ id: "community", name: "Submitted by scholars and organizers, reviewed by Confeine", url: null, license: null },
-          { id: "tracker", name: "Confeine tracker: checked on official websites", url: null, license: null }]),
+          { id: "tracker", name: "Confeine tracker: checked on official websites", url: null, license: null },
+          { id: "inspire", name: "INSPIRE-HEP conferences", url: "https://inspirehep.net/conferences", license: "CC0" }]),
         conferences: registry.listConferences(db, cutoff),
       };
       const byId = new Map(), images = new Set();
@@ -1494,9 +1495,13 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   route("GET", "/api/admin/review", (req, res, ctx, m, query) => {
     requireAdmin(ctx);
     const status = ["pending", "approved", "rejected"].includes(query.get("status")) ? query.get("status") : "pending";
+    // Where the findings came from: the tracker, discovery, or a bulk import (evidence.source).
+    const srcOf = "COALESCE(json_extract(r.evidence, '$.source'), CASE WHEN r.kind = 'new_series' THEN 'discovery' ELSE 'tracker' END)";
+    const source = str(query.get("source"), 40, "source");
     const rows = q(`SELECT r.*, s.key, s.acronym, s.name, s.field, s.sub FROM review_items r LEFT JOIN series s ON s.id = r.series_id
-                    WHERE r.status = ? ORDER BY r.confidence DESC, r.id DESC LIMIT 200`).all(status);
-    return { items: rows.map((r) => ({
+                    WHERE r.status = ? ${source ? `AND ${srcOf} = ?` : ""} ORDER BY r.confidence DESC, r.id DESC LIMIT 300`).all(...[status, source].filter(Boolean));
+    const sources = q(`SELECT ${srcOf} source, COUNT(*) n FROM review_items r WHERE r.status = ? GROUP BY 1 ORDER BY 2 DESC`).all(status);
+    return { sources, items: rows.map((r) => ({
       id: r.id, kind: r.kind, status: r.status, confidence: r.confidence, created_at: r.created_at, note: r.note,
       series: { id: r.series_id, key: r.key, acronym: r.acronym, name: r.name, field: r.field, sub: r.sub },
       proposal: registry.parseJson(r.proposal, {}), evidence: registry.parseJson(r.evidence, {}),
@@ -1504,31 +1509,61 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     })) };
   }, true);
 
-  route("POST", "/api/admin/review/(\\d+)", async (req, res, ctx, m) => {
-    requireAdmin(ctx);
-    const b = await json(req);
-    const item = q("SELECT * FROM review_items WHERE id = ?").get(+m[1]);
-    if (!item) throw new HttpError(404, "not_found");
+  // Approve or reject one finding. Imported proposals keep their deadlines and say where they came from.
+  function decideReview(item, b, user) {
+    if (item.status !== "pending") throw new HttpError(409, "already_reviewed");
+    const ev = registry.parseJson(item.evidence, {});
+    const imported = ev.source && ev.sourceId ? "import:" + ev.source : null;
+    // Dates from an open dataset count as verified only once the tracker finds them on the official website.
+    const verified = imported && !ev.official ? null : ev.url || null;
     if (b.action === "approve" && item.kind === "new_series") {
       const p = Object.assign(registry.parseJson(item.proposal, {}), cleanEdition(b.edits || {}, true), cleanSeries(pick(b.edits || {}, ["acronym", "name", "organizer", "field", "sub"])));
       if (!p.acronym || !p.name || !FIELD_SUBS[p.field]) throw new HttpError(400, "missing_name");
       if (isBlocked(p.link, p.organizer, p.name)) throw new HttpError(400, "blocked_organizer");
       let website = "";
       try { website = new URL(p.link).origin + "/"; } catch { /* no link */ }
-      const sid = registry.createSeries(db, { acronym: p.acronym, name: registry.seriesName(p.name), organizer: p.organizer, website, field: p.field, sub: p.sub, origin: "discovered" });
-      registry.saveEdition(db, sid, { start: p.start, end: p.end, city: p.city, country: p.country, mode: p.mode, link: p.link,
-        verified_source: registry.parseJson(item.evidence, {}).url || p.link }, "discovered");
+      // A record page on the dataset's own site is not the conference website.
+      if (/inspirehep\.net/.test(website)) website = "";
+      const sid = registry.createSeries(db, { acronym: p.acronym, name: registry.seriesName(p.name), organizer: p.organizer, website, field: p.field, sub: p.sub, origin: imported || "discovered" });
+      registry.saveEdition(db, sid, { start: p.start, end: p.end, city: p.city, country: p.country, mode: p.mode, link: p.link, deadlines: p.deadlines || [],
+        verified_source: verified === null && imported ? null : verified || p.link }, imported || "discovered");
       q("UPDATE review_items SET series_id = ? WHERE id = ?").run(sid, item.id);
       touchRegistry();
     } else if (b.action === "approve") {
       const p = Object.assign(registry.parseJson(item.proposal, {}), cleanEdition(b.edits || {}, true));
       registry.saveEdition(db, item.series_id, { id: item.edition_id || undefined, start: p.start, end: p.end, city: p.city, country: p.country,
-        mode: p.mode, link: p.link, verified_source: registry.parseJson(item.evidence, {}).url || p.link }, b.edits ? "admin" : "tracker");
+        mode: p.mode, link: p.link, deadlines: p.deadlines, verified_source: verified === null && imported ? null : verified || p.link }, b.edits ? "admin" : imported || "tracker");
       touchRegistry();
     } else if (b.action !== "reject") throw new HttpError(400, "invalid_action");
     q("UPDATE review_items SET status = ?, note = ?, reviewer_id = ?, reviewed_at = ? WHERE id = ?")
-      .run(b.action === "approve" ? "approved" : "rejected", str(b.note, 300, "note"), ctx.user.id, now(), item.id);
+      .run(b.action === "approve" ? "approved" : "rejected", str(b.note, 300, "note"), user.id, now(), item.id);
+  }
+
+  route("POST", "/api/admin/review/(\\d+)", async (req, res, ctx, m) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    const item = q("SELECT * FROM review_items WHERE id = ?").get(+m[1]);
+    if (!item) throw new HttpError(404, "not_found");
+    decideReview(item, b, ctx.user);
     return { ok: true };
+  }, true);
+
+  // Approve or reject many findings at once (e.g. every import from one source that looks right).
+  route("POST", "/api/admin/review/bulk", async (req, res, ctx) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    if (!["approve", "reject"].includes(b.action)) throw new HttpError(400, "invalid_action");
+    const ids = Array.isArray(b.ids) ? [...new Set(b.ids.map(Number).filter(Number.isInteger))].slice(0, 500) : [];
+    const out = { done: 0, failed: [] };
+    for (const id of ids) {
+      const item = q("SELECT * FROM review_items WHERE id = ?").get(id);
+      if (!item || item.status !== "pending") continue;
+      // Proposals without a usable acronym need a person to name them.
+      if (b.action === "approve" && item.kind === "new_series" && !/^[A-Za-z]/.test(registry.parseJson(item.proposal, {}).acronym || "")) { out.failed.push({ id, error: "missing_name" }); continue; }
+      try { decideReview(item, { action: b.action }, ctx.user); out.done++; }
+      catch (e) { out.failed.push({ id, error: e.code || e.message }); }
+    }
+    return out;
   }, true);
 
   function pick(o, keys) { const out = {}; for (const k of keys) if (k in o) out[k] = o[k]; return out; }

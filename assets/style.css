@@ -2110,3 +2110,7 @@ p.about-org.muted { display: block; }
 .org-sample-tl b { font-weight: 600; }
 .org-sample-foot { padding-top: 12px; margin-top: 12px !important; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); }
 @media (max-width: 900px) { .org-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; } .org-sample { max-width: 420px; } }
+.review-src { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.review-src > span { flex: 1; }
+.review-src .chip { cursor: pointer; }
+.review-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }

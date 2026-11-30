@@ -115,7 +115,7 @@
   function renderFoot() {
     var gen = CN.data && CN.data.generated ? CN.data.generated.slice(0, 10) : "";
     $("#foot").innerHTML = '<div class="wrap foot-row"><p><b>Confeine</b> · ' + esc(L("连接全球学术会议与参会学者。查询会议、结识同行、结伴出行。", "Academic conferences and the scholars attending them. Find conferences, meet colleagues and travel together.")) + "</p>" +
-      "<p>" + esc(L("会议数据：", "Conference data: ")) + '<a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener">CCF Deadlines</a> (MIT)' +
+      "<p>" + esc(L("会议数据：", "Conference data: ")) + '<a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener">CCF Deadlines</a> (MIT), <a href="https://inspirehep.net/conferences" target="_blank" rel="noopener">INSPIRE-HEP</a> (CC0)' +
       esc(L("，每周更新" + (gen ? "，最近 " + gen : ""), ", updated weekly" + (gen ? ", last " + gen : ""))) + " · " + esc(L("学术指标：", "Metrics: ")) +
       '<a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> · <a href="#/organizers">' + esc(L("主办方登记会议", "For organizers")) + "</a></p>" +
       '<p><a href="#/terms">' + esc(L("用户协议", "Terms of Use")) + '</a> · <a href="#/privacy">' + esc(L("隐私政策", "Privacy Policy")) + '</a> · <a href="#/support">' + esc(L("帮助与支持", "Help and support")) + "</a></p></div>";

@@ -1,0 +1,1832 @@
+{
+ "_comment": "Flagship meetings of learned societies, added as series for the Confeine tracker to follow (no dates here: the tracker reads them from the official website and proposes each edition for review). Load with: node --no-warnings server/importer/cli.js --source series",
+ "series": [
+  {
+   "acronym": "ERS Congress",
+   "name": "European Respiratory Society International Congress",
+   "organizer": "European Respiratory Society",
+   "website": "https://www.ersnet.org/congress-and-events/congress/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EASL Congress",
+   "name": "EASL Congress",
+   "organizer": "European Association for the Study of the Liver",
+   "website": "https://easl.eu/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "DDW",
+   "name": "Digestive Disease Week",
+   "organizer": "AASLD, AGA, ASGE and SSAT",
+   "website": "https://ddw.org/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "UEG Week",
+   "name": "UEG Week",
+   "organizer": "United European Gastroenterology",
+   "website": "https://ueg.eu/week",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ADA Scientific Sessions",
+   "name": "American Diabetes Association Scientific Sessions",
+   "organizer": "American Diabetes Association",
+   "website": "https://professional.diabetes.org/scientific-sessions",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EASD",
+   "name": "EASD Annual Meeting",
+   "organizer": "European Association for the Study of Diabetes",
+   "website": "https://www.easd.org/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ENDO",
+   "name": "ENDO, the Endocrine Society Annual Meeting",
+   "organizer": "Endocrine Society",
+   "website": "https://www.endocrine.org/meetings-and-events",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AHA Scientific Sessions",
+   "name": "American Heart Association Scientific Sessions",
+   "organizer": "American Heart Association",
+   "website": "https://professional.heart.org/en/meetings/scientific-sessions",
+   "field": "med",
+   "sub": "CARD",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EuroPCR",
+   "name": "EuroPCR",
+   "organizer": "PCR / European Association of Percutaneous Cardiovascular Interventions",
+   "website": "https://www.pcronline.com/Courses/EuroPCR",
+   "field": "med",
+   "sub": "CARD",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "TCT",
+   "name": "Transcatheter Cardiovascular Therapeutics",
+   "organizer": "Cardiovascular Research Foundation",
+   "website": "https://www.crf.org/tct",
+   "field": "med",
+   "sub": "CARD",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "JCS",
+   "name": "Annual Scientific Meeting of the Japanese Circulation Society",
+   "organizer": "Japanese Circulation Society",
+   "website": "https://www.j-circ.or.jp/",
+   "field": "med",
+   "sub": "CARD",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AAIC",
+   "name": "Alzheimer's Association International Conference",
+   "organizer": "Alzheimer's Association",
+   "website": "https://aaic.alz.org/",
+   "field": "med",
+   "sub": "NEURO",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ECTRIMS",
+   "name": "ECTRIMS Congress",
+   "organizer": "European Committee for Treatment and Research in Multiple Sclerosis",
+   "website": "https://ectrims.eu/",
+   "field": "med",
+   "sub": "NEURO",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "WSC",
+   "name": "World Stroke Congress",
+   "organizer": "World Stroke Organization",
+   "website": "https://www.world-stroke.org/",
+   "field": "med",
+   "sub": "NEURO",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AAD",
+   "name": "American Academy of Dermatology Annual Meeting",
+   "organizer": "American Academy of Dermatology",
+   "website": "https://www.aad.org/member/meetings-education/am",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EADV",
+   "name": "EADV Congress",
+   "organizer": "European Academy of Dermatology and Venereology",
+   "website": "https://eadv.org/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ATS",
+   "name": "American Thoracic Society International Conference",
+   "organizer": "American Thoracic Society",
+   "website": "https://conference.thoracic.org/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IDWeek",
+   "name": "IDWeek",
+   "organizer": "IDSA, SHEA, HIVMA, PIDS and SIDP",
+   "website": "https://idweek.org/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ESCMID Global",
+   "name": "ESCMID Global",
+   "organizer": "European Society of Clinical Microbiology and Infectious Diseases",
+   "website": "https://www.escmid.org/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AIDS",
+   "name": "International AIDS Conference",
+   "organizer": "International AIDS Society",
+   "website": "https://www.iasociety.org/",
+   "field": "med",
+   "sub": "PH",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "WCPH",
+   "name": "World Congress on Public Health",
+   "organizer": "World Federation of Public Health Associations",
+   "website": "https://www.wfpha.org/",
+   "field": "med",
+   "sub": "PH",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "APACPH",
+   "name": "APACPH International Conference",
+   "organizer": "Asia-Pacific Academic Consortium for Public Health",
+   "website": "https://www.apacph.org/",
+   "field": "med",
+   "sub": "PH",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ISPOR",
+   "name": "ISPOR Annual Conference",
+   "organizer": "ISPOR, the Professional Society for Health Economics and Outcomes Research",
+   "website": "https://www.ispor.org/conferences-education",
+   "field": "med",
+   "sub": "PH",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ISEE",
+   "name": "ISEE Annual Conference",
+   "organizer": "International Society for Environmental Epidemiology",
+   "website": "https://www.iseepi.org/",
+   "field": "med",
+   "sub": "PH",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ASHP Midyear",
+   "name": "ASHP Midyear Clinical Meeting",
+   "organizer": "American Society of Health-System Pharmacists",
+   "website": "https://www.ashp.org/",
+   "field": "med",
+   "sub": "PHARM",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "PharmSci 360",
+   "name": "AAPS PharmSci 360",
+   "organizer": "American Association of Pharmaceutical Scientists",
+   "website": "https://www.aaps.org/pharmsci360",
+   "field": "med",
+   "sub": "PHARM",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "SAGES",
+   "name": "SAGES Annual Meeting",
+   "organizer": "Society of American Gastrointestinal and Endoscopic Surgeons",
+   "website": "https://www.sages.org/",
+   "field": "med",
+   "sub": "SURG",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AATS",
+   "name": "AATS Annual Meeting",
+   "organizer": "American Association for Thoracic Surgery",
+   "website": "https://www.aats.org/",
+   "field": "med",
+   "sub": "SURG",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AAP NCE",
+   "name": "AAP National Conference and Exhibition",
+   "organizer": "American Academy of Pediatrics",
+   "website": "https://aapexperience.org/",
+   "field": "med",
+   "sub": "PED",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AANP",
+   "name": "AANP National Conference",
+   "organizer": "American Association of Nurse Practitioners",
+   "website": "https://www.aanp.org/",
+   "field": "med",
+   "sub": "NUR",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EAO",
+   "name": "EAO Congress",
+   "organizer": "European Association for Osseointegration",
+   "website": "https://eao.org/",
+   "field": "med",
+   "sub": "DENT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ECNP",
+   "name": "ECNP Congress",
+   "organizer": "European College of Neuropsychopharmacology",
+   "website": "https://www.ecnp.eu/",
+   "field": "med",
+   "sub": "PSYC",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "RANZCP",
+   "name": "RANZCP Congress",
+   "organizer": "Royal Australian and New Zealand College of Psychiatrists",
+   "website": "https://www.ranzcp.org/",
+   "field": "med",
+   "sub": "PSYC",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "RSNA",
+   "name": "RSNA Annual Meeting",
+   "organizer": "Radiological Society of North America",
+   "website": "https://www.rsna.org/annual-meeting",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ECR",
+   "name": "European Congress of Radiology",
+   "organizer": "European Society of Radiology",
+   "website": "https://www.myesr.org/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ERA Congress",
+   "name": "ERA Congress",
+   "organizer": "European Renal Association",
+   "website": "https://www.era-online.org/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "Kidney Week",
+   "name": "ASN Kidney Week",
+   "organizer": "American Society of Nephrology",
+   "website": "https://www.asn-online.org/education/kidneyweek/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ACR Convergence",
+   "name": "ACR Convergence",
+   "organizer": "American College of Rheumatology",
+   "website": "https://rheumatology.org/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EULAR",
+   "name": "EULAR Congress",
+   "organizer": "European Alliance of Associations for Rheumatology",
+   "website": "https://congress.eular.org/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "APLAR",
+   "name": "APLAR Congress",
+   "organizer": "Asia Pacific League of Associations for Rheumatology",
+   "website": "https://www.aplar.org/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "APASL",
+   "name": "APASL Annual Meeting",
+   "organizer": "Asian Pacific Association for the Study of the Liver",
+   "website": "https://www.apasl.info/",
+   "field": "med",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ASTRO",
+   "name": "ASTRO Annual Meeting",
+   "organizer": "American Society for Radiation Oncology",
+   "website": "https://www.astro.org/",
+   "field": "med",
+   "sub": "ONC",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "WCLC",
+   "name": "IASLC World Conference on Lung Cancer",
+   "organizer": "International Association for the Study of Lung Cancer",
+   "website": "https://wclc.iaslc.org/",
+   "field": "med",
+   "sub": "ONC",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "CSCO",
+   "name": "CSCO Annual Meeting",
+   "organizer": "Chinese Society of Clinical Oncology",
+   "website": "https://www.csco.org.cn/",
+   "field": "med",
+   "sub": "ONC",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "JSMO",
+   "name": "JSMO Annual Meeting",
+   "organizer": "Japanese Society of Medical Oncology",
+   "website": "https://www.jsmo.or.jp/",
+   "field": "med",
+   "sub": "ONC",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ISMB",
+   "name": "Intelligent Systems for Molecular Biology",
+   "organizer": "International Society for Computational Biology",
+   "website": "https://www.iscb.org/",
+   "field": "bio",
+   "sub": "GENE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "Plant Biology",
+   "name": "ASPB Plant Biology",
+   "organizer": "American Society of Plant Biologists",
+   "website": "https://plantbiology.aspb.org/",
+   "field": "bio",
+   "sub": "MOL",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "FEBS",
+   "name": "FEBS Congress",
+   "organizer": "Federation of European Biochemical Societies",
+   "website": "https://www.febs.org/",
+   "field": "bio",
+   "sub": "MOL",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IUBMB",
+   "name": "IUBMB Congress",
+   "organizer": "International Union of Biochemistry and Molecular Biology",
+   "website": "https://iubmb.org/",
+   "field": "bio",
+   "sub": "MOL",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "AGBT",
+   "name": "AGBT General Meeting",
+   "organizer": "Advances in Genome Biology and Technology",
+   "website": "https://www.agbt.org/",
+   "field": "bio",
+   "sub": "GENE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "PAG",
+   "name": "Plant and Animal Genome Conference",
+   "organizer": "PAG",
+   "website": "https://www.intlpag.org/",
+   "field": "bio",
+   "sub": "GENE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "FENS Forum",
+   "name": "FENS Forum of Neuroscience",
+   "organizer": "Federation of European Neuroscience Societies",
+   "website": "https://fens.org/",
+   "field": "bio",
+   "sub": "NEURO",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "OHBM",
+   "name": "OHBM Annual Meeting",
+   "organizer": "Organization for Human Brain Mapping",
+   "website": "https://www.humanbrainmapping.org/",
+   "field": "bio",
+   "sub": "NEURO",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "CNS",
+   "name": "Cognitive Neuroscience Society Annual Meeting",
+   "organizer": "Cognitive Neuroscience Society",
+   "website": "https://www.cogneurosociety.org/",
+   "field": "bio",
+   "sub": "NEURO",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "BES",
+   "name": "British Ecological Society Annual Meeting",
+   "organizer": "British Ecological Society",
+   "website": "https://www.britishecologicalsociety.org/",
+   "field": "bio",
+   "sub": "ECO",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ICCB",
+   "name": "International Congress for Conservation Biology",
+   "organizer": "Society for Conservation Biology",
+   "website": "https://conbio.org/",
+   "field": "bio",
+   "sub": "ECO",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ESEB",
+   "name": "ESEB Congress",
+   "organizer": "European Society for Evolutionary Biology",
+   "website": "https://eseb.org/",
+   "field": "bio",
+   "sub": "ECO",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "ATBC",
+   "name": "ATBC Annual Meeting",
+   "organizer": "Association for Tropical Biology and Conservation",
+   "website": "https://tropicalbio.org/",
+   "field": "bio",
+   "sub": "ECO",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IUMS",
+   "name": "IUMS Congress",
+   "organizer": "International Union of Microbiological Societies",
+   "website": "https://www.iums.org/",
+   "field": "bio",
+   "sub": "MICRO",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "ISME",
+   "name": "ISME Symposium",
+   "organizer": "International Society for Microbial Ecology",
+   "website": "https://www.isme-microbes.org/",
+   "field": "bio",
+   "sub": "MICRO",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "BPS",
+   "name": "Biophysical Society Annual Meeting",
+   "organizer": "Biophysical Society",
+   "website": "https://www.biophysics.org/",
+   "field": "bio",
+   "sub": "MOL",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "Protein Society",
+   "name": "Protein Society Annual Symposium",
+   "organizer": "The Protein Society",
+   "website": "https://www.proteinsociety.org/",
+   "field": "bio",
+   "sub": "MOL",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "RNA",
+   "name": "RNA Society Annual Meeting",
+   "organizer": "RNA Society",
+   "website": "https://www.rnasociety.org/",
+   "field": "bio",
+   "sub": "MOL",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "Tri-Societies",
+   "name": "ASA, CSSA, SSSA International Annual Meeting",
+   "organizer": "American Society of Agronomy, Crop Science Society of America, Soil Science Society of America",
+   "website": "https://www.acsmeetings.org/",
+   "field": "agri",
+   "sub": "CROP",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IHC",
+   "name": "International Horticultural Congress",
+   "organizer": "International Society for Horticultural Science",
+   "website": "https://www.ishs.org/",
+   "field": "agri",
+   "sub": "CROP",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "WCSS",
+   "name": "World Congress of Soil Science",
+   "organizer": "International Union of Soil Sciences",
+   "website": "https://www.iuss.org/",
+   "field": "agri",
+   "sub": "CROP",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "IRC",
+   "name": "International Rice Congress",
+   "organizer": "International Rice Research Institute",
+   "website": "https://www.irri.org/",
+   "field": "agri",
+   "sub": "CROP",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "ASABE AIM",
+   "name": "ASABE Annual International Meeting",
+   "organizer": "American Society of Agricultural and Biological Engineers",
+   "website": "https://www.asabe.org/",
+   "field": "agri",
+   "sub": "CROP",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "Entomology",
+   "name": "Entomology Annual Meeting",
+   "organizer": "Entomological Society of America",
+   "website": "https://www.entsoc.org/",
+   "field": "agri",
+   "sub": "CROP",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "Plant Health",
+   "name": "APS Plant Health Annual Meeting",
+   "organizer": "American Phytopathological Society",
+   "website": "https://www.apsnet.org/",
+   "field": "agri",
+   "sub": "CROP",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ICAE",
+   "name": "International Conference of Agricultural Economists",
+   "organizer": "International Association of Agricultural Economists",
+   "website": "https://www.iaae-agecon.org/",
+   "field": "agri",
+   "sub": "AGEC",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "EAAE",
+   "name": "EAAE Congress",
+   "organizer": "European Association of Agricultural Economists",
+   "website": "https://www.eaae.org/",
+   "field": "agri",
+   "sub": "AGEC",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AARES",
+   "name": "AARES Annual Conference",
+   "organizer": "Australasian Agricultural and Resource Economics Society",
+   "website": "https://www.aares.org.au/",
+   "field": "agri",
+   "sub": "AGEC",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "WPC",
+   "name": "World's Poultry Congress",
+   "organizer": "World's Poultry Science Association",
+   "website": "https://www.wpsa.com/",
+   "field": "agri",
+   "sub": "ANIM",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "IUFoST",
+   "name": "IUFoST World Food Science Congress",
+   "organizer": "International Union of Food Science and Technology",
+   "website": "https://iufost.org/",
+   "field": "agri",
+   "sub": "FOOD",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "EFFoST",
+   "name": "EFFoST International Conference",
+   "organizer": "European Federation of Food Science and Technology",
+   "website": "https://www.effost.org/",
+   "field": "agri",
+   "sub": "FOOD",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AOAC",
+   "name": "AOAC Annual Meeting",
+   "organizer": "AOAC International",
+   "website": "https://www.aoac.org/",
+   "field": "agri",
+   "sub": "FOOD",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IUFRO WC",
+   "name": "IUFRO World Congress",
+   "organizer": "International Union of Forest Research Organizations",
+   "website": "https://www.iufro.org/",
+   "field": "agri",
+   "sub": "FOR",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "ECC",
+   "name": "EuChemS Chemistry Congress",
+   "organizer": "European Chemical Society",
+   "website": "https://www.euchems.eu/",
+   "field": "chem",
+   "sub": "GEN",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "CCS Congress",
+   "name": "Chinese Chemical Society Congress",
+   "organizer": "Chinese Chemical Society",
+   "website": "https://www.chemsoc.org.cn/",
+   "field": "chem",
+   "sub": "GEN",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "CSJ",
+   "name": "CSJ Annual Meeting",
+   "organizer": "Chemical Society of Japan",
+   "website": "https://www.csj.jp/",
+   "field": "chem",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ECS Meeting",
+   "name": "ECS Meeting",
+   "organizer": "The Electrochemical Society",
+   "website": "https://www.electrochem.org/",
+   "field": "chem",
+   "sub": "MAT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "TMS",
+   "name": "TMS Annual Meeting and Exhibition",
+   "organizer": "The Minerals, Metals and Materials Society",
+   "website": "https://www.tms.org/",
+   "field": "chem",
+   "sub": "MAT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "MS&T",
+   "name": "Materials Science and Technology",
+   "organizer": "ACerS, AIST, ASM International and TMS",
+   "website": "https://www.matscitech.org/",
+   "field": "chem",
+   "sub": "MAT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IUMRS-ICAM",
+   "name": "IUMRS International Conference on Advanced Materials",
+   "organizer": "International Union of Materials Research Societies",
+   "website": "https://www.iumrs.org/",
+   "field": "chem",
+   "sub": "MAT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IUCr",
+   "name": "IUCr Congress and General Assembly",
+   "organizer": "International Union of Crystallography",
+   "website": "https://www.iucr.org/",
+   "field": "chem",
+   "sub": "GEN",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "ACA",
+   "name": "American Crystallographic Association Annual Meeting",
+   "organizer": "American Crystallographic Association",
+   "website": "https://www.amercrystalassn.org/",
+   "field": "chem",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "SciX",
+   "name": "SciX Conference",
+   "organizer": "Federation of Analytical Chemistry and Spectroscopy Societies",
+   "website": "https://www.scixconference.org/",
+   "field": "chem",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "Pittcon",
+   "name": "Pittcon Conference and Expo",
+   "organizer": "Pittcon",
+   "website": "https://pittcon.org/",
+   "field": "chem",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "DPG",
+   "name": "DPG Spring Meeting",
+   "organizer": "Deutsche Physikalische Gesellschaft",
+   "website": "https://www.dpg-physik.de/",
+   "field": "phys",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "JPS",
+   "name": "JPS Annual Meeting",
+   "organizer": "Physical Society of Japan",
+   "website": "https://www.jps.or.jp/",
+   "field": "phys",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "FiO",
+   "name": "Frontiers in Optics and Laser Science",
+   "organizer": "Optica",
+   "website": "https://www.frontiersinoptics.com/",
+   "field": "phys",
+   "sub": "OPT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "CLEO Europe",
+   "name": "CLEO/Europe-EQEC",
+   "organizer": "European Physical Society and Optica",
+   "website": "https://www.cleoeurope.org/",
+   "field": "phys",
+   "sub": "OPT",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "OFC",
+   "name": "Optical Fiber Communication Conference",
+   "organizer": "Optica, IEEE ComSoc and IEEE Photonics Society",
+   "website": "https://www.ofcconference.org/",
+   "field": "phys",
+   "sub": "OPT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "SPIE Optics + Photonics",
+   "name": "SPIE Optics + Photonics",
+   "organizer": "SPIE",
+   "website": "https://spie.org/conferences-and-exhibitions/optics-and-photonics",
+   "field": "phys",
+   "sub": "OPT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AAPPS-DPP",
+   "name": "AAPPS-DPP Conference",
+   "organizer": "Association of Asia Pacific Physical Societies, Division of Plasma Physics",
+   "website": "https://aappsdpp.org/",
+   "field": "phys",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EAS",
+   "name": "European Astronomical Society Annual Meeting",
+   "organizer": "European Astronomical Society",
+   "website": "https://eas.unige.ch/",
+   "field": "phys",
+   "sub": "ASTRO",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "SIAM AN",
+   "name": "SIAM Annual Meeting",
+   "organizer": "Society for Industrial and Applied Mathematics",
+   "website": "https://www.siam.org/conferences-events/",
+   "field": "math",
+   "sub": "APPL",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "MathFest",
+   "name": "MAA MathFest",
+   "organizer": "Mathematical Association of America",
+   "website": "https://maa.org/mathfest",
+   "field": "math",
+   "sub": "PURE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "CMS Winter",
+   "name": "CMS Winter Meeting",
+   "organizer": "Canadian Mathematical Society",
+   "website": "https://cms.math.ca/",
+   "field": "math",
+   "sub": "PURE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AustMS",
+   "name": "Annual Meeting of the Australian Mathematical Society",
+   "organizer": "Australian Mathematical Society",
+   "website": "https://www.austms.org.au/",
+   "field": "math",
+   "sub": "PURE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IMS",
+   "name": "IMS Annual Meeting",
+   "organizer": "Institute of Mathematical Statistics",
+   "website": "https://imstat.org/meetings-calendar/",
+   "field": "math",
+   "sub": "STAT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ISBA",
+   "name": "ISBA World Meeting",
+   "organizer": "International Society for Bayesian Analysis",
+   "website": "https://bayesian.org/",
+   "field": "math",
+   "sub": "STAT",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "RSS",
+   "name": "RSS International Conference",
+   "organizer": "Royal Statistical Society",
+   "website": "https://rss.org.uk/training-events/conference/",
+   "field": "math",
+   "sub": "STAT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ENAR",
+   "name": "ENAR Spring Meeting",
+   "organizer": "Eastern North American Region, International Biometric Society",
+   "website": "https://www.enar.org/",
+   "field": "math",
+   "sub": "STAT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IFORS",
+   "name": "IFORS Triennial Conference",
+   "organizer": "International Federation of Operational Research Societies",
+   "website": "https://www.ifors.org/",
+   "field": "math",
+   "sub": "OR",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "ISMP",
+   "name": "International Symposium on Mathematical Programming",
+   "organizer": "Mathematical Optimization Society",
+   "website": "https://www.mathopt.org/",
+   "field": "math",
+   "sub": "OR",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "ECCE",
+   "name": "IEEE Energy Conversion Congress and Exposition",
+   "organizer": "IEEE Power Electronics Society and IEEE Industry Applications Society",
+   "website": "https://www.ieee-ecce.org/",
+   "field": "eng",
+   "sub": "EE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IMS IEEE",
+   "name": "IEEE MTT-S International Microwave Symposium",
+   "organizer": "IEEE Microwave Theory and Technology Society",
+   "website": "https://ims-ieee.org/",
+   "field": "eng",
+   "sub": "EE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "VLSI",
+   "name": "Symposium on VLSI Technology and Circuits",
+   "organizer": "IEEE Electron Devices Society, IEEE Solid-State Circuits Society and JSAP",
+   "website": "https://www.vlsisymposium.org/",
+   "field": "eng",
+   "sub": "EE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ISCAS",
+   "name": "IEEE International Symposium on Circuits and Systems",
+   "organizer": "IEEE Circuits and Systems Society",
+   "website": "https://www.ieee-cas.org/",
+   "field": "eng",
+   "sub": "EE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IFAC WC",
+   "name": "IFAC World Congress",
+   "organizer": "International Federation of Automatic Control",
+   "website": "https://www.ifac-control.org/",
+   "field": "eng",
+   "sub": "EE",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "TENCON",
+   "name": "IEEE Region 10 Conference",
+   "organizer": "IEEE Region 10 (Asia-Pacific)",
+   "website": "https://www.ieeer10.org/",
+   "field": "eng",
+   "sub": "EE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "PVSC",
+   "name": "IEEE Photovoltaic Specialists Conference",
+   "organizer": "IEEE Electron Devices Society",
+   "website": "https://www.ieee-pvsc.org/",
+   "field": "eng",
+   "sub": "ENER",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EU PVSEC",
+   "name": "European Photovoltaic Solar Energy Conference and Exhibition",
+   "organizer": "WIP Renewable Energies",
+   "website": "https://www.photovoltaic-conference.com/",
+   "field": "eng",
+   "sub": "ENER",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IMECE",
+   "name": "ASME International Mechanical Engineering Congress and Exposition",
+   "organizer": "ASME",
+   "website": "https://event.asme.org/IMECE",
+   "field": "eng",
+   "sub": "ME",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "Turbo Expo",
+   "name": "ASME Turbo Expo",
+   "organizer": "ASME International Gas Turbine Institute",
+   "website": "https://event.asme.org/Turbo-Expo",
+   "field": "eng",
+   "sub": "ME",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ICAS",
+   "name": "ICAS Congress",
+   "organizer": "International Council of the Aeronautical Sciences",
+   "website": "https://www.icas.org/",
+   "field": "eng",
+   "sub": "AERO",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "AIAA AVIATION",
+   "name": "AIAA AVIATION Forum",
+   "organizer": "American Institute of Aeronautics and Astronautics",
+   "website": "https://aviation.aiaa.org/",
+   "field": "eng",
+   "sub": "AERO",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "WCEE",
+   "name": "World Conference on Earthquake Engineering",
+   "organizer": "International Association for Earthquake Engineering",
+   "website": "https://www.iaee.or.jp/",
+   "field": "eng",
+   "sub": "CIV",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "IABSE",
+   "name": "IABSE Symposium",
+   "organizer": "International Association for Bridge and Structural Engineering",
+   "website": "https://iabse.org/",
+   "field": "eng",
+   "sub": "CIV",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "fib Symposium",
+   "name": "fib Symposium",
+   "organizer": "International Federation for Structural Concrete",
+   "website": "https://www.fib-international.org/",
+   "field": "eng",
+   "sub": "CIV",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AIChE Annual",
+   "name": "AIChE Annual Meeting",
+   "organizer": "American Institute of Chemical Engineers",
+   "website": "https://www.aiche.org/conferences/aiche-annual-meeting",
+   "field": "eng",
+   "sub": "CHE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ESB",
+   "name": "ESB Congress",
+   "organizer": "European Society of Biomechanics",
+   "website": "https://esbiomech.org/",
+   "field": "eng",
+   "sub": "BME",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ISBI",
+   "name": "IEEE International Symposium on Biomedical Imaging",
+   "organizer": "IEEE Signal Processing Society and IEEE EMBS",
+   "website": "https://biomedicalimaging.org/",
+   "field": "eng",
+   "sub": "BME",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EAGE Annual",
+   "name": "EAGE Annual Conference and Exhibition",
+   "organizer": "European Association of Geoscientists and Engineers",
+   "website": "https://eage.org/",
+   "field": "earth",
+   "sub": "GEO",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IMAGE",
+   "name": "International Meeting for Applied Geoscience and Energy",
+   "organizer": "SEG, AAPG and SEPM",
+   "website": "https://imageevent.org/",
+   "field": "earth",
+   "sub": "GEO",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EMS",
+   "name": "EMS Annual Meeting",
+   "organizer": "European Meteorological Society",
+   "website": "https://www.emetsoc.org/",
+   "field": "earth",
+   "sub": "CLIM",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "PICES",
+   "name": "PICES Annual Meeting",
+   "organizer": "North Pacific Marine Science Organization",
+   "website": "https://meetings.pices.int/",
+   "field": "earth",
+   "sub": "OCEAN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ICES ASC",
+   "name": "ICES Annual Science Conference",
+   "organizer": "International Council for the Exploration of the Sea",
+   "website": "https://www.ices.dk/",
+   "field": "earth",
+   "sub": "OCEAN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ISPRS Congress",
+   "name": "ISPRS Congress",
+   "organizer": "International Society for Photogrammetry and Remote Sensing",
+   "website": "https://www.isprs.org/",
+   "field": "earth",
+   "sub": "GIS",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "ACRS",
+   "name": "Asian Conference on Remote Sensing",
+   "organizer": "Asian Association on Remote Sensing",
+   "website": "https://a-a-r-s.org/",
+   "field": "earth",
+   "sub": "GIS",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "FIG Working Week",
+   "name": "FIG Working Week",
+   "organizer": "International Federation of Surveyors",
+   "website": "https://www.fig.net/",
+   "field": "earth",
+   "sub": "GIS",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IWA WWCE",
+   "name": "IWA World Water Congress and Exhibition",
+   "organizer": "International Water Association",
+   "website": "https://iwa-network.org/",
+   "field": "earth",
+   "sub": "ENV",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "World Water Week",
+   "name": "World Water Week",
+   "organizer": "Stockholm International Water Institute",
+   "website": "https://www.worldwaterweek.org/",
+   "field": "earth",
+   "sub": "ENV",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "RES",
+   "name": "Royal Economic Society Annual Conference",
+   "organizer": "Royal Economic Society",
+   "website": "https://res.org.uk/",
+   "field": "econ",
+   "sub": "ECON",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IIPF",
+   "name": "IIPF Annual Congress",
+   "organizer": "International Institute of Public Finance",
+   "website": "https://iipf.org/",
+   "field": "econ",
+   "sub": "ECON",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "SMS",
+   "name": "SMS Annual Conference",
+   "organizer": "Strategic Management Society",
+   "website": "https://www.strategicmanagement.net/",
+   "field": "econ",
+   "sub": "MGMT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EURAM",
+   "name": "EURAM Conference",
+   "organizer": "European Academy of Management",
+   "website": "https://euram.academy/",
+   "field": "econ",
+   "sub": "MGMT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AIB",
+   "name": "AIB Annual Meeting",
+   "organizer": "Academy of International Business",
+   "website": "https://www.aib.world/",
+   "field": "econ",
+   "sub": "MGMT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ANZAM",
+   "name": "ANZAM Conference",
+   "organizer": "Australian and New Zealand Academy of Management",
+   "website": "https://www.anzam.org/",
+   "field": "econ",
+   "sub": "MGMT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "BAM",
+   "name": "BAM Conference",
+   "organizer": "British Academy of Management",
+   "website": "https://www.bam.ac.uk/",
+   "field": "econ",
+   "sub": "MGMT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EMAC",
+   "name": "EMAC Annual Conference",
+   "organizer": "European Marketing Academy",
+   "website": "https://www.emac-online.org/",
+   "field": "econ",
+   "sub": "MKT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ACR",
+   "name": "ACR North American Conference",
+   "organizer": "Association for Consumer Research",
+   "website": "https://www.acrwebsite.org/",
+   "field": "econ",
+   "sub": "MKT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AFAANZ",
+   "name": "AFAANZ Conference",
+   "organizer": "Accounting and Finance Association of Australia and New Zealand",
+   "website": "https://www.afaanz.org/",
+   "field": "econ",
+   "sub": "ACC",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "FMA",
+   "name": "FMA Annual Meeting",
+   "organizer": "Financial Management Association International",
+   "website": "https://www.fma.org/",
+   "field": "econ",
+   "sub": "FIN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "CICF",
+   "name": "China International Conference in Finance",
+   "organizer": "CICF",
+   "website": "https://www.cicfconf.org/",
+   "field": "econ",
+   "sub": "FIN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AMCIS",
+   "name": "Americas Conference on Information Systems",
+   "organizer": "Association for Information Systems",
+   "website": "https://aisnet.org/",
+   "field": "econ",
+   "sub": "IS",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "DSI",
+   "name": "DSI Annual Conference",
+   "organizer": "Decision Sciences Institute",
+   "website": "https://decisionsciences.org/",
+   "field": "econ",
+   "sub": "IS",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "POMS",
+   "name": "POMS Annual Conference",
+   "organizer": "Production and Operations Management Society",
+   "website": "https://www.poms.org/",
+   "field": "econ",
+   "sub": "IS",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "CAUTHE",
+   "name": "CAUTHE Conference",
+   "organizer": "Council for Australasian Tourism and Hospitality Education",
+   "website": "https://cauthe.org/",
+   "field": "econ",
+   "sub": "TOUR",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "TTRA",
+   "name": "TTRA International Conference",
+   "organizer": "Travel and Tourism Research Association",
+   "website": "https://ttra.com/",
+   "field": "econ",
+   "sub": "TOUR",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ECP",
+   "name": "European Congress of Psychology",
+   "organizer": "European Federation of Psychologists' Associations",
+   "website": "https://efpa.eu/",
+   "field": "soc",
+   "sub": "PSY",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "SPSP",
+   "name": "SPSP Annual Convention",
+   "organizer": "Society for Personality and Social Psychology",
+   "website": "https://spsp.org/",
+   "field": "soc",
+   "sub": "PSY",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "SRCD",
+   "name": "SRCD Biennial Meeting",
+   "organizer": "Society for Research in Child Development",
+   "website": "https://www.srcd.org/",
+   "field": "soc",
+   "sub": "PSY",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "ESA Sociology",
+   "name": "European Sociological Association Conference",
+   "organizer": "European Sociological Association",
+   "website": "https://www.europeansociology.org/",
+   "field": "soc",
+   "sub": "SOC",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "BSA",
+   "name": "BSA Annual Conference",
+   "organizer": "British Sociological Association",
+   "website": "https://www.britsoc.co.uk/",
+   "field": "soc",
+   "sub": "SOC",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "TASA",
+   "name": "TASA Conference",
+   "organizer": "The Australian Sociological Association",
+   "website": "https://tasa.org.au/",
+   "field": "soc",
+   "sub": "SOC",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ISA Convention",
+   "name": "ISA Annual Convention",
+   "organizer": "International Studies Association",
+   "website": "https://www.isanet.org/",
+   "field": "soc",
+   "sub": "POL",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "MPSA",
+   "name": "MPSA Annual Conference",
+   "organizer": "Midwest Political Science Association",
+   "website": "https://www.mpsanet.org/",
+   "field": "soc",
+   "sub": "POL",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ECPR",
+   "name": "ECPR General Conference",
+   "organizer": "European Consortium for Political Research",
+   "website": "https://ecpr.eu/",
+   "field": "soc",
+   "sub": "POL",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IPSA",
+   "name": "IPSA World Congress of Political Science",
+   "organizer": "International Political Science Association",
+   "website": "https://www.ipsa.org/",
+   "field": "soc",
+   "sub": "POL",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "AEJMC",
+   "name": "AEJMC Conference",
+   "organizer": "Association for Education in Journalism and Mass Communication",
+   "website": "https://www.aejmc.org/",
+   "field": "soc",
+   "sub": "COMM",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IAMCR",
+   "name": "IAMCR Conference",
+   "organizer": "International Association for Media and Communication Research",
+   "website": "https://iamcr.org/",
+   "field": "soc",
+   "sub": "COMM",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "NCA",
+   "name": "NCA Annual Convention",
+   "organizer": "National Communication Association",
+   "website": "https://www.natcom.org/",
+   "field": "soc",
+   "sub": "COMM",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EASA",
+   "name": "EASA Biennial Conference",
+   "organizer": "European Association of Social Anthropologists",
+   "website": "https://easaonline.org/",
+   "field": "soc",
+   "sub": "ANTH",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "RGS-IBG",
+   "name": "RGS-IBG Annual International Conference",
+   "organizer": "Royal Geographical Society (with IBG)",
+   "website": "https://www.rgs.org/",
+   "field": "soc",
+   "sub": "GEOG",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IGC",
+   "name": "International Geographical Congress",
+   "organizer": "International Geographical Union",
+   "website": "https://igu-online.org/",
+   "field": "soc",
+   "sub": "GEOG",
+   "frequency": "irregular"
+  },
+  {
+   "acronym": "BERA",
+   "name": "BERA Conference",
+   "organizer": "British Educational Research Association",
+   "website": "https://www.bera.ac.uk/",
+   "field": "edu",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AARE",
+   "name": "AARE Conference",
+   "organizer": "Australian Association for Research in Education",
+   "website": "https://www.aare.edu.au/",
+   "field": "edu",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "CIES",
+   "name": "CIES Annual Conference",
+   "organizer": "Comparative and International Education Society",
+   "website": "https://cies.us/",
+   "field": "edu",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EARLI",
+   "name": "EARLI Conference",
+   "organizer": "European Association for Research on Learning and Instruction",
+   "website": "https://www.earli.org/",
+   "field": "edu",
+   "sub": "GEN",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "ICCE",
+   "name": "International Conference on Computers in Education",
+   "organizer": "Asia-Pacific Society for Computers in Education",
+   "website": "https://apsce.net/",
+   "field": "edu",
+   "sub": "TECH",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ISTELive",
+   "name": "ISTELive",
+   "organizer": "International Society for Technology in Education",
+   "website": "https://conference.iste.org/",
+   "field": "edu",
+   "sub": "TECH",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EAIR Forum",
+   "name": "EAIR Forum",
+   "organizer": "European Higher Education Society",
+   "website": "https://www.eairweb.org/",
+   "field": "edu",
+   "sub": "HE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "SRHE",
+   "name": "SRHE International Conference",
+   "organizer": "Society for Research into Higher Education",
+   "website": "https://srhe.ac.uk/",
+   "field": "edu",
+   "sub": "HE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EAIE",
+   "name": "EAIE Conference",
+   "organizer": "European Association for International Education",
+   "website": "https://www.eaie.org/",
+   "field": "edu",
+   "sub": "HE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "NAFSA",
+   "name": "NAFSA Annual Conference",
+   "organizer": "NAFSA: Association of International Educators",
+   "website": "https://www.nafsa.org/",
+   "field": "edu",
+   "sub": "HE",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IATEFL",
+   "name": "IATEFL International Conference",
+   "organizer": "International Association of Teachers of English as a Foreign Language",
+   "website": "https://www.iatefl.org/",
+   "field": "edu",
+   "sub": "LANG",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AAAL",
+   "name": "AAAL Conference",
+   "organizer": "American Association for Applied Linguistics",
+   "website": "https://www.aaal.org/",
+   "field": "edu",
+   "sub": "LANG",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "MELTA",
+   "name": "MELTA International Conference",
+   "organizer": "Malaysian English Language Teaching Association",
+   "website": "https://melta.org.my/",
+   "field": "edu",
+   "sub": "LANG",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "CamTESOL",
+   "name": "CamTESOL Conference",
+   "organizer": "IDP Education Cambodia",
+   "website": "https://camtesol.org/",
+   "field": "edu",
+   "sub": "LANG",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "JALT",
+   "name": "JALT International Conference",
+   "organizer": "Japan Association for Language Teaching",
+   "website": "https://jalt.org/",
+   "field": "edu",
+   "sub": "LANG",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "RELC",
+   "name": "RELC International Conference",
+   "organizer": "SEAMEO Regional Language Centre",
+   "website": "https://www.relc.org.sg/",
+   "field": "edu",
+   "sub": "LANG",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "SLS",
+   "name": "SLS Annual Conference",
+   "organizer": "Society of Legal Scholars",
+   "website": "https://www.legalscholars.ac.uk/",
+   "field": "law",
+   "sub": "GEN",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ILA",
+   "name": "ILA Biennial Conference",
+   "organizer": "International Law Association",
+   "website": "https://www.ila-hq.org/",
+   "field": "law",
+   "sub": "INTL",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "AsianSIL",
+   "name": "AsianSIL Biennial Conference",
+   "organizer": "Asian Society of International Law",
+   "website": "https://www.asiansil.org/",
+   "field": "law",
+   "sub": "INTL",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "BILETA",
+   "name": "BILETA Annual Conference",
+   "organizer": "British and Irish Law, Education and Technology Association",
+   "website": "https://www.bileta.org.uk/",
+   "field": "law",
+   "sub": "IP",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "EPIP",
+   "name": "EPIP Conference",
+   "organizer": "European Policy for Intellectual Property Association",
+   "website": "https://www.epip.eu/",
+   "field": "law",
+   "sub": "IP",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "SLE",
+   "name": "SLE Annual Meeting",
+   "organizer": "Societas Linguistica Europaea",
+   "website": "https://societaslinguistica.eu/",
+   "field": "hum",
+   "sub": "LING",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "OAH",
+   "name": "OAH Conference on American History",
+   "organizer": "Organization of American Historians",
+   "website": "https://www.oah.org/",
+   "field": "hum",
+   "sub": "HIST",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "SSHA",
+   "name": "Social Science History Association Annual Meeting",
+   "organizer": "Social Science History Association",
+   "website": "https://ssha.org/",
+   "field": "hum",
+   "sub": "HIST",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ICMS",
+   "name": "International Congress on Medieval Studies",
+   "organizer": "Medieval Institute, Western Michigan University",
+   "website": "https://wmich.edu/medievalcongress",
+   "field": "hum",
+   "sub": "HIST",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "IMC",
+   "name": "International Medieval Congress",
+   "organizer": "Institute for Medieval Studies, University of Leeds",
+   "website": "https://www.imc.leeds.ac.uk/",
+   "field": "hum",
+   "sub": "HIST",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "AAS Asian Studies",
+   "name": "AAS Annual Conference",
+   "organizer": "Association for Asian Studies",
+   "website": "https://www.asianstudies.org/",
+   "field": "hum",
+   "sub": "HIST",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ICAS Asia",
+   "name": "International Convention of Asia Scholars",
+   "organizer": "International Institute for Asian Studies",
+   "website": "https://www.icas.asia/",
+   "field": "hum",
+   "sub": "HIST",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "AAP",
+   "name": "AAP Conference",
+   "organizer": "Australasian Association of Philosophy",
+   "website": "https://aap.org.au/",
+   "field": "hum",
+   "sub": "PHIL",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ACLA",
+   "name": "ACLA Annual Meeting",
+   "organizer": "American Comparative Literature Association",
+   "website": "https://www.acla.org/",
+   "field": "hum",
+   "sub": "LIT",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "ISEA",
+   "name": "International Symposium on Electronic Art",
+   "organizer": "ISEA International",
+   "website": "https://isea-international.org/",
+   "field": "hum",
+   "sub": "ARTS",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "DRS",
+   "name": "DRS Conference",
+   "organizer": "Design Research Society",
+   "website": "https://www.designresearchsociety.org/",
+   "field": "hum",
+   "sub": "ARTS",
+   "frequency": "biennial"
+  },
+  {
+   "acronym": "Cumulus",
+   "name": "Cumulus Conference",
+   "organizer": "Cumulus Association",
+   "website": "https://cumulusassociation.org/",
+   "field": "hum",
+   "sub": "ARTS",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "MESA",
+   "name": "MESA Annual Meeting",
+   "organizer": "Middle East Studies Association",
+   "website": "https://mesana.org/",
+   "field": "hum",
+   "sub": "ISL",
+   "frequency": "annual"
+  },
+  {
+   "acronym": "BRISMES",
+   "name": "BRISMES Annual Conference",
+   "organizer": "British Society for Middle Eastern Studies",
+   "website": "https://www.brismes.ac.uk/",
+   "field": "hum",
+   "sub": "ISL",
+   "frequency": "annual"
+  }
+ ]
+}

@@ -9,7 +9,7 @@
  */
 const crypto = require("node:crypto");
 const { fetchPage } = require("./fetcher");
-const { readPage, extractEdition, editionLinks, nextYearUrls } = require("./extract");
+const { readPage, extractEdition, extractDeadlines, editionLinks, nextYearUrls } = require("./extract");
 const registry = require("../registry");
 const browser = require("./browser");
 
@@ -50,6 +50,8 @@ async function checkSeries(db, series, opts = {}) {
     const next = latest.year + step;
     if (next <= thisYear + 2 && !editions.some((e) => e.year === next)) targets.push({ kind: "discover", year: next });
   }
+  // A series added without any edition (e.g. from a list of society meetings): look for this year's and next year's.
+  if (!latest) for (const year of [thisYear, thisYear + 1]) targets.push({ kind: "discover", year, seedless: true });
   if (!targets.length) return { outcome: "nothing_to_check", pages: 0 };
 
   // Pages to read, most specific first.
@@ -86,7 +88,8 @@ async function checkSeries(db, series, opts = {}) {
           found = extractEdition(p.page, target.year, xopts);
         }
       }
-      if (found && (!best || found.confidence > best.confidence)) best = Object.assign(found, { url: p.url });
+      if (found && target.seedless && found.end < t) found = null; // last edition, already over
+      if (found && (!best || found.confidence > best.confidence)) best = Object.assign(found, { url: p.url, deadlines: extractDeadlines(p.page, found.start) });
       // Follow links from the series site that point at the target year.
       if (target.kind === "discover" && (i === urls.length - 1 || urls[i] === series.website)) {
         for (const l of editionLinks(p.page, target.year, names)) if (!urls.includes(l)) urls.push(l);
@@ -110,6 +113,11 @@ async function checkSeries(db, series, opts = {}) {
         outcomes.push("confirmed");
         if (!opts.dryRun) db.prepare("UPDATE editions SET verified_at = ?, verified_source = ? WHERE id = ?").run(registry.now(), best.url, e.id);
         actions.push({ type: "confirmed", edition: e.id, url: best.url });
+        // Submission dates on the official page fill an edition that has none (never overwrite).
+        if (best.deadlines && best.deadlines.length && registry.parseJson(e.deadlines, []).length === 0) {
+          if (!opts.dryRun) db.prepare("UPDATE editions SET deadlines = ? WHERE id = ?").run(JSON.stringify(best.deadlines), e.id);
+          actions.push({ type: "deadlines", edition: e.id, deadlines: best.deadlines, url: best.url });
+        }
       } else if (best.confidence >= 0.6) {
         outcomes.push("changed");
         actions.push({ type: "changed", edition: e.id, from: [e.start, e.end], to: [best.start, best.end], confidence: best.confidence, url: best.url });
@@ -118,11 +126,11 @@ async function checkSeries(db, series, opts = {}) {
     } else {
       if (!best || best.confidence < 0.6) { outcomes.push("next_not_found"); continue; }
       outcomes.push("new_edition");
-      actions.push({ type: "new_edition", year: target.year, start: best.start, end: best.end, city: best.city, confidence: best.confidence, url: best.url });
+      actions.push({ type: "new_edition", year: target.year, start: best.start, end: best.end, city: best.city, confidence: best.confidence, url: best.url, deadlines: best.deadlines });
       if (!opts.dryRun) {
         if (opts.autoApply && best.confidence >= opts.autoApply) {
           registry.saveEdition(db, series.id, { start: best.start, end: best.end, city: best.city, country: best.country, mode: best.mode,
-            link: best.url, verified_source: best.url }, "tracker");
+            link: best.url, deadlines: best.deadlines || [], verified_source: best.url }, "tracker");
         } else propose(db, "new_edition", series.id, null, best);
       }
     }
@@ -152,6 +160,7 @@ function nextCheck(series, upcoming, outcomes, anyPage) {
 // One open proposal per edition/year; a newer finding replaces an older one.
 function propose(db, kind, seriesId, editionId, best) {
   const proposal = { year: +best.start.slice(0, 4), start: best.start, end: best.end, city: best.city, country: best.country, mode: best.mode, link: best.url };
+  if (best.deadlines && best.deadlines.length) proposal.deadlines = best.deadlines;
   const open = db.prepare("SELECT id, proposal FROM review_items WHERE status = 'pending' AND series_id = ? AND kind = ? AND COALESCE(edition_id,'') = ?")
     .all(seriesId, kind, editionId || "").find((r) => JSON.parse(r.proposal).year === proposal.year);
   const evidence = JSON.stringify(Object.assign({ url: best.url }, best.evidence));

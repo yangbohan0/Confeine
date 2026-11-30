@@ -27,7 +27,8 @@ server/db.js           用户与社交表：users, sessions, attendance, groups,
                        photos, photo_tags, friends, invites, blocks, reports, devices …
 server/registry.js     会议登记库：series（会议系列）/ editions（每届）/ 追踪记录 / 审核队列
 server/search.js       服务器端搜索、分页、筛选、热度和"附近"推荐
-server/tracker/        自有追踪器：抓官网（遵守 robots.txt）、抽取日期地点、发现新会议
+server/tracker/        自有追踪器：抓官网（遵守 robots.txt）、抽取日期地点和投稿截止、发现新会议（没有届次的系列也会去找）
+server/importer/       批量导入：INSPIRE-HEP（CC0）+ data/import/series.json 学会会议系列 + editions-*.json，一律进审核队列（可按来源批量通过）
 server/cityphoto.js    官网没有宣传图时，用举办城市照片（data/city_images.json）
 server/profilefill.js  注册/设置时按 ORCID 或学校主页自动填资料（ORCID 公开接口 + OpenAlex，主页只读公网地址、遵守 robots.txt）
 server/forum.js        会议讨论区（Discuss）：报告帖/综合帖、回复、点赞、@提及、讲稿上传、报告人确认、通知
@@ -65,6 +66,7 @@ npm start                        # 启动（PORT、DATA_DIR、ADMIN_EMAILS、ADM
 python3 scripts/build_data.py    # 重新生成 data/conferences.json
 node --no-warnings scripts/fetch_city_images.js   # 补城市照片
 node server/tracker/cli.js --dry-run              # 试跑追踪器
+node server/importer/cli.js --source all --dry-run   # 试跑批量导入（正式服务器用 deploy/import-conferences.sh）
 npm run app:sync / app:ios / app:android          # 打包 App（iOS 需要 Mac）
 npm run app:shots / app:version 1.0.1             # 商店截图 / 改版本号
 ```
