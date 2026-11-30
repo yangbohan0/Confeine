@@ -23,6 +23,7 @@ const travel = require("./travel");
 const { createPusher } = require("./push");
 const { createProfileFill, normalizeOrcid } = require("./profilefill");
 const onsiteMod = require("./onsite");
+const { createDeadlines, LEADS: CFP_LEADS, CATS: CFP_CATS, parseLead } = require("./deadlines");
 const { registerForum } = require("./forum");
 
 const ROOT = path.join(__dirname, "..");
@@ -77,7 +78,8 @@ function createApp(opts = {}) {
   const mailer = opts.mailer || defaultMailer;
   const sendMail = (m) => mailer.sendMail(m);
   // Email reminders for invitations and confirmations, sent as throttled digests (server/notify.js).
-  const notifier = createNotifier({ db, mailer, publicUrl: opts.publicUrl || process.env.PUBLIC_URL, delayMs: opts.emailDelayMs, gapMs: opts.emailGapMs });
+  const notifier = createNotifier({ db, mailer, publicUrl: opts.publicUrl || process.env.PUBLIC_URL, delayMs: opts.emailDelayMs, gapMs: opts.emailGapMs,
+    isPending: (item) => deadlines.stillPending(item.ref, item.user_id) });
   if (opts.emailTimer !== false) notifier.start();
 
   /* ---------------- conference data ----------------
@@ -129,6 +131,9 @@ function createApp(opts = {}) {
     const text = ((organizer || "") + " " + (name || "")).toLowerCase();
     return blocklist.organizers.some((o) => text.includes(o));
   }
+  // Submission deadlines: what each scholar follows, reminders and calendar feeds (server/deadlines.js).
+  const deadlines = createDeadlines({ db, conferences, nudge: (userId, note) => nudge(userId, note) });
+  if (opts.deadlineTimer ?? opts.emailTimer !== false) deadlines.start();
   function conf(id) {
     const c = conferences().byId.get(id);
     if (!c) throw new HttpError(404, "conference_not_found");
@@ -1127,6 +1132,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
         + q("SELECT COUNT(*) n FROM friends WHERE (a = ? OR b = ?) AND status = 'accepted' AND relation != '' AND relation_ok = 0 AND relation_by != ?").get(userId, userId, userId).n
         + q("SELECT COUNT(*) n FROM placeholders WHERE created_by = ? AND claimed_by IS NOT NULL").get(userId).n,
       // Invitations from people on either side of a block are hidden from the list, so they don't count either.
+      deadlines: deadlines.unseen(userId),
       invites: (() => { const hidden = blockedSet(userId); return q("SELECT from_user FROM invites WHERE to_user = ? AND status = 'pending'").all(userId).filter((r) => !hidden.has(r.from_user)).length; })(),
       meetings: onsite.pendingMeetings(userId),
       // Unread replies, mentions, answers and speaker invitations in conference forums.
@@ -2168,6 +2174,118 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     return undefined; // keep the response open
   });
 
+  /* ---------------- submission deadlines (CFP calendar) ---------------- */
+  // The site's own address, for calendar links that leave the site (PUBLIC_URL in production).
+  function siteBase(req) {
+    if (opts.publicUrl || process.env.PUBLIC_URL) return String(opts.publicUrl || process.env.PUBLIC_URL).replace(/\/+$/, "");
+    const proto = trustProxy && req.headers["x-forwarded-proto"] === "https" ? "https" : secureCookie ? "https" : "http";
+    return proto + "://" + String(req.headers.host || "localhost").replace(/[^A-Za-z0-9.:[\]-]/g, "");
+  }
+  function calendarLinks(req, userId) {
+    const feed = siteBase(req) + "/cal/" + deadlines.calToken(userId) + ".ics";
+    const webcal = feed.replace(/^https?:/, "webcal:");
+    const name = encodeURIComponent("Confeine deadlines");
+    return { feed, webcal, google: "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent(webcal),
+      outlook: "https://outlook.live.com/calendar/0/addfromweb?url=" + encodeURIComponent(feed) + "&name=" + name,
+      office: "https://outlook.office.com/calendar/0/addfromweb?url=" + encodeURIComponent(feed) + "&name=" + name };
+  }
+  function cfpOut(req, userId) {
+    const it = deadlines.interests(userId);
+    const byId = conferences().byId, nextOf = new Map();
+    // Each followed series is shown by its next edition (or its latest one if none is announced yet).
+    const t = today();
+    const better = (c, cur) => {
+      if (!cur) return true;
+      if ((c.end >= t) !== (cur.end >= t)) return c.end >= t;
+      return c.end >= t ? c.start < cur.start : c.start > cur.start;
+    };
+    for (const c of byId.values()) if (it.series.has(c.series) && better(c, nextOf.get(c.series))) nextOf.set(c.series, c);
+    const series = q("SELECT series, created_at FROM cfp_follows WHERE user_id = ? ORDER BY created_at DESC").all(userId)
+      .map((r) => ({ series: r.series, conf: nextOf.get(r.series) || null })).filter((r) => r.conf);
+    return { fields: it.fields, series, lead: it.settings.lead, leads: CFP_LEADS, attending: it.settings.attending, email: it.settings.email,
+      email_enabled: notifier.enabled(), calendar: calendarLinks(req, userId) };
+  }
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  // The calendar list. scope=mine needs sign-in; from/to are days (YYYY-MM-DD), default from now on.
+  route("GET", "/api/deadlines", (req, res, ctx, m, query) => {
+    const scope = query.get("scope") === "mine" ? "mine" : "all";
+    if (scope === "mine" && !ctx.user) throw new HttpError(401, "login_required");
+    const day = (k) => { const v = query.get(k); return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(v + "T00:00:00Z") : null; };
+    const from = day("from") ?? Date.now(), to = day("to") ?? from + 400 * 864e5;
+    if (to - from > 400 * 864e5) throw new HttpError(400, "range_too_long");
+    const field = str(query.get("field"), 20, "field"), sub = str(query.get("sub"), 20, "sub");
+    const cat = CFP_CATS.includes(query.get("cat")) ? query.get("cat") : "";
+    const lim = Math.min(500, Math.max(1, parseInt(query.get("limit"), 10) || 300));
+    const r = deadlines.list(ctx.user && ctx.user.id, { scope, from, to, field, sub, cat, q: str(query.get("q"), 100, "q"), limit: lim });
+    const byId = conferences().byId, confsOut = {};
+    for (const it of r.items) if (!confsOut[it.conf_id]) confsOut[it.conf_id] = byId.get(it.conf_id);
+    return { items: r.items, conferences: confsOut, total: r.total };
+  });
+
+  route("GET", "/api/me/cfp", (req, res, ctx) => cfpOut(req, ctx.user.id), true);
+  // Change what I follow: fields [{field, sub}], lead [days], attending, email.
+  route("PUT", "/api/me/cfp", async (req, res, ctx) => {
+    const b = await json(req), uid = ctx.user.id;
+    if (Array.isArray(b.fields)) {
+      const seen = new Set(), rows = [];
+      for (const f of b.fields.slice(0, 20)) {
+        const field = str(f && f.field, 20, "field"), sub = str(f && f.sub, 20, "sub");
+        if (!FIELD_SUBS[field] || (sub && !FIELD_SUBS[field].has(sub)) || seen.has(field + ":" + sub)) continue;
+        seen.add(field + ":" + sub); rows.push([field, sub]);
+      }
+      db.exec("BEGIN");
+      try {
+        q("DELETE FROM cfp_fields WHERE user_id = ?").run(uid);
+        for (const [field, sub] of rows) q("INSERT INTO cfp_fields (user_id, field, sub) VALUES (?, ?, ?)").run(uid, field, sub);
+        db.exec("COMMIT");
+      } catch (e) { db.exec("ROLLBACK"); throw e; }
+    }
+    if (Array.isArray(b.lead)) q("UPDATE users SET cfp_lead = ? WHERE id = ?").run(parseLead(b.lead.join(",")).join(","), uid);
+    if ("attending" in b) q("UPDATE users SET cfp_attending = ? WHERE id = ?").run(b.attending ? 1 : 0, uid);
+    if ("email" in b) q("UPDATE users SET email_deadline = ? WHERE id = ?").run(b.email ? 1 : 0, uid);
+    return cfpOut(req, uid);
+  }, true);
+  route("POST", "/api/me/cfp/follow/([^/]+)", (req, res, ctx, m) => {
+    const key = decodeURIComponent(m[1]);
+    if (![...conferences().byId.values()].some((c) => c.series === key)) throw new HttpError(404, "conference_not_found");
+    q("INSERT OR IGNORE INTO cfp_follows (user_id, series) VALUES (?, ?)").run(ctx.user.id, key);
+    deadlines.run(); // a deadline that is already close gets its reminder now
+    return { following: true };
+  }, true);
+  route("DELETE", "/api/me/cfp/follow/([^/]+)", (req, res, ctx, m) => {
+    q("DELETE FROM cfp_follows WHERE user_id = ? AND series = ?").run(ctx.user.id, decodeURIComponent(m[1]));
+    return { following: false };
+  }, true);
+  // A new private calendar link; the old one stops working.
+  route("POST", "/api/me/cfp/calendar/reset", (req, res, ctx) => { deadlines.calToken(ctx.user.id, true); return cfpOut(req, ctx.user.id); }, true);
+  route("GET", "/api/me/alerts", (req, res, ctx) => {
+    const list = deadlines.alerts(ctx.user.id), byId = conferences().byId, confsOut = {};
+    for (const a of list) for (const id of a.kind === "digest" ? a.items.map((x) => x.conf_id) : [a.conf_id]) confsOut[id] = byId.get(id);
+    return { alerts: list, conferences: confsOut };
+  }, true);
+  route("POST", "/api/me/alerts/seen", (req, res, ctx) => { if (deadlines.markSeen(ctx.user.id)) nudge(ctx.user.id); return { ok: true }; }, true);
+
+  // Admin: all deadlines of one edition, by kind (abstract, paper, notification, camera-ready, registration, …).
+  route("PUT", "/api/admin/editions/([^/]+)/deadlines", async (req, res, ctx, m) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    const ed = q("SELECT id FROM editions WHERE id = ?").get(decodeURIComponent(m[1]));
+    if (!ed) throw new HttpError(404, "not_found");
+    if (!Array.isArray(b.deadlines) || b.deadlines.length > 20) throw new HttpError(400, "invalid_deadlines");
+    const out = b.deadlines.map((d) => {
+      const type = str(d && d.type, 60, "type") || "paper", note = str(d && d.note, 200, "note"), day = str(d && d.day, 10, "day"), utc = str(d && d.utc, 25, "utc");
+      let iso;
+      if (day) { if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || isNaN(Date.parse(day))) throw new HttpError(400, "invalid_deadline"); iso = aoe(day); }
+      else if (utc && !isNaN(Date.parse(utc))) iso = new Date(utc).toISOString().replace(/\.\d+Z$/, "Z");
+      else throw new HttpError(400, "invalid_deadline");
+      return { type, utc: iso, note };
+    }).sort((x, y) => x.utc.localeCompare(y.utc));
+    q("UPDATE editions SET deadlines = ?, locked = 1, updated_at = ? WHERE id = ?").run(JSON.stringify(out), now(), ed.id);
+    touchRegistry();
+    return { deadlines: out };
+  }, true);
+
   /* ---------------- static files & image proxy ---------------- */
   function sendFile(res, file, cache) {
     fs.stat(file, (err, st) => {
@@ -2284,6 +2402,17 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     }
     try {
       if (u.pathname === "/img") return await imageProxyHandler(res, u.searchParams.get("u") || "");
+      // Private calendar feed: /cal/<token>.ics, read by Google, Apple and Outlook calendars.
+      const cm = /^\/cal\/([A-Za-z0-9_-]{20,40})\.ics$/.exec(u.pathname);
+      if (cm && (req.method === "GET" || req.method === "HEAD")) {
+        limit(req, "cal", 120, 3600e3);
+        const who = deadlines.userByToken(cm[1]);
+        if (!who) { res.writeHead(404, { "Content-Type": "text/plain" }); res.end("Not found"); return; }
+        const body = deadlines.ics(who.id, siteBase(req));
+        res.writeHead(200, { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "private, max-age=900", "Content-Disposition": 'inline; filename="confeine-deadlines.ics"' });
+        res.end(req.method === "HEAD" ? undefined : body);
+        return;
+      }
       if (!u.pathname.startsWith("/api/")) {
         if (req.method !== "GET" && req.method !== "HEAD") throw new HttpError(405, "method_not_allowed");
         return serveStatic(req, res, u.pathname);
@@ -2309,7 +2438,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   }
 
   const server = http.createServer((req, res) => { handle(req, res); });
-  return { server, db, hashPassword, dmRoom, postMessage, join, flushEmails: (t) => notifier.flush(t), onsiteTick: (t) => onsite.tick(t), liveCardToken: (id, t) => onsite.liveToken(id, t) };
+  return { server, db, hashPassword, dmRoom, postMessage, join, flushEmails: (t) => notifier.flush(t), runDeadlines: (t) => deadlines.run(t), onsiteTick: (t) => onsite.tick(t), liveCardToken: (id, t) => onsite.liveToken(id, t) };
 }
 
 module.exports = { createApp };

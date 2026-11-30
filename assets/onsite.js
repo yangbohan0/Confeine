@@ -51,6 +51,7 @@
   /* ---------------- conference page tabs ---------------- */
   O.TABS = ["overview", "schedule", "people"];
   O.tabStrip = function (c, tab) {
+    if (CN.APP) return ""; // the app shell draws its own conference strip (?sec=) and mounts these views itself
     var base = "#/c/" + encodeURIComponent(c.id);
     var items = [["overview", base, L("概览", "Overview")], ["schedule", base + "?tab=schedule", L("日程", "Schedule")], ["people", base + "?tab=people", L("约见", "People")]];
     return '<nav class="conf-tabs"><div class="wrap">' + items.map(function (t) {

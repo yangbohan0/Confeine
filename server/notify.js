@@ -10,20 +10,22 @@
  *   - before sending, every reminder is checked again: if it was answered, withdrawn, or the two
  *     people blocked each other, it is dropped (and if nothing is left, no email goes out).
  * Each kind can be switched off in settings or with the unsubscribe link in every email.
+ * Deadline reminders (server/deadlines.js) ride the same digests; their refs are checked by `isPending`.
  */
 const crypto = require("node:crypto");
 
-const KINDS = ["invite", "friend", "relation", "photo", "forum", "meet"];
-const COLUMN = { invite: "email_invite", friend: "email_friend", relation: "email_relation", photo: "email_photo", forum: "email_forum", meet: "email_meet" };
+const KINDS = ["invite", "friend", "relation", "photo", "deadline", "forum", "meet"];
+const COLUMN = { invite: "email_invite", friend: "email_friend", relation: "email_relation", photo: "email_photo", deadline: "email_deadline", forum: "email_forum", meet: "email_meet" };
 const KIND_NAME = {
   invite: ["参会邀请", "conference invitations"], friend: ["好友请求", "friend requests"],
   relation: ["关系确认", "relationship confirmations"], photo: ["照片标记", "photo tags"],
+  deadline: ["投稿截止提醒", "deadline reminders"],
   forum: ["论坛回复和提及", "forum replies and mentions"],
   meet: ["会场约见", "meeting requests at conferences"],
 };
 const MAX_ITEMS = 10;
 
-function createNotifier({ db, mailer, publicUrl, delayMs, gapMs, log = console }) {
+function createNotifier({ db, mailer, publicUrl, delayMs, gapMs, isPending, log = console }) {
   const q = (sql) => db.prepare(sql);
   const base = String(publicUrl || "http://localhost:3000").replace(/\/+$/, "");
   const delay = delayMs ?? (parseFloat(process.env.EMAIL_DELAY_MINUTES) >= 0 ? parseFloat(process.env.EMAIL_DELAY_MINUTES) : 15) * 60e3;
@@ -43,6 +45,7 @@ function createNotifier({ db, mailer, publicUrl, delayMs, gapMs, log = console }
   // Is this reminder still waiting on the person?
   function stillPending(item) {
     const [type, rawId] = item.ref.split(":"), id = +rawId, me = item.user_id, other = item.actor_id;
+    if (type === "deadline" || type === "digest") return isPending ? !!isPending(item) : false;
     if (q("SELECT 1 FROM blocks WHERE (user_id = ? AND blocked_id = ?) OR (user_id = ? AND blocked_id = ?)").get(me, other, other, me)) return false;
     if (!q("SELECT 1 FROM users WHERE id = ? AND banned = 0").get(other)) return false;
     const [a, b] = me < other ? [me, other] : [other, me];
@@ -70,14 +73,15 @@ function createNotifier({ db, mailer, publicUrl, delayMs, gapMs, log = console }
     const shown = items.slice(0, MAX_ITEMS), more = items.length - shown.length;
     const subject = items.length === 1
       ? `Confeine：${items[0].zh} / ${items[0].en}`
+      : kinds.every((k) => k === "deadline") ? `Confeine：${items.length} 个投稿截止提醒 / ${items.length} deadline reminders`
       : `Confeine：你有 ${items.length} 条待处理的提醒 / ${items.length} things are waiting for you`;
     const line = (i) => `• ${i.zh}\n  ${i.en}\n  ${base}/${i.link.replace(/^\/+/, "")}`;
     const text = [
-      `${user.name}，你好：`, "", "下面这些事在等你：", "",
+      `${user.name}，你好：`, "", kinds.every((k) => k === "deadline") ? "投稿截止提醒：" : kinds.includes("deadline") ? "下面这些事需要你留意：" : "下面这些事在等你：", "",
       shown.map(line).join("\n\n"),
       more > 0 ? `\n……还有 ${more} 条 / and ${more} more` : null,
       "", `打开 Confeine 处理：${base}/#/messages`,
-      "", "—", `Hi ${user.name}, these are waiting for you on Confeine: ${base}/#/messages`,
+      "", "—", kinds.every((k) => k === "deadline") ? `Hi ${user.name}, deadlines coming up on Confeine: ${base}/#/deadlines` : `Hi ${user.name}, these are waiting for you on Confeine: ${base}/#/messages`,
       "", "—",
       "不想收到这类邮件？/ Don't want these emails?",
       ...kinds.map((k) => `${KIND_NAME[k][0]} / ${KIND_NAME[k][1]}: ${unsubUrl(user.id, k)}`),

@@ -158,7 +158,9 @@
           '<div id="check-result"></div>' +
           '<h3 class="sub-h">' + esc(L("届次", "Editions")) + '</h3><ul class="admin-list">' + j.editions.map(function (e) {
             return "<li><span><b>" + esc(e.year) + "</b> " + esc(dateRange(e)) + "<small>" + esc(placeOf(e)) + " · " + esc(e.origin) + (e.verified_at ? " · " + L("核实于 ", "verified ") + e.verified_at.slice(0, 10) : "") + "</small></span>" +
-              (e.status === "cancelled" ? '<span class="chip">' + esc(L("已取消", "cancelled")) + "</span>" : "") + "</li>";
+              (e.status === "cancelled" ? '<span class="chip">' + esc(L("已取消", "cancelled")) + "</span>" : "") +
+              '<button type="button" class="linkbtn small" data-dl-edit="' + esc(e.id) + '">' + esc(L("截止日期", "Deadlines") + " (" + (e.deadlines || []).length + ")") + "</button>" +
+              '<div class="dl-admin" data-dl-box="' + esc(e.id) + '" hidden></div></li>';
           }).join("") + "</ul>" +
           '<form id="eform" class="form-grid one"><h3 class="sub-h">' + esc(L("添加 / 修改一届", "Add or update an edition")) + "</h3>" +
           '<div class="inline-form wrapy"><input name="start" type="date" required><input name="end" type="date" required><input name="city" placeholder="' + esc(L("城市", "City")) + '">' +
@@ -168,6 +170,35 @@
             return "<li><span>" + esc(c.fetched_at.slice(0, 16).replace("T", " ")) + " · " + esc(c.outcome) + "<small>" + esc(c.url) + "</small></span></li>";
           }).join("") : '<li class="muted">' + esc(L("还没有检查过", "Not checked yet")) + "</li>") + "</ul>";
         $("#sclose").onclick = function () { box.hidden = true; };
+        // Every deadline of one edition, by kind. Date-only entries mean the end of that day, Anywhere on Earth.
+        var DL_KINDS = [["abstract", L("摘要截止", "Abstract")], ["paper", L("论文截止", "Paper")], ["notification", L("录用通知", "Notification")],
+          ["camera-ready", L("终稿截止", "Camera-ready")], ["registration", L("注册截止（早鸟）", "Registration (early)")]];
+        box.querySelectorAll("[data-dl-edit]").forEach(function (b) {
+          b.onclick = function () {
+            var eid = b.dataset.dlEdit, ed = j.editions.filter(function (x) { return x.id === eid; })[0], dbox = box.querySelector('[data-dl-box="' + eid + '"]');
+            if (!dbox.hidden) { dbox.hidden = true; return; }
+            var aoeDay = function (utc) { return new Date(Date.parse(utc) - 12 * 3600e3).toISOString().slice(0, 10); };
+            var known = {}, others = [];
+            (ed.deadlines || []).forEach(function (d) { var k = DL_KINDS.some(function (x) { return x[0] === d.type; }) ? d.type : null; if (k && !known[k]) known[k] = d; else others.push(d); });
+            dbox.innerHTML = '<form class="inline-form wrapy">' + DL_KINDS.map(function (k) {
+              return '<label class="f"><span>' + esc(k[1]) + '</span><input type="date" name="' + k[0] + '" value="' + (known[k[0]] ? aoeDay(known[k[0]].utc) : "") + '"></label>';
+            }).join("") + (others.length ? '<p class="muted small">' + esc(L("另有 " + others.length + " 个其他截止会保留：", "Kept as they are: ")) + esc(others.map(function (d) { return d.type + " " + d.utc.slice(0, 10); }).join(", ")) + "</p>" : "") +
+              '<p class="muted small">' + esc(L("日期按“地球上任何地方”（AoE）当天 23:59 计算。", "Dates count until 23:59 Anywhere on Earth.")) + '</p><button class="btn small" type="submit">' + esc(L("保存截止日期", "Save deadlines")) + "</button></form>";
+            dbox.hidden = false;
+            dbox.querySelector("form").onsubmit = function (ev) {
+              ev.preventDefault();
+              var fm = ev.target, list = others.map(function (d) { return { type: d.type, utc: d.utc, note: d.note || "" }; });
+              DL_KINDS.forEach(function (k) {
+                var v = fm[k[0]].value; if (!v) return;
+                // Unchanged dates keep their exact time (some deadlines aren't at AoE midnight).
+                if (known[k[0]] && aoeDay(known[k[0]].utc) === v) list.push({ type: k[0], utc: known[k[0]].utc, note: known[k[0]].note || "" });
+                else list.push({ type: k[0], day: v });
+              });
+              CN.api("PUT", "/api/admin/editions/" + encodeURIComponent(eid) + "/deadlines", { deadlines: list })
+                .then(function () { CN.toast(L("截止日期已保存", "Deadlines saved")); CN.reloadData(); detail(id); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+            };
+          };
+        });
         $("#sform").onsubmit = function (e) {
           e.preventDefault();
           var fm = e.target, fs = fm.fieldsub.value.split(":");
