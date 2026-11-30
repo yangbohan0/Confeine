@@ -397,9 +397,9 @@
     if (!CN.me && CN.guest.banner && !CN.APP && CN.store("confeine.guestbar") !== "off") {
       var bar = document.createElement("div");
       bar.className = "guest-bar";
-      bar.innerHTML = '<div class="wrap guest-bar-row"><p><b>' + esc(L("Confeine 对学者免费", "Free for scholars")) + "</b> " +
-        esc(L("注册后可以打开官网链接、收到截稿提醒、看到谁会去。", "Join to open official links, get deadline reminders and see who's going.")) + "</p>" +
-        '<a class="btn sun small" href="#/register?next=' + encodeURIComponent(location.hash.slice(1) || "/") + '">' + esc(L("免费注册", "Join free")) + "</a>" +
+      bar.innerHTML = '<div class="wrap guest-bar-row"><p><b>' + esc(L("Confeine 面向学者免费开放", "Free for researchers")) + "</b> " +
+        esc(L("注册后可访问会议官网、接收截稿提醒并查看参会学者。", "Register to access official websites, receive deadline reminders and view attendees.")) + "</p>" +
+        '<a class="btn sun small" href="#/register?next=' + encodeURIComponent(location.hash.slice(1) || "/") + '">' + esc(L("免费注册", "Create a free account")) + "</a>" +
         '<button type="button" class="guest-bar-x" aria-label="' + esc(L("关闭", "Close")) + '">×</button></div>';
       view.appendChild(bar);
       bar.querySelector(".guest-bar-x").addEventListener("click", function () { CN.store("confeine.guestbar", "off"); bar.remove(); });
@@ -464,9 +464,9 @@
         $("#attendees").innerHTML = !fans ? '<p class="muted">' + esc(L("还没有学者报名。", "No one has signed up yet.")) + "</p>" :
           '<div class="guest-people"><div class="avatar-row blurred" aria-hidden="true">' +
           Array.apply(null, Array(Math.min(fans, 8))).map(function (x, k) { return '<span class="ghost-av g' + (k % 4) + '"></span>'; }).join("") + "</div>" +
-          "<p>" + esc(nGoing ? L(nGoing + " 位学者会去。注册后可以看到是谁，也能约他们见面。", nGoing + (nGoing === 1 ? " scholar is" : " scholars are") + " going. Join to see who, and to meet them there.")
-            : L(fans + " 位学者感兴趣。注册后可以看到是谁。", fans + (fans === 1 ? " scholar is" : " scholars are") + " interested. Join to see who.")) + "</p>" +
-          '<button type="button" class="btn ghost small block"' + CN.gate("people") + ">" + esc(L("免费注册，看看谁会去", "Join free to see who's going")) + "</button></div>";
+          "<p>" + esc(nGoing ? L("已有 " + nGoing + " 位学者确认参会。注册后可查看参会名单并预约会面。", nGoing + (nGoing === 1 ? " researcher has" : " researchers have") + " confirmed attendance. Register to view the list and arrange meetings.")
+            : L("已有 " + fans + " 位学者关注本次会议。注册后可查看名单。", fans + (fans === 1 ? " researcher is" : " researchers are") + " following this conference. Register to view the list.")) + "</p>" +
+          '<button type="button" class="btn ghost small block"' + CN.gate("people") + ">" + esc(L("注册以查看参会学者", "Register to view attendees")) + "</button></div>";
         return;
       }
       $("#attendees").innerHTML = (g.length ? '<ul class="people">' + g.map(function (u) { return personRow(u, "", relTag(u)); }).join("") + "</ul>" :

@@ -162,8 +162,8 @@
     weak_password: ["密码至少 8 位", "Use at least 8 characters for the password"],
     invalid_email: ["邮箱格式不对", "That doesn't look like an email address"],
     missing_name: ["请填写姓名", "Please enter your name"],
-    missing_consent: ["请勾选同意我们通过邮件联系你", "Please tick the box so we can email you"],
-    missing_message: ["请选一项需要的帮助，或写几句说明", "Pick what would help, or add a line about your paper"],
+    missing_consent: ["请勾选同意通过邮件联系", "Please confirm that we may contact you by email"],
+    missing_message: ["请至少选择一项服务，或填写补充说明", "Please select at least one service or add a short description"],
     login_required: ["请先登录", "Please sign in first"],
     group_full: ["这个小组已经满员了", "This group is full"],
     not_an_image: ["只支持 JPG、PNG、WebP 或 GIF 图片", "Only JPG, PNG, WebP or GIF images are supported"],
@@ -423,30 +423,30 @@
   CN.gate = function (reason) { return ' data-gate="' + esc(reason || "link") + '"'; };
   // What a guest gets out of an account, depending on what they tried to open.
   var GATE_HEAD = {
-    website: ["注册后即可打开会议官网", "Join free to open the official website"],
-    calendar: ["注册后即可加入日历", "Join free to add this to your calendar"],
-    slides: ["注册后即可下载讲稿", "Join free to download the slides"],
-    people: ["注册后即可看到谁会去", "Join free to see who's going"],
-    link: ["注册后即可打开", "Join free to open this"],
+    website: ["注册后即可访问会议官网", "Create a free account to visit the official website"],
+    calendar: ["注册后即可将会议加入日历", "Create a free account to add this conference to your calendar"],
+    slides: ["注册后即可下载报告讲稿", "Create a free account to download the slides"],
+    people: ["注册后即可查看参会学者", "Create a free account to view attendees"],
+    link: ["注册后即可访问", "Create a free account to continue"],
   };
   CN.joinPrompt = function (reason) {
     var old = document.querySelector(".join-dialog"); if (old) old.remove();
     var next = encodeURIComponent(location.hash.slice(1) || "/");
     var head = GATE_HEAD[reason] || GATE_HEAD.link;
     var perks = [
-      [L("会议官网与征稿链接", "Official websites and calls for papers"), L("一键直达，不用再搜", "One tap, no searching")],
-      [L("截稿提醒", "Deadline reminders"), L("摘要和全文截止前发邮件提醒你", "An email before abstract and paper deadlines")],
-      [L("看看谁会去", "See who's going"), L("同行、导师和同门的参会计划", "Peers, advisors and lab-mates attending")],
-      [L("结伴与约见", "Travel together and meet"), L("拼房、同行、会场约见", "Shared rooms, travel groups, meetups on site")],
+      [L("会议官网与征稿通知", "Official websites and calls for papers"), L("直接访问会议官方网站及征稿信息", "Direct access to official conference information")],
+      [L("截稿提醒", "Deadline reminders"), L("摘要及论文截止日期前，通过邮件发送提醒", "Email notifications ahead of abstract and paper deadlines")],
+      [L("参会学者", "Attendees"), L("查看同行、导师及同门的参会安排", "See which colleagues, supervisors and lab members plan to attend")],
+      [L("结伴出行与会面", "Travel and meetings"), L("组织结伴出行、合住及会场会面", "Arrange shared travel, accommodation and on-site meetings")],
     ];
     var d = document.createElement("dialog");
     d.className = "join-dialog";
     d.innerHTML = '<form method="dialog" class="join-box"><button class="join-x" value="close" aria-label="' + esc(L("关闭", "Close")) + '">×</button>' +
       '<span class="join-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>' +
-      "<h2>" + esc(L(head[0], head[1])) + '</h2><p class="muted">' + esc(L("Confeine 对学者免费。一分钟注册，填 ORCID 就能自动生成资料。", "Confeine is free for scholars. It takes a minute, and your ORCID iD fills in your profile.")) + "</p>" +
+      "<h2>" + esc(L(head[0], head[1])) + '</h2><p class="muted">' + esc(L("Confeine 面向学者免费开放。注册约需一分钟，并可通过 ORCID 自动导入个人资料。", "Confeine is free for researchers. Registration takes about a minute, and your profile can be imported from ORCID.")) + "</p>" +
       '<ul class="join-perks">' + perks.map(function (p) { return "<li><b>" + esc(p[0]) + "</b><small>" + esc(p[1]) + "</small></li>"; }).join("") + "</ul>" +
       '<a class="btn sun block" href="#/register?next=' + next + '" data-join-go>' + esc(L("免费注册", "Create a free account")) + "</a>" +
-      '<p class="muted small center">' + esc(L("已有账号？", "Already a member? ")) + '<a href="#/login?next=' + next + '" data-join-go>' + esc(L("登录", "Sign in")) + "</a></p></form>";
+      '<p class="muted small center">' + esc(L("已有账号？", "Already registered? ")) + '<a href="#/login?next=' + next + '" data-join-go>' + esc(L("登录", "Sign in")) + "</a></p></form>";
     document.body.appendChild(d);
     d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-join-go]")) d.close(); });
     d.addEventListener("close", function () { d.remove(); });
