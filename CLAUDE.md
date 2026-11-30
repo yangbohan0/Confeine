@@ -45,7 +45,7 @@ assets/trip.js         会议页“出行准备”：签证与邀请函申请邮
 assets/legal.js        用户协议、隐私政策、帮助页（草稿，方括号处待公司注册后补全）
 data/                  conferences.json（生成，勿手改）、curated/*.yml、manual.yml、images.json、
                        city_images.json、blocklist.json（掠夺性会议）、moderation.json
-scripts/               build_data.py、fetch_images.py、fetch_city_images.js、seed_demo.js（仅本地）、
+scripts/               build_data.py、fetch_images.py、fetch_city_images.js、demo_data.js（测试数据：add/remove/status）、demo/（示例照片和讲稿）、
                        build_app.js、store_shots.js、version.js
 deploy/                setup.sh（一键安装）、update.sh（更新）、backup.sh、refresh-data.sh（每周）
 tests/                 node --test：api / friends / extract / tracker / push / imgproxy / profilefill / trip
@@ -56,7 +56,8 @@ DEPLOY.md              服务器上线手册（中文）    APP.md  上架 App S
 
 ```bash
 npm test                         # 全部测试（不需要联网）
-npm run demo                     # 本地带示例数据启动（示例学者，密码 demo12345；绝不能在正式服务器运行）
+npm run demo                     # 本地带测试数据启动（38 位虚构学者，主账号 aina@confeine-demo.invalid，密码 demo12345）
+node --no-warnings scripts/demo_data.js remove   # 删除全部测试数据（正式服务器用 deploy/demo-data.sh add|remove|status）
 npm start                        # 启动（PORT、DATA_DIR、ADMIN_EMAILS、ADMIN_PATH 等见 README）
 python3 scripts/build_data.py    # 重新生成 data/conferences.json
 node --no-warnings scripts/fetch_city_images.js   # 补城市照片
@@ -70,6 +71,7 @@ npm run app:shots / app:version 1.0.1             # 商店截图 / 改版本号
 - 正式网站已上线：阿里云吉隆坡服务器，Ubuntu + Caddy + systemd，代码在 `/opt/confeine`，数据在 `/var/lib/confeine`，每晚加密备份。
 - 服务器跟踪的分支是 `claude/laughing-hamilton-dx2cld`（目前仓库唯一的分支，也是默认分支）。
 - 更新正式网站：在服务器上运行 `sudo bash /opt/confeine/deploy/update.sh`（会跟随服务器当前所在的分支）。开发环境连不上服务器，更新要用户或 Codex 在服务器上执行。
+- 测试数据：`scripts/demo_data.js` 围绕今天前后的真实会议生成全功能数据（账号都是 @confeine-demo.invalid、is_demo=1、不发邮件），有真实用户的库必须加 --live；update.sh 不会运行它。
 - 推送通知、工作邮箱验证的邮件服务都还没配置（缺 Firebase / APNs 密钥和邮件服务）。
 
 ## 已完成的主要功能

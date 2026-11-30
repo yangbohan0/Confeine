@@ -4,7 +4,7 @@
  *
  *   node --no-warnings scripts/store_shots.js        # → store/screenshots/<device>/<lang>/NN-name.png
  *
- * Starts a throwaway server with the fictional demo scholars (scripts/seed_demo.js),
+ * Starts a throwaway server with the fictional demo scholars (scripts/demo_data.js),
  * builds the app pages against it into a temporary folder, and photographs each
  * screen at the sizes the stores ask for:
  *   iphone-6.9   1320 × 2868  (App Store: the one iPhone size that is required)
@@ -31,7 +31,7 @@ const TYPES = { html: "text/html", js: "text/javascript", css: "text/css", svg: 
   const { createApp } = require(path.join(ROOT, "server", "index.js"));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "confeine-shots-"));
   const dataDir = path.join(tmp, "data"), web = path.join(tmp, "web");
-  execFileSync(process.execPath, ["--no-warnings", path.join(ROOT, "scripts", "seed_demo.js"), dataDir], { stdio: "ignore" });
+  execFileSync(process.execPath, ["--no-warnings", path.join(ROOT, "scripts", "demo_data.js"), "add", "--data-dir", dataDir], { stdio: "ignore" });
   const { server } = createApp({ dataDir, tracker: false, limitFactor: 1000 });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const api = "http://127.0.0.1:" + server.address().port;
@@ -40,7 +40,7 @@ const TYPES = { html: "text/html", js: "text/javascript", css: "text/css", svg: 
   // Sign in once as a demo scholar and pick what the screens show.
   const post = (p, body, token) => fetch(api + p, { method: "POST", body: JSON.stringify(body || {}),
     headers: { "x-confeine": "1", "x-confeine-client": "app", "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) } }).then((r) => r.json());
-  const { token, user } = await post("/api/login", { email: "demo1@example.org", password: "demo12345" });
+  const { token, user } = await post("/api/login", { email: "aina@confeine-demo.invalid", password: "demo12345" });
   const get = (p) => fetch(api + p, { headers: { "x-confeine": "1", authorization: "Bearer " + token } }).then((r) => r.json());
   const hot = await get("/api/search?sort=hot");
   const conf = (hot.items || []).find((c) => c.image) || hot.items[0];
