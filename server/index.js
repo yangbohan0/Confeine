@@ -1022,7 +1022,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     if (blockedSet(ctx.user.id).has(p.created_by)) throw new HttpError(403, "blocked");
     if (p.claimed_by && p.claimed_by !== ctx.user.id) throw new HttpError(409, "already_claimed");
     q("UPDATE placeholders SET claimed_by = ? WHERE id = ?").run(ctx.user.id, p.id);
-    nudge(p.created_by, { title: ctx.user.name, body: "says they are " + p.name + " in your academic lineage", data: { link: "#/friends" },
+    nudge(p.created_by, { title: ctx.user.name, body: "says they are " + p.name + " in your academic lineage", zh: "表示自己是您学术谱系中的 " + p.name, data: { link: "#/friends" },
       email: { kind: "relation", actor: ctx.user.id, ref: "claim:" + p.id, link: "#/friends",
         zh: `${ctx.user.name} 表示其为您学术谱系中的“${p.name}”，请确认`, en: `${ctx.user.name} says they are ${p.name} in your academic lineage` } });
     return placeholderOut(q("SELECT * FROM placeholders WHERE id = ?").get(p.id), ctx.user);
@@ -1050,7 +1050,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     q("DELETE FROM placeholders WHERE id = ?").run(p.id);
     dropPlaceholdersFor(friendRow(ctx.user.id, other.id));
     nudge(ctx.user.id);
-    nudge(other.id, { title: ctx.user.name, body: "confirmed you in their academic lineage", data: { link: "#/tree/" + ctx.user.id } });
+    nudge(other.id, { title: ctx.user.name, body: "confirmed you in their academic lineage", zh: "已在其学术谱系中确认了您", data: { link: "#/tree/" + ctx.user.id } });
     return { ok: true, user: userById(other.id) };
   }, true);
 
@@ -1157,7 +1157,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     for (const st of streams.get(userId) || []) st.res.write(data);
     if (!note) return;
     if (note.email) notifier.enqueue(userId, note.email);
-    const devices = q("SELECT token, platform FROM devices WHERE user_id = ?").all(userId);
+    const devices = q("SELECT token, platform, lang FROM devices WHERE user_id = ?").all(userId);
     if (devices.length) pusher.send(devices, note).then((bad) => { for (const t of bad) q("DELETE FROM devices WHERE token = ?").run(t); }).catch(() => {});
   }
   function otherUser(id, me) {
@@ -1200,11 +1200,11 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     if (row && row.status === "accepted") return friendView(row, ctx.user.id);
     if (row && row.requested_by !== ctx.user.id) {
       q("UPDATE friends SET status = 'accepted' WHERE a = ? AND b = ?").run(row.a, row.b);
-      nudge(other.id, { title: ctx.user.name, body: "accepted your friend request on Confeine", data: { link: "#/u/" + ctx.user.id } });
+      nudge(other.id, { title: ctx.user.name, body: "accepted your friend request on Confeine", zh: "接受了您的好友请求", data: { link: "#/u/" + ctx.user.id } });
     } else if (!row) {
       const [a, bb] = pair(ctx.user.id, other.id);
       q("INSERT INTO friends (a, b, requested_by, status) VALUES (?, ?, ?, 'pending')").run(a, bb, ctx.user.id);
-      nudge(other.id, { title: ctx.user.name, body: "wants to be your friend on Confeine", data: { link: "#/friends" },
+      nudge(other.id, { title: ctx.user.name, body: "wants to be your friend on Confeine", zh: "请求添加您为好友", data: { link: "#/friends" },
         email: { kind: "friend", actor: ctx.user.id, ref: "friend:" + ctx.user.id, link: "#/friends",
           zh: `${ctx.user.name} 请求添加您为好友`, en: `${ctx.user.name} sent you a friend request` } });
     }
@@ -1230,7 +1230,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const advisor = relation === "advisor" ? otherId : relation === "student" ? me.id : null;
     const { cohort, degree } = kind === "advisor" ? cohortDegree(extra || {}) : { cohort: null, degree: "" };
     q("UPDATE friends SET relation = ?, advisor = ?, relation_by = ?, relation_ok = 0, cohort = ?, degree = ? WHERE a = ? AND b = ?").run(kind, advisor, me.id, cohort, degree, row.a, row.b);
-    if (row.status === "accepted") nudge(otherId, { title: me.name, body: "asked you to confirm your relationship", data: { link: "#/friends" },
+    if (row.status === "accepted") nudge(otherId, { title: me.name, body: "asked you to confirm your relationship", zh: "请您确认双方的关系", data: { link: "#/friends" },
       email: { kind: "relation", actor: me.id, ref: "relation:" + me.id, link: "#/friends",
         zh: `${me.name} 请您确认双方的关系（${RELATION_ZH[relation] || relation}）`, en: `${me.name} asked you to confirm your relationship (${RELATION_EN[relation] || relation})` } });
   }
@@ -1263,7 +1263,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const id = Number(q("INSERT INTO photos (conf_id, user_id, file, caption) VALUES (?, ?, ?, ?)").run(confId || "", ctx.user.id, file, caption).lastInsertRowid);
     q("INSERT INTO photo_tags (photo_id, user_id, tagged_by, status) VALUES (?, ?, ?, 'approved')").run(id, ctx.user.id, ctx.user.id);
     q("INSERT INTO photo_tags (photo_id, user_id, tagged_by, status) VALUES (?, ?, ?, 'pending')").run(id, other.id, ctx.user.id);
-    nudge(other.id, { title: ctx.user.name, body: "shared a photo of you two", data: { link: "#/messages" },
+    nudge(other.id, { title: ctx.user.name, body: "shared a photo of you two", zh: "分享了一张你们的合照", data: { link: "#/messages" },
       email: { kind: "photo", actor: ctx.user.id, ref: "tag:" + id, link: "#/messages",
         zh: `${ctx.user.name} 分享了与您的合影，请确认是否显示`, en: `${ctx.user.name} shared a photo of you together. Please confirm whether to show it.` } });
     return { id, file };
@@ -1326,7 +1326,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       if (q("SELECT 1 FROM invites WHERE conf_id = ? AND from_user = ? AND to_user = ? AND status = 'pending'").get(id, ctx.user.id, uid)) continue;
       q("INSERT INTO invites (conf_id, from_user, to_user, group_id) VALUES (?, ?, ?, ?)").run(id, ctx.user.id, uid, groupId);
       const invId = Number(q("SELECT last_insert_rowid() id").get().id);
-      nudge(uid, { title: ctx.user.name, body: `invites you to ${c.acronym} ${c.year}`, data: { link: "#/messages" },
+      nudge(uid, { title: ctx.user.name, body: `invites you to ${c.acronym} ${c.year}`, zh: `邀请您参加 ${c.acronym} ${c.year}`, data: { link: "#/messages" },
         email: { kind: "invite", actor: ctx.user.id, ref: "invite:" + invId, link: "#/messages",
           zh: `${ctx.user.name} 邀请您参加 ${c.acronym} ${c.year}`, en: `${ctx.user.name} invites you to ${c.acronym} ${c.year}` } });
       sent++;
@@ -1364,7 +1364,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     checkInviter(inv, ctx.user);
     const out = acceptInvite(inv, ctx.user, (await json(req)).status);
     q("UPDATE invites SET status = 'accepted' WHERE id = ?").run(inv.id);
-    nudge(inv.from_user, { title: ctx.user.name, body: "accepted your invitation", data: { link: "#/c/" + inv.conf_id } });
+    nudge(inv.from_user, { title: ctx.user.name, body: "accepted your invitation", zh: "接受了您的参会邀请", data: { link: "#/c/" + inv.conf_id } });
     return out;
   }, true);
 
@@ -1388,7 +1388,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     if (inv.from_user !== user.id) {
       if (!blockedSet(user.id).has(inv.from_user)) makeFriends(user.id, inv.from_user, inv.from_user);
       q("UPDATE invites SET uses = uses + 1 WHERE id = ?").run(inv.id);
-      nudge(inv.from_user, { title: user.name, body: "joined from your invitation", data: { link: "#/u/" + user.id } });
+      nudge(inv.from_user, { title: user.name, body: "joined from your invitation", zh: "已通过您的邀请加入 Confeine", data: { link: "#/u/" + user.id } });
     }
     return out;
   }
@@ -2097,7 +2097,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const had = q("SELECT status FROM photo_tags WHERE photo_id = ? AND user_id = ?").get(photo.id, who.id);
     if (!had) q("INSERT INTO photo_tags (photo_id, user_id, tagged_by, status) VALUES (?, ?, ?, ?)").run(photo.id, who.id, ctx.user.id, self ? "approved" : "pending");
     else if (self && had.status === "pending") q("UPDATE photo_tags SET status = 'approved' WHERE photo_id = ? AND user_id = ?").run(photo.id, who.id);
-    if (!self && !had) nudge(who.id, { title: ctx.user.name, body: "tagged you in a conference photo", data: { link: "#/messages" },
+    if (!self && !had) nudge(who.id, { title: ctx.user.name, body: "tagged you in a conference photo", zh: "在会议照片中标记了您", data: { link: "#/messages" },
       email: { kind: "photo", actor: ctx.user.id, ref: "tag:" + photo.id, link: "#/messages",
         zh: `${ctx.user.name} 在一张会议照片中标记了您，请确认`, en: `${ctx.user.name} tagged you in a conference photo` } });
     return { tags: photoTags([photo.id], ctx.user)[photo.id] || [] };
@@ -2155,7 +2155,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const recipients = q("SELECT user_id FROM room_members WHERE room = ? AND user_id != ?").all(room, msg.user.id).map((x) => x.user_id)
       .filter((id) => !blockedSet(id).has(msg.user.id));
     if (!recipients.length) return;
-    const devices = q(`SELECT token, platform FROM devices WHERE user_id IN (${recipients.map(() => "?").join(",")})`).all(...recipients);
+    const devices = q(`SELECT token, platform, lang FROM devices WHERE user_id IN (${recipients.map(() => "?").join(",")})`).all(...recipients);
     if (!devices.length) return;
     const title = kind === "dm" ? msg.user.name : (roomTitle(room, { id: 0 }).title || "Confeine") + " · " + msg.user.name;
     pusher.send(devices, { title, body: msg.body.length > 140 ? msg.body.slice(0, 137) + "…" : msg.body, data: { room } })
@@ -2167,9 +2167,10 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const b = await json(req);
     const token = str(b.token, 300, "token");
     if (!token || !["ios", "android"].includes(b.platform)) throw new HttpError(400, "invalid_device");
-    q(`INSERT INTO devices (token, user_id, platform) VALUES (?, ?, ?)
-       ON CONFLICT(token) DO UPDATE SET user_id = excluded.user_id, platform = excluded.platform, last_seen = strftime('%Y-%m-%dT%H:%M:%SZ','now')`)
-      .run(token, ctx.user.id, b.platform);
+    const lang = b.lang === "zh" ? "zh" : "en";
+    q(`INSERT INTO devices (token, user_id, platform, lang) VALUES (?, ?, ?, ?)
+       ON CONFLICT(token) DO UPDATE SET user_id = excluded.user_id, platform = excluded.platform, lang = excluded.lang, last_seen = strftime('%Y-%m-%dT%H:%M:%SZ','now')`)
+      .run(token, ctx.user.id, b.platform, lang);
     return { ok: true };
   }, true);
   route("DELETE", "/api/devices", async (req, res, ctx) => {
@@ -2424,6 +2425,24 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     if (pathname === "/" || pathname === "/index.html") return sendFile(res, path.join(ROOT, "index.html"), "no-cache");
     // Plain addresses for app-store listings: privacy policy, terms and support.
     const SHORT = { "/privacy": "/#/privacy", "/terms": "/#/terms", "/support": "/#/support" };
+    // App links: with these two files, confeine.com/k/, /j/ and /t/ links open in the installed app instead of
+    // the browser. Served only once the signing details are configured (APP.md, "App links").
+    if (pathname === "/.well-known/apple-app-site-association" || pathname === "/apple-app-site-association") {
+      const team = String(process.env.APPLE_TEAM_ID || "").trim(), bundle = process.env.APNS_BUNDLE_ID || "com.confeine.app";
+      if (!/^[A-Z0-9]{10}$/.test(team)) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" });
+      res.end(JSON.stringify({ applinks: { details: [{ appIDs: [team + "." + bundle], components: [
+        { "/": "/k/*", comment: "Digital business cards" }, { "/": "/j/*", comment: "Invitations" }, { "/": "/t/*", comment: "Academic lineage" }] }] } }));
+      return;
+    }
+    if (pathname === "/.well-known/assetlinks.json") {
+      const prints = String(process.env.ANDROID_CERT_SHA256 || "").split(/[\s,]+/).map((x) => x.trim().toUpperCase()).filter((x) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(x));
+      if (!prints.length) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" });
+      res.end(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"],
+        target: { namespace: "android_app", package_name: process.env.ANDROID_PACKAGE || "com.confeine.app", sha256_cert_fingerprints: prints } }]));
+      return;
+    }
     // Invitation links: confeine.com/j/<token> opens the invitation page.
     const jm = /^\/j\/([A-Za-z0-9_-]{8,40})$/.exec(pathname);
     if (jm) { res.writeHead(302, { Location: "/#/join/" + jm[1] }); res.end(); return; }

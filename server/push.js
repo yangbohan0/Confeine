@@ -24,6 +24,17 @@ function jwt(header, claims, key, alg) {
   return input + "." + b64url(sig);
 }
 
+// Android notification channels, created by the app (assets/mobile.js): people can mute each kind separately.
+const CHANNELS = ["messages", "reminders", "activity"];
+function channelOf(note) {
+  if (CHANNELS.includes(note.channel)) return note.channel;
+  return note.data && note.data.room ? "messages" : "activity";
+}
+function localize(note, lang) {
+  if (lang !== "zh") return note;
+  return Object.assign({}, note, { title: note.titleZh || note.title, body: note.zh || note.body });
+}
+
 function createPusher(opts = {}) {
   const env = process.env;
   const fcmPath = opts.fcmServiceAccount ?? env.FCM_SERVICE_ACCOUNT;
@@ -60,7 +71,7 @@ function createPusher(opts = {}) {
       method: "POST", headers: { authorization: "Bearer " + (await fcmToken()), "content-type": "application/json" },
       body: JSON.stringify({ message: { token, notification: { title: note.title, body: note.body },
         data: Object.fromEntries(Object.entries(note.data || {}).map(([k, v]) => [k, String(v)])),
-        android: { priority: "high", notification: { channel_id: "messages", tag: note.data && note.data.room } } } }),
+        android: { priority: "high", notification: { channel_id: channelOf(note), tag: note.data && note.data.room } } } }),
       signal: AbortSignal.timeout(10000),
     });
     if (r.ok) return "ok";
@@ -103,6 +114,8 @@ function createPusher(opts = {}) {
   }
 
   return {
+    // A note carries English text (title, body) and may add Chinese (titleZh, zh); each phone gets the language its app is set to.
+    localize,
     enabled: { android: !!fcm, ios: !!apns },
     // devices: [{ token, platform }]. Returns the tokens the services say are no longer valid.
     async send(devices, note) {
@@ -110,8 +123,9 @@ function createPusher(opts = {}) {
       await Promise.all(devices.map(async (d) => {
         let r = "skipped";
         try {
-          if (d.platform === "android" && fcm) r = await sendFcm(d.token, note);
-          else if (d.platform === "ios" && apns) r = await sendApns(d.token, note);
+          const n = localize(note, d.lang);
+          if (d.platform === "android" && fcm) r = await sendFcm(d.token, n);
+          else if (d.platform === "ios" && apns) r = await sendApns(d.token, n);
         } catch { r = "error"; }
         if (r === "invalid") invalid.push(d.token);
       }));
@@ -121,4 +135,4 @@ function createPusher(opts = {}) {
   };
 }
 
-module.exports = { createPusher, jwt };
+module.exports = { createPusher, jwt, localize, channelOf };

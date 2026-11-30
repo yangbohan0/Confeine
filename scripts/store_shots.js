@@ -6,7 +6,7 @@
  *
  * Starts a throwaway server with the fictional demo scholars (scripts/demo_data.js),
  * builds the app pages against it into a temporary folder, and photographs each
- * screen at the sizes the stores ask for:
+ * screen at the sizes the stores ask for (SHOTS_DEVICES=android limits it to one device):
  *   iphone-6.9   1320 × 2868  (App Store: the one iPhone size that is required)
  *   android      1080 × 1920  (Google Play phone screenshots)
  * Needs Playwright with Chromium (pre-installed in the dev container).
@@ -42,24 +42,29 @@ const TYPES = { html: "text/html", js: "text/javascript", css: "text/css", svg: 
     headers: { "x-confeine": "1", "x-confeine-client": "app", "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) } }).then((r) => r.json());
   const { token, user } = await post("/api/login", { email: "aina@confeine-demo.invalid", password: "demo12345" });
   const get = (p) => fetch(api + p, { headers: { "x-confeine": "1", authorization: "Bearer " + token } }).then((r) => r.json());
-  const hot = await get("/api/search?sort=hot");
-  const conf = (hot.items || []).find((c) => c.image) || hot.items[0];
-  const inbox = await get("/api/inbox");
-  const room = ((inbox.rooms || []).find((r) => r.room.startsWith("dm:") && r.last) || (inbox.rooms || [])[0] || {}).room;
-  const peer = ((await get("/api/users?limit=5")).users || []).find((u) => u.id !== user.id);
+  // The conference shown is the one the demo scholar is about to attend, with a programme she has saved talks in.
+  const mine = await get("/api/me/schedule");
+  const talk = (mine.items || []).find((x) => x.type === "talk");
+  let confId = talk && talk.talk && talk.talk.conf_id;
+  if (!confId) { const hot = await get("/api/search?sort=hot"); confId = ((hot.items || []).find((c) => c.image) || hot.items[0]).id; }
+  const c = encodeURIComponent(confId);
 
+  // The attendee's journey: plan, prepare, attend, follow up. Up to 10 screenshots per language are allowed.
   const SCREENS = [
-    ["01-conferences", "#/"],
-    ["02-conference", "#/c/" + encodeURIComponent(conf.id)],
-    ["03-scholars", "#/scholars"],
-    ["04-rank", "#/rank"],
-    ["05-messages", room ? "#/messages/" + encodeURIComponent(room) : "#/messages"],
-    ["06-profile", peer ? "#/u/" + encodeURIComponent(peer.id) : "#/me"],
+    ["01-today", "#/today"],
+    ["02-explore", "#/"],
+    ["03-conference", "#/c/" + c],
+    ["04-schedule", "#/c/" + c + "?sec=schedule"],
+    ["05-deadlines", "#/deadlines"],
+    ["06-card", "#/card"],
+    ["07-discuss", "#/c/" + c + "?sec=discuss"],
+    ["08-lineage", "#/tree/" + user.id],
   ];
+  const ONLY = process.env.SHOTS_DEVICES ? process.env.SHOTS_DEVICES.split(",") : null;
 
   const browser = await chromium.launch({ args: ["--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessRespectPreflightResults"] });
   let count = 0;
-  for (const dev of DEVICES) for (const lang of LANGS) {
+  for (const dev of DEVICES.filter((d) => !ONLY || ONLY.includes(d.name))) for (const lang of LANGS) {
     const ctx = await browser.newContext({ viewport: { width: dev.width, height: dev.height }, deviceScaleFactor: dev.scale,
       isMobile: true, hasTouch: true, locale: lang.locale, timezoneId: "Asia/Kuala_Lumpur" });
     await ctx.addInitScript(([t, l]) => { try { localStorage.setItem("confeine.token", t); localStorage.setItem("confeine.lang", l); } catch {} }, [token, lang.code]);
@@ -73,7 +78,8 @@ const TYPES = { html: "text/html", js: "text/javascript", css: "text/css", svg: 
     const dir = path.join(OUT, dev.name, lang.code);
     fs.mkdirSync(dir, { recursive: true });
     await page.goto("https://localhost/");
-    await page.waitForFunction(() => window.CN && CN.me, null, { timeout: 15000 });
+    // Wait until the app has finished starting (it moves itself to #/today), so the first screen isn't overtaken.
+    await page.waitForFunction(() => window.CN && CN.me && location.hash === "#/today" && document.querySelector("#view") && document.querySelector("#view").children.length, null, { timeout: 15000 });
     for (const [name, hash] of SCREENS) {
       await page.evaluate((h) => { location.hash = h; window.scrollTo(0, 0); }, hash);
       await page.waitForLoadState("networkidle").catch(() => {});
@@ -86,6 +92,6 @@ const TYPES = { html: "text/html", js: "text/javascript", css: "text/css", svg: 
   await browser.close();
   server.close();
   fs.rmSync(tmp, { recursive: true, force: true });
-  console.log(`${count} screenshots in ${path.relative(ROOT, OUT)}/ (conference shown: ${conf.id})`);
+  console.log(`${count} screenshots in ${path.relative(ROOT, OUT)}/ (conference shown: ${confId})`);
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -320,7 +320,7 @@ function install(h) {
     const payload = { conf_id: c.id, talk: talkOut(after), changed };
     for (const { user_id } of q("SELECT user_id FROM talk_saves WHERE talk_id = ?").all(before.id)) {
       sendEvent(user_id, "schedule", payload);
-      nudge(user_id, { title: label(c) + " · programme change", body, data: { link: "#/c/" + c.id + "?tab=schedule&view=mine" } });
+      nudge(user_id, { title: label(c) + " · programme change", titleZh: label(c) + " · 日程变更", body, channel: "reminders", data: { link: "#/c/" + c.id + "?tab=schedule&view=mine" } });
     }
   }
 
@@ -336,7 +336,7 @@ function install(h) {
       const mins = Math.max(1, Math.round((r.starts_at - t) / 60e3));
       const body = `${r.title.length > 70 ? r.title.slice(0, 67) + "…" : r.title}${r.room ? " · " + r.room : ""}`;
       sendEvent(r.user_id, "remind", { type: "talk", conf_id: r.conf_id, id: r.talk_id, title: r.title, room: r.room, start: iso(r.starts_at), minutes: mins });
-      nudge(r.user_id, { title: `In ${mins} min · ${label(c)}`, body, data: { link: "#/c/" + r.conf_id + "?tab=schedule&view=mine" } });
+      nudge(r.user_id, { title: `In ${mins} min · ${label(c)}`, titleZh: `${mins} 分钟后开始 · ${label(c)}`, body, channel: "reminders", data: { link: "#/c/" + r.conf_id + "?tab=schedule&view=mine" } });
       sent++;
     }
     const meets = q(`SELECT * FROM meetings WHERE status = 'accepted' AND starts_at > ? AND starts_at <= ? + 60 * 60000 AND (reminded_from = 0 OR reminded_to = 0)`).all(t, t);
@@ -350,7 +350,7 @@ function install(h) {
         if (!other || blockedSet(who).has(other.id)) continue;
         const mins = Math.max(1, Math.round((mt.starts_at - t) / 60e3));
         sendEvent(who, "remind", { type: "meeting", conf_id: mt.conf_id, id: mt.id, with: other.name, place: mt.place, start: iso(mt.starts_at), minutes: mins });
-        nudge(who, { title: `Meeting in ${mins} min`, body: `${other.name}${mt.place ? " · " + mt.place : ""}`, data: { link: "#/c/" + mt.conf_id + "?tab=people" } });
+        nudge(who, { title: `Meeting in ${mins} min`, titleZh: `${mins} 分钟后约见`, body: `${other.name}${mt.place ? " · " + mt.place : ""}`, channel: "reminders", data: { link: "#/c/" + mt.conf_id + "?tab=people" } });
         sent++;
       }
     }
@@ -424,7 +424,7 @@ function install(h) {
     markGoing(ctx.user.id, c.id);
     const id = Number(q("INSERT INTO meetings (conf_id, from_user, to_user, starts_at, minutes, place, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
       .run(c.id, ctx.user.id, to, start, minutes, place, note, iso(nowMs())).lastInsertRowid);
-    nudge(to, { title: ctx.user.name, body: `would like to meet at ${label(c)}, ${fmtTime(start, w.tz)}${place ? " · " + place : ""}`, data: { link: "#/c/" + c.id + "?tab=people" },
+    nudge(to, { title: ctx.user.name, body: `would like to meet at ${label(c)}, ${fmtTime(start, w.tz)}${place ? " · " + place : ""}`, zh: `希望在 ${label(c)} 与您约见，${fmtTime(start, w.tz)}${place ? " · " + place : ""}`, data: { link: "#/c/" + c.id + "?tab=people" },
       email: { kind: "meet", actor: ctx.user.id, ref: "meet:" + id, link: "#/c/" + c.id + "?tab=people",
         zh: `${ctx.user.name} 想在 ${label(c)} 与您会面`, en: `${ctx.user.name} would like to meet you at ${label(c)}` } });
     return { meeting: meetingOut(q("SELECT * FROM meetings WHERE id = ?").get(id), ctx.user.id) };
@@ -443,13 +443,13 @@ function install(h) {
     if (act === "cancel") {
       if (!["pending", "accepted"].includes(mt.status)) throw new HttpError(409, "meeting_answered");
       q("UPDATE meetings SET status = 'cancelled', answered_at = ? WHERE id = ?").run(iso(nowMs()), mt.id);
-      if (mt.status === "accepted" || mt.to_user === ctx.user.id) nudge(other, { title: ctx.user.name, body: "cancelled your meeting" + (c ? " at " + label(c) : ""), data: { link: "#/c/" + mt.conf_id + "?tab=people" } });
+      if (mt.status === "accepted" || mt.to_user === ctx.user.id) nudge(other, { title: ctx.user.name, body: "cancelled your meeting" + (c ? " at " + label(c) : ""), zh: "取消了" + (c ? " " + label(c) + " 的" : "") + "约见", data: { link: "#/c/" + mt.conf_id + "?tab=people" } });
       else nudge(other);
     } else {
       if (mt.to_user !== ctx.user.id) throw new HttpError(403, "not_yours");
       if (mt.status !== "pending") throw new HttpError(409, "meeting_answered");
       q("UPDATE meetings SET status = ?, reply = ?, answered_at = ? WHERE id = ?").run(act === "accept" ? "accepted" : "declined", reply, iso(nowMs()), mt.id);
-      if (act === "accept") nudge(other, { title: ctx.user.name, body: "accepted your meeting" + (c ? " at " + label(c) : ""), data: { link: "#/c/" + mt.conf_id + "?tab=people" } });
+      if (act === "accept") nudge(other, { title: ctx.user.name, body: "accepted your meeting" + (c ? " at " + label(c) : ""), zh: "接受了" + (c ? " " + label(c) + " 的" : "") + "约见", data: { link: "#/c/" + mt.conf_id + "?tab=people" } });
       nudge(ctx.user.id);
     }
     return { meeting: meetingOut(q("SELECT * FROM meetings WHERE id = ?").get(mt.id), ctx.user.id) };
@@ -553,11 +553,11 @@ function install(h) {
       saveCard(row.id, ctx.user.id, "scan", confId);
       if (!friends) { makeFriends(ctx.user.id, row.id, row.id); friends = true; }
       sendEvent(row.id, "card", { from: cardOut(userRow(ctx.user.id), { id: row.id }) });
-      nudge(row.id, { title: ctx.user.name, body: "exchanged cards with you on Confeine", data: { link: "#/card" } });
+      nudge(row.id, { title: ctx.user.name, body: "exchanged cards with you on Confeine", zh: "与您交换了电子名片", data: { link: "#/card" } });
     } else if (b.friend && !friendRow(ctx.user.id, row.id)) {
       const [a, bb] = ctx.user.id < row.id ? [ctx.user.id, row.id] : [row.id, ctx.user.id];
       q("INSERT INTO friends (a, b, requested_by, status) VALUES (?, ?, ?, 'pending')").run(a, bb, ctx.user.id);
-      nudge(row.id, { title: ctx.user.name, body: "wants to be your friend on Confeine", data: { link: "#/friends" },
+      nudge(row.id, { title: ctx.user.name, body: "wants to be your friend on Confeine", zh: "请求添加您为好友", data: { link: "#/friends" },
         email: { kind: "friend", actor: ctx.user.id, ref: "friend:" + ctx.user.id, link: "#/friends", zh: `${ctx.user.name} 请求添加您为好友`, en: `${ctx.user.name} sent you a friend request` } });
     }
     return { saved: true, live, friendship: friendView(friendRow(ctx.user.id, row.id), ctx.user.id), conf: confId ? confCard(confId) : null };

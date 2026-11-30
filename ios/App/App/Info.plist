@@ -24,6 +24,10 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Confeine uses the camera only to scan another scholar's QR code, so that you can exchange digital business cards and connect as friends.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Confeine saves images you choose to keep, such as your academic lineage picture, to your photo library.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

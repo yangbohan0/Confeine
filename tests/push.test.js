@@ -82,3 +82,14 @@ test("iOS: APNs over HTTP/2 with an ES256 provider token", async () => {
   assert.equal(payload.room, "group:7");
   } finally { if (p) p.close(); srv.close(); }
 });
+
+test("each phone gets its own language; Android channel by kind", () => {
+  const { localize, channelOf } = require("../server/push");
+  const note = { title: "ACL 2027", titleZh: "ACL 2027 · 日程变更", body: "Room changed", zh: "会场已变更", data: { link: "#/c/acl27" } };
+  assert.equal(localize(note, "en"), note);
+  assert.deepEqual([localize(note, "zh").title, localize(note, "zh").body], ["ACL 2027 · 日程变更", "会场已变更"]);
+  assert.deepEqual([localize({ title: "Ann", body: "Hi" }, "zh").title, localize({ title: "Ann", body: "Hi" }, "zh").body], ["Ann", "Hi"], "falls back to English");
+  assert.equal(channelOf({ data: { room: "dm:1:2" } }), "messages");
+  assert.equal(channelOf({ channel: "reminders", data: {} }), "reminders");
+  assert.equal(channelOf({ channel: "bogus", data: { link: "#/friends" } }), "activity");
+});

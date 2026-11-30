@@ -464,6 +464,8 @@ const TABLE_COLUMNS = {
   placeholders: { cohort: "INTEGER", degree: "TEXT NOT NULL DEFAULT ''" },
   // A forum topic can belong to a talk in the conference programme (talks table, server/onsite.js).
   forum_topics: { talk_id: "INTEGER" },
+  // Language of the app on each phone, so notifications arrive in it.
+  devices: { lang: "TEXT NOT NULL DEFAULT 'en'" },
 };
 
 function open(file) {

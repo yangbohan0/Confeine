@@ -288,6 +288,14 @@ test("mobile app: bearer token, CORS, device registration and push on new messag
   assert.equal(pushed[0].note.title, "quin");
   assert.deepEqual(pushed[0].devices.map((d) => d.token).sort(), ["apns-token-1", "stale"]);
   assert.ok(!app.db.prepare("SELECT 1 FROM devices WHERE token = 'stale'").get(), "a token the service rejects is removed");
+  // A phone set to Chinese gets Chinese notifications
+  assert.equal((await fetch(base + "/api/devices", { method: "POST", headers: auth, body: JSON.stringify({ token: "apns-token-1", platform: "ios", lang: "zh" }) })).status, 200);
+  assert.equal(app.db.prepare("SELECT lang FROM devices WHERE token = 'apns-token-1'").get().lang, "zh");
+  pushed.length = 0;
+  await call("quin", "POST", "/api/friends/" + j.user.id);
+  await new Promise((res) => setTimeout(res, 50));
+  const fr = pushed.find((p) => p.devices.some((d) => d.token === "apns-token-1"));
+  assert.ok(fr && fr.note.zh && fr.devices[0].lang === "zh", "friend request push carries Chinese text and the phone's language");
   // The live stream accepts the token as a query parameter (EventSource can't send headers)
   const ctrl = new AbortController();
   const sr = await fetch(base + "/api/stream?access_token=" + j.token, { signal: ctrl.signal });
@@ -428,4 +436,19 @@ test("invitations and blocking: hidden, uncounted and can't be accepted; links s
   r = await call("kai", "POST", "/api/register", { email: "kai@test.org", password: "password123", name: "kai", accept_terms: true, invite: token });
   assert.equal(r.status, 200);
   assert.equal(r.json.joined, null);
+});
+
+test("app links: association files only once configured", async () => {
+  assert.equal((await fetch(base + "/.well-known/apple-app-site-association")).status, 404);
+  assert.equal((await fetch(base + "/.well-known/assetlinks.json")).status, 404);
+  process.env.APPLE_TEAM_ID = "ABCDE12345";
+  process.env.ANDROID_CERT_SHA256 = Array(32).fill("AB").join(":");
+  try {
+    const a = await (await fetch(base + "/.well-known/apple-app-site-association")).json();
+    assert.deepEqual(a.applinks.details[0].appIDs, ["ABCDE12345.com.confeine.app"]);
+    assert.ok(a.applinks.details[0].components.some((c) => c["/"] === "/k/*"));
+    const g = await (await fetch(base + "/.well-known/assetlinks.json")).json();
+    assert.equal(g[0].target.package_name, "com.confeine.app");
+    assert.equal(g[0].target.sha256_cert_fingerprints.length, 1);
+  } finally { delete process.env.APPLE_TEAM_ID; delete process.env.ANDROID_CERT_SHA256; }
 });

@@ -6,6 +6,27 @@
 
 ---
 
+## 你需要亲自做的事（按顺序）
+
+代码这边已经全部就绪，下面这些只能由你本人（或你的公司）完成，每一步的详细做法在后面对应章节里。
+
+| # | 事项 | 花费 / 时间 | 章节 |
+|---|---|---|---|
+| 1 | 决定用个人还是公司名义上架；公司的话先申请 D-U-N-S 编码 | 免费，1–4 周 | 1 |
+| 2 | 注册 Apple Developer Program 和 Google Play Console | 99 美元/年 + 25 美元一次 | 1 |
+| 3 | 开通 `support@confeine.com`、`privacy@confeine.com` 邮箱（或转发） | — | 1 |
+| 4 | 建 Firebase 项目，下载 `google-services.json`（放进 App）和服务账号密钥（放服务器） | 免费 | 2 |
+| 5 | 在苹果后台生成 APNs 推送密钥 `.p8`，放到服务器并写进 `/etc/confeine.env` | 免费 | 2 |
+| 6 | 在服务器上设置 App 链接（`APPLE_TEAM_ID`、`ANDROID_CERT_SHA256`），重启服务 | — | 2 |
+| 7 | 在 Mac 上用 Xcode 打包 iOS（加 Push、Background Modes、Associated Domains 三项能力）；在 Android Studio 打包安卓，**妥善备份上传密钥** | 需要一台 Mac | 3 |
+| 8 | 在正式网站注册审核账号 `review@confeine.com` 并准备好示例内容 | — | 8 |
+| 9 | 个人账号：找 12 位以上学者做 14 天安卓封闭测试 | 14 天 | 4 |
+| 10 | 在两个商店后台粘贴文案、上传截图、填隐私问卷，提交审核 | 1–3 天审核 | 5–9 |
+
+另外两件事建议上架前完成：律师审阅用户协议和隐私政策（补上公司名称、地址和适用法律）；配置好邮件服务，否则工作邮箱验证和提醒邮件发不出去。
+
+---
+
 ## 0. 一览表
 
 | 步骤 | 苹果 | 安卓 | 谁来做 |
@@ -26,6 +47,8 @@
 - 苹果要求的：账号注销、举报、拉黑、内容过滤、用户协议（用户生成内容类 App 的硬性要求）都已经在 App 里
 - 苹果隐私清单 `ios/App/App/PrivacyInfo.xcprivacy`、出口合规（`ITSAppUsesNonExemptEncryption = NO`，只用 HTTPS，不需要额外申报）
 - 安卓 13+ 的通知权限、目标 API 36（满足 Google Play 当前要求）
+- 原生扫码（相机权限说明已写好）、系统分享面板（谱系图可发送或保存到相册）、App 链接（`confeine.com/k/`、`/j/`、`/t/` 直接打开 App）
+- 推送：按手机语言发中英文；安卓分"消息/提醒/动态"三个通知类别
 - 网址：隐私政策 `https://confeine.com/privacy`，用户协议 `https://confeine.com/terms`，支持页 `https://confeine.com/support`
 
 ---
@@ -70,7 +93,7 @@
 1. 打开 [console.firebase.google.com](https://console.firebase.google.com)，新建项目 "Confeine"（Google Analytics 可以关掉）。
 2. 添加 Android 应用，包名填 `com.confeine.app`，下载 `google-services.json`，放到 **`android/app/google-services.json`**。
 3. 项目设置 → 服务账号 → "生成新的私钥"，得到一个 JSON 文件。**这是机密文件，不要放进代码仓库。**
-4. 上传到服务器（例如 `/etc/confeine/fcm.json`，权限 600，属主 confeine），在 `/etc/confeine/env` 里加：
+4. 上传到服务器（例如 `/etc/confeine/fcm.json`，权限 600，属主 confeine），在 `/etc/confeine.env` 里加：
    ```
    FCM_SERVICE_ACCOUNT=/etc/confeine/fcm.json
    ```
@@ -79,7 +102,7 @@
 
 1. [developer.apple.com](https://developer.apple.com/account/resources/authkeys/list) → Certificates, IDs & Profiles → Keys → 新建 Key，勾选 **Apple Push Notifications service (APNs)**，下载 `.p8` 文件（**只能下载一次**，要备份好）。记下 Key ID 和你的 Team ID（右上角账号信息里）。
 2. Identifiers → 新建 App ID：`com.confeine.app`，勾选 Push Notifications。
-3. 把 `.p8` 上传到服务器（例如 `/etc/confeine/apns.p8`，权限 600），在 `/etc/confeine/env` 里加：
+3. 把 `.p8` 上传到服务器（例如 `/etc/confeine/apns.p8`，权限 600），在 `/etc/confeine.env` 里加：
    ```
    APNS_KEY_PATH=/etc/confeine/apns.p8
    APNS_KEY_ID=你的KeyID
@@ -89,6 +112,24 @@
    ```
    `APNS_PRODUCTION=1` 用于 TestFlight 和 App Store 版本；只有在 Xcode 里直接连线调试时才去掉它。
 4. `sudo systemctl restart confeine`。
+
+### 推送的内容
+
+推送按每台手机上 App 的语言发中文或英文。安卓把通知分成三类，用户可以在系统设置里分别关闭：**消息**（私信、群聊）、**提醒**（投稿截止、日程开始和变更、约见）、**动态**（好友请求、邀请、讨论区回复、照片标记）。
+
+### App 链接（扫码直接打开 App）
+
+别人用手机自带相机扫电子名片上的二维码，或者点邀请链接、谱系链接时，如果手机装了 Confeine，会直接在 App 里打开，而不是跳到浏览器。需要服务器上两行设置：
+
+1. `APPLE_TEAM_ID`：苹果开发者后台右上角的 Team ID（10 位字母数字）。
+2. `ANDROID_CERT_SHA256`：Play Console → 你的应用 → 测试和发布 → 设置 → **应用完整性** → 应用签名 → "应用签名密钥证书"下的 **SHA-256 证书指纹**（形如 `AB:CD:…`，共 32 组）。如果还想让自己用 Android Studio 直接装的测试包也生效，可以把上传密钥的指纹也加上，用逗号隔开。
+
+```
+APPLE_TEAM_ID=ABCDE12345
+ANDROID_CERT_SHA256=AB:CD:...:EF
+```
+
+写进 `/etc/confeine.env` 后 `sudo systemctl restart confeine`。检查：浏览器打开 `https://confeine.com/.well-known/assetlinks.json` 和 `https://confeine.com/.well-known/apple-app-site-association`，能看到内容即可。没设置时这两个地址返回 404，App 照常可用，只是扫码会先打开网页。
 
 ---
 
@@ -121,11 +162,16 @@ npm run app:ios               # 生成 App 页面 → 同步到 iOS 项目 → �
    - Team 选你的开发者账号，勾选 "Automatically manage signing"
    - 点 **+ Capability**，加 **Push Notifications**（会自动生成 `App.entitlements`）
    - 再加 **Background Modes**，勾选 **Remote notifications**
+   - 再加 **Associated Domains**，点 + 填 `applinks:confeine.com`（App 链接，见第 2 节）
 2. 上方设备选 **Any iOS Device (arm64)**，菜单 **Product → Archive**。
 3. 打包完成后在 Organizer 里点 **Distribute App → App Store Connect → Upload**。
 4. 几分钟后，构建会出现在 App Store Connect 的 TestFlight 页面。
 
-> 第一次加 Push Notifications 后，`ios/App/App/App.entitlements` 和项目文件会变，记得提交到仓库。
+> 第一次加这几项能力后，`ios/App/App/App.entitlements` 和项目文件会变，记得提交到仓库。
+>
+> 第一次打开 Xcode 时它会自动下载 Swift 包（Capacitor 和各插件），需要联网，等右下角进度走完再 Archive。
+>
+> 相机和相册的权限说明已经写在 `Info.plist` 里（只在扫码和保存谱系图时才会询问用户）。
 
 ### 安卓
 
@@ -139,7 +185,9 @@ npm run app:android           # 生成 App 页面 → 同步到安卓项目 → 
 2. 菜单 **Build → Generate Signed App Bundle / APK → Android App Bundle**。
 3. 第一次会让你新建上传密钥（keystore）。**密钥文件和密码一定要备份**（例如存到密码管理器 + 一个离线 U 盘），丢了就要走 Google 的重置流程。不要放进代码仓库。
 4. 选 release，生成 `app-release.aab`。
-5. 在 Play Console 上传时，选择让 Google 管理应用签名（Play App Signing，默认就是）。
+5. 在 Play Console 上传时，选择让 Google 管理应用签名（Play App Signing，默认就是）。上传后到"应用完整性"页面复制 SHA-256 指纹，填到服务器的 `ANDROID_CERT_SHA256`（第 2 节）。
+
+> 安卓最低支持 Android 8.0（API 26，扫码插件的要求），覆盖目前绝大多数在用的手机。
 
 ### 换服务器地址测试
 
@@ -161,6 +209,12 @@ CONFEINE_API=https://staging.confeine.com npm run app:sync
 4. 手机上装 TestFlight App，用邀请链接安装。
 
 重点测：注册登录、关掉 App 再打开还是登录状态、别人给你发私信时收到推送、点推送直接打开对话、举报/拉黑、注销账号。
+
+新版还要测：
+- **扫码**：两台手机，A 打开"我 → 扫码加好友"出示二维码，B 点"扫描对方二维码"扫 A，应直接打开 A 的名片并成为好友。第一次会弹出相机权限。
+- **相机扫码打开 App**：B 关掉 Confeine，用手机自带相机扫 A 的二维码，应直接打开 App 里的名片页（需要先完成第 2 节"App 链接"）。
+- **分享谱系图**：我 → 学术谱系 → 分享我的谱系 → "分享或保存"，应出现系统分享面板，能发到微信/WhatsApp，也能保存到相册。
+- **推送语言**：App 切到中文后重新打开，让别人发好友请求，推送应该是中文。
 
 ### 谷歌封闭测试
 
@@ -186,14 +240,14 @@ CONFEINE_API=https://staging.confeine.com npm run app:sync
 npm run app:shots
 ```
 
-自动启动一个带示例数据的临时服务器，用真实的 App 页面截出 24 张图，保存在 `store/screenshots/`：
+自动启动一个带示例数据的临时服务器，用真实的 App 页面截出 32 张图，保存在 `store/screenshots/`：
 
 | 文件夹 | 尺寸 | 用途 |
 |---|---|---|
 | `iphone-6.9/en/`、`iphone-6.9/zh/` | 1320 × 2868 | App Store：iPhone 6.9 英寸（唯一必需的尺寸，苹果会自动缩放给小屏机型） |
 | `android/en/`、`android/zh/` | 1080 × 1920 | Google Play：手机截图 |
 
-每套 6 张：会议墙、会议详情、学者、排行榜、私信、学者主页。截图里的人都是虚构的示例学者（名字带 "Demo"）。
+每套 8 张，按参会顺序：今天、发现、会议概览、会议日程、投稿截止、电子名片、报告讨论区、学术谱系。截图里的人都是虚构的示例学者（邮箱是 @confeine-demo.invalid）。
 
 还需要你准备的（可以以后请设计师美化）：
 
@@ -203,7 +257,7 @@ npm run app:shots
 | Google Play 宣传图（Feature graphic） | 1024 × 500 PNG/JPG | 需要设计：品牌名 + 一句标语 + 会议照片拼贴 |
 | App Store 图标 | 1024 × 1024 | 已经在 Xcode 项目里，无需上传 |
 
-> 小技巧：商店截图可以加上大字标题（例如 "Every conference in one place"）效果更好。可以以后用 Canva 等工具在这些截图外面加一层。
+> 小技巧：商店截图可以加上大字标题（例如 "Never miss a submission deadline"）效果更好。可以以后用 Canva 等工具在这些截图外面加一层。
 
 ---
 
@@ -211,15 +265,17 @@ npm run app:shots
 
 App 界面支持英文和中文。马来文只是商店展示文案（方便马来西亚学者搜到），App 内仍是英文。
 
+文案围绕 App 的主线：**会前**（截稿提醒、出行准备）、**会中**（我的日程、约见、电子名片）、**会后**（报告讨论区、相册）。语气正式，和网站一致。
+
 ### App Store
 
 | 字段 | 限制 | English (U.S.)（主语言） |
 |---|---|---|
 | 名称 | 30 字符 | `Confeine` |
-| 副标题 | 30 字符 | `Academic conferences & peers` |
-| 关键词 | 100 字符，逗号分隔不加空格 | `conference,academic,scholar,research,call for papers,cfp,deadline,phd,professor,symposium,network` |
-| 推广文本 | 170 字符，可随时改 | `Find conferences in every field and country, see which scholars are going, and travel there together.` |
-| 类别 | | 主类别 **Education**，副类别 **Social Networking** |
+| 副标题 | 30 字符 | `Academic conference companion` |
+| 关键词 | 100 字符，逗号分隔不加空格 | `conference,academic,scholar,research,call for papers,cfp,deadline,schedule,phd,professor,symposium` |
+| 推广文本 | 170 字符，可随时改 | `Track submission deadlines, plan your trip, follow your programme on site and continue the discussion after every talk.` |
+| 类别 | | 主类别 **Education**，副类别 **Productivity** |
 | 支持网址 | | `https://confeine.com/support` |
 | 营销网址 | | `https://confeine.com` |
 | 隐私政策网址 | | `https://confeine.com/privacy` |
@@ -228,104 +284,122 @@ App 界面支持英文和中文。马来文只是商店展示文案（方便马�
 **描述（English）**
 
 ```
-Confeine is where scholars find their next conference — and the people going with them.
+Confeine accompanies researchers through every academic conference: from the call for papers to the discussion that follows each talk.
 
-FIND CONFERENCES
-• Academic conferences across every discipline, from computer science and medicine to economics, law and the humanities
-• Filter by country, field and month, or see what is happening right now
-• Dates, places and submission deadlines checked against official websites
-• Hot conferences ranked by how many scholars follow them, and events near you first
+BEFORE THE CONFERENCE
+• Explore academic conferences in every discipline, by field, country and month
+• Submission deadlines in one calendar, with reminders 7 days and 1 day ahead
+• Follow conferences and research fields; new calls for papers arrive in a weekly summary
+• Travel preparation: visa guidance and timeline, invitation-letter request drafts, budget estimates and accommodation search
+• See which colleagues are attending, invite others and form travel groups
 
-MEET YOUR PEERS
-• Real-name scholar profiles with institution, position and verified work email
-• Research metrics imported from the OpenAlex open database: citations, h-index, i10-index
-• A research-similarity score shows who works on what you work on
-• Scholar leaderboards by field and country
+AT THE CONFERENCE
+• The full programme in the conference's local time; save talks to your own schedule
+• Reminders before each saved talk, and a notice if a room or time changes
+• See who is present and arrange meetings with other attendees
+• Digital business card: one QR scan exchanges cards and connects you as contacts
 
-GO TOGETHER
-• Mark the conferences you are attending and see who else is going
-• Start or join a travel group: share flights, rooms and meet-ups
-• Direct messages, group chats and a discussion room for every conference
-• Push notifications for new messages
+AFTER THE CONFERENCE
+• A discussion thread for every talk: slides, questions and answers from the speaker
+• Conference photo albums, with people tagged only after they confirm
+• A record of the conferences you have attended
 
-SAFE BY DESIGN
-• Report or block anyone, any time — reports are reviewed within 24 hours
-• Predatory conferences are filtered out
-• Delete your account and data from inside the app
+YOUR ACADEMIC NETWORK
+• Scholar profiles with institution, position and verified work email
+• Publication metrics imported from the OpenAlex open database
+• Academic lineage: advisors, students and lab-mates, each link confirmed by both sides
 
-Confeine is free. Conference information comes from organizers' official websites; always confirm details there before you register or travel.
+PRIVACY AND SAFETY
+• No advertising, no tracking, and your data is never sold
+• Report or block any user at any time; reports are reviewed within 24 hours
+• Predatory conferences are excluded
+• Delete your account and data from within the app
+
+Confeine is free. Conference information is taken from organisers' official websites; please confirm details there before registering or travelling.
 ```
 
 **中文（简体）本地化**
 
 - 名称：`Confeine`
-- 副标题：`全球学术会议 · 结识同行`
-- 关键词：`学术会议,会议,学者,科研,论文,投稿,截稿,征稿,博士,教授,研讨会,国际会议`
-- 推广文本：`全学科、全世界的学术会议一站查看，看看哪些学者也去，再约上同方向的人一起出发。`
+- 副标题：`学术会议全程助手`
+- 关键词：`学术会议,会议,学者,科研,论文,投稿,截稿,征稿,日程,博士,教授,研讨会,国际会议`
+- 推广文本：`投稿截止提醒、出行准备、会场日程与约见、会后报告讨论，一个应用覆盖参会全程。`
 
 ```
-Confeine 让学者找到下一场学术会议，也找到一起去的人。
+Confeine 为学者提供学术会议全程服务：从征稿通知，到每场报告之后的讨论。
 
-查会议
-• 覆盖全学科：计算机、医学、经济、法学、人文社科……
-• 按国家、领域、月份筛选，或者看此时此刻正在开的会
-• 会议日期、地点、截稿时间对照官网核实
-• 热门会议按学者关注度排行，优先显示你附近的会议
+会前
+• 查询全学科学术会议，可按领域、国家、月份筛选
+• 投稿截止日期集中显示，默认提前 7 天和 1 天提醒
+• 关注会议和研究方向，新的征稿信息每周汇总
+• 出行准备：签证指引与时间安排、邀请函申请邮件草稿、费用估算、住宿查询
+• 查看哪些同行参会，邀请他人，组建同行小组
 
-认识同行
-• 实名学者主页：单位、职位、已验证的工作邮箱
-• 从 OpenAlex 开放数据库导入学术指标：总被引、h 指数、i10 指数
-• 研究方向相似度，一眼看出谁和你做相近的研究
-• 按领域、国家的学者排行榜
+会中
+• 按会议当地时间查看完整日程，收藏报告形成“我的日程”
+• 收藏的报告开始前提醒；会场或时间变更时及时通知
+• 查看在场学者，与其他参会者预约会面
+• 电子名片：扫码一次即可互存名片并成为联系人
 
-结伴参会
-• 标记你要参加的会议，看看还有谁去
-• 发起或加入结伴小组：拼行程、合住、会场碰头
-• 私信、群聊，每场会议都有讨论区
-• 新消息推送提醒
+会后
+• 每场报告设有讨论区：讲稿、提问和报告人回答
+• 会议相册，照片中的人经本人确认后才会被标记
+• 参会记录
 
-安全可靠
-• 随时举报或拉黑，举报 24 小时内处理
-• 过滤掠夺性会议
-• 可在 App 内注销账号并删除数据
+学术关系
+• 学者主页：单位、职位、已验证的工作邮箱
+• 学术指标来自 OpenAlex 开放数据库
+• 学术谱系：导师、学生和同门，每一条关系均经双方确认
 
-Confeine 免费使用。会议信息来自主办方官网，报名或出行前请以官网为准。
+隐私与安全
+• 无广告、无跟踪，绝不出售用户数据
+• 可随时举报或屏蔽任何用户，举报于 24 小时内处理
+• 已排除掠夺性会议
+• 可在应用内注销账号并删除数据
+
+Confeine 免费使用。会议信息来自主办方官方网站，报名或出行前请以官网为准。
 ```
 
 **马来文（Malay）本地化**
 
 - 名称：`Confeine`
-- 副标题：`Persidangan akademik & rakan`
-- 关键词：`persidangan,akademik,penyelidik,penyelidikan,kertas kerja,tarikh akhir,phd,profesor,simposium`
-- 推广文本：`Cari persidangan dalam setiap bidang dan negara, lihat siapa yang hadir, dan pergi bersama-sama.`
+- 副标题：`Pembantu persidangan akademik`
+- 关键词：`persidangan,akademik,penyelidik,penyelidikan,kertas kerja,tarikh akhir,jadual,phd,profesor,simposium`
+- 推广文本：`Pantau tarikh akhir penyerahan, rancang perjalanan, ikuti jadual di persidangan dan teruskan perbincangan selepas setiap pembentangan.`
 
 ```
-Confeine membantu ahli akademik mencari persidangan seterusnya — dan rakan yang akan ke sana bersama.
+Confeine membantu penyelidik sepanjang setiap persidangan akademik: daripada panggilan kertas kerja hingga perbincangan selepas setiap pembentangan.
 
-CARI PERSIDANGAN
-• Persidangan akademik dalam semua bidang, daripada sains komputer dan perubatan hingga ekonomi, undang-undang dan kemanusiaan
-• Tapis mengikut negara, bidang dan bulan, atau lihat apa yang sedang berlangsung sekarang
-• Tarikh, tempat dan tarikh akhir penyerahan disemak dengan laman web rasmi
-• Persidangan popular disusun mengikut bilangan pengikut, dan acara berhampiran anda dipaparkan dahulu
+SEBELUM PERSIDANGAN
+• Terokai persidangan akademik dalam semua bidang, mengikut bidang, negara dan bulan
+• Tarikh akhir penyerahan dalam satu kalendar, dengan peringatan 7 hari dan 1 hari lebih awal
+• Ikuti persidangan dan bidang penyelidikan; panggilan kertas kerja baharu dihantar dalam ringkasan mingguan
+• Persediaan perjalanan: panduan visa, draf permohonan surat jemputan, anggaran kos dan carian penginapan
+• Lihat rakan sejawat yang hadir, jemput orang lain dan bentuk kumpulan perjalanan
 
-KENALI RAKAN SEBIDANG
-• Profil ahli akademik dengan nama sebenar, institusi, jawatan dan e-mel kerja yang disahkan
-• Metrik penyelidikan daripada pangkalan data terbuka OpenAlex: petikan, indeks-h, indeks-i10
-• Skor persamaan penyelidikan menunjukkan siapa yang mengkaji bidang yang sama dengan anda
-• Papan pendahulu mengikut bidang dan negara
+SEMASA PERSIDANGAN
+• Program penuh mengikut waktu tempatan persidangan; simpan pembentangan ke jadual anda sendiri
+• Peringatan sebelum setiap pembentangan yang disimpan, dan notis jika bilik atau masa berubah
+• Lihat siapa yang hadir dan atur pertemuan dengan peserta lain
+• Kad perniagaan digital: satu imbasan kod QR untuk bertukar kad dan berhubung
 
-PERGI BERSAMA
-• Tandakan persidangan yang anda hadiri dan lihat siapa lagi yang pergi
-• Mulakan atau sertai kumpulan perjalanan: kongsi penerbangan, bilik dan pertemuan
-• Mesej terus, sembang kumpulan dan ruang perbincangan untuk setiap persidangan
-• Pemberitahuan untuk mesej baharu
+SELEPAS PERSIDANGAN
+• Ruang perbincangan bagi setiap pembentangan: slaid, soalan dan jawapan penceramah
+• Album foto persidangan; seseorang hanya ditandakan selepas pengesahan beliau
+• Rekod persidangan yang telah anda hadiri
 
-SELAMAT
-• Laporkan atau sekat sesiapa sahaja pada bila-bila masa — laporan disemak dalam 24 jam
-• Persidangan pemangsa (predatory) ditapis
-• Padam akaun dan data anda terus dari dalam aplikasi
+RANGKAIAN AKADEMIK
+• Profil ahli akademik dengan institusi, jawatan dan e-mel kerja yang disahkan
+• Metrik penerbitan daripada pangkalan data terbuka OpenAlex
+• Salasilah akademik: penyelia, pelajar dan rakan makmal, setiap hubungan disahkan oleh kedua-dua pihak
 
-Confeine adalah percuma. Maklumat persidangan datang daripada laman web rasmi penganjur; sentiasa sahkan butiran di sana sebelum mendaftar atau melancong.
+PRIVASI DAN KESELAMATAN
+• Tiada iklan, tiada penjejakan, dan data anda tidak sekali-kali dijual
+• Laporkan atau sekat mana-mana pengguna pada bila-bila masa; laporan disemak dalam 24 jam
+• Persidangan pemangsa (predatory) dikecualikan
+• Padam akaun dan data anda dari dalam aplikasi
+
+Confeine adalah percuma. Maklumat persidangan diambil daripada laman web rasmi penganjur; sila sahkan butiran di sana sebelum mendaftar atau melancong.
 ```
 
 ### Google Play
@@ -333,15 +407,20 @@ Confeine adalah percuma. Maklumat persidangan datang daripada laman web rasmi pe
 | 字段 | 限制 | 内容 |
 |---|---|---|
 | 应用名称 | 30 字符 | `Confeine: Academic Conferences` |
-| 简短说明（英） | 80 字符 | `Find academic conferences worldwide and travel there with fellow scholars.` |
-| 简短说明（中） | 80 字符 | `全球学术会议一站查看，结识同行，结伴参会。` |
-| 简短说明（马来） | 80 字符 | `Cari persidangan akademik seluruh dunia dan pergi bersama rakan penyelidik.` |
+| 简短说明（英） | 80 字符 | `Deadlines, schedules, meetings and discussions for academic conferences.` |
+| 简短说明（中） | 80 字符 | `投稿截止提醒、会场日程与约见、会后讨论，学术会议全程助手。` |
+| 简短说明（马来） | 80 字符 | `Tarikh akhir, jadual, pertemuan dan perbincangan persidangan akademik.` |
 | 完整说明 | 4000 字符 | 用上面 App Store 的描述（三种语言） |
 | 类别 | | **教育（Education）** |
-| 标签 | | Education、Social、Productivity 里挑相关的 |
+| 标签 | | Education、Productivity、Social 里挑相关的 |
 | 联系邮箱 | | `support@confeine.com` |
 | 网站 | | `https://confeine.com` |
 | 隐私政策 | | `https://confeine.com/privacy` |
+
+### 版本说明（第一版，直接复制）
+
+- English: `First release: conference discovery, submission deadline reminders, travel preparation, personal programme with reminders, meetings, digital business cards and per-talk discussions.`
+- 中文：`首个版本：会议查询、投稿截止提醒、出行准备、个人日程与提醒、约见、电子名片和报告讨论区。`
 
 ---
 
@@ -361,11 +440,12 @@ App Store Connect → App 隐私 → 开始：
 | 联系信息 → 姓名 | ✓ | 真实姓名 |
 | 联系信息 → 电子邮件地址 | ✓ | 登录邮箱、工作邮箱 |
 | 用户内容 → 照片或视频 | ✓ | 头像、会议照片 |
-| 用户内容 → 其他用户内容 | ✓ | 私信、群聊、简介、研究方向、投稿 |
+| 用户内容 → 其他用户内容 | ✓ | 私信、群聊、简介、研究方向、投稿、讨论区帖子和讲稿、学术谱系关系、电子名片、个人日程和约见 |
 | 标识符 → 用户 ID | ✓ | 账号 ID |
 
 - **不要**勾选：位置（我们只用你自己填的国家和时区推断地区，不读手机定位）、浏览记录、搜索记录、诊断、广告数据、设备 ID。
 - "跟踪"→ **否**。不需要 App Tracking Transparency 弹窗。
+- **相机**不算"收集数据"：扫码在手机上完成，画面不上传，只读取二维码里的链接。**相册**只用于把用户自己选择的谱系图保存到相册，App 不读取相册。所以这两项都不用申报。
 
 ### Google Play：数据安全
 
@@ -383,8 +463,11 @@ Play Console → 应用内容 → 数据安全：
 | 照片和视频 → 照片 | ✓ | 可选 | 应用功能 |
 | 消息 → 其他应用内消息 | ✓ | 可选 | 应用功能 |
 | 应用活动 → 其他用户生成的内容 | ✓ | 可选 | 应用功能 |
-| 应用活动 → 应用内操作（关注、报名会议） | ✓ | 可选 | 应用功能 |
+| 应用活动 → 应用内操作（关注、报名会议、收藏报告、约见） | ✓ | 可选 | 应用功能 |
+| 文件和文档（讨论区上传的讲稿） | ✓ | 可选 | 应用功能 |
 | 设备或其他 ID（推送令牌） | ✓ | 可选 | 应用功能（消息推送） |
+
+相机权限同样不用在"数据安全"里申报（画面不离开手机）。Play Console 上传时如果问到相机权限的用途，填：`Scanning another user's QR code to exchange digital business cards.`
 
 ### 其他问卷
 
@@ -412,6 +495,7 @@ Play Console → 应用内容 → 数据安全：
 2. 填好资料：单位 "Confeine"，职位 "Reviewer"，研究方向随便填几个。
 3. 关注 2–3 个会议，点"我要参加"。
 4. 用你自己的账号给审核账号发一条私信，并邀请它加入一个结伴小组，这样审核员登录后马上能看到消息和小组。
+5. 选一个近期、在数据中心录入了日程的会议，让审核账号点"我会参加"并收藏两三个报告，这样"今天"和"日程"页不是空的。
 
 ### 苹果：App 审核信息
 
@@ -424,24 +508,29 @@ App Store Connect → 版本页面 → App 审核信息：
 - 备注（复制）：
 
 ```
-Confeine is a directory of academic conferences and a community for researchers.
+Confeine is a companion app for academic conferences: submission deadlines, travel preparation, the programme on site, meetings with other attendees and a discussion thread for each talk.
 
 Sign in with the account above to try every feature. Without signing in you can browse conferences.
 
-Where to find things:
-• Conferences tab: search and filter conferences by country, field and month. Tap a conference for details, "I'm going", travel groups and the discussion room.
-• Scholars / Ranking tabs: researcher profiles and leaderboards. Metrics come from the OpenAlex open database.
-• Messages tab: direct messages and group chats (this account already has one conversation and one travel group).
+Where to find things (bottom tabs):
+• Today: the next submission deadline and the conferences this account follows or attends, with the next step for each.
+• Deadlines: submission deadlines of followed conferences and fields, with reminder settings.
+• Explore: search conferences by field, country and month. Inside a conference: Overview, Prepare (visa, budget, lodging), Schedule (save talks to "My schedule"), Attendees (meet other attendees) and Discuss (one thread per talk).
+• Inbox: direct messages, group chats and requests (this account already has one conversation and one group).
+• Me: profile, digital business card, friends, academic lineage, settings.
+
+Device permissions:
+• Camera: used only when the user taps "Scan their code" to scan another user's QR code (to exchange digital business cards). Nothing from the camera is uploaded.
+• Photo library (add only): used only when the user saves their academic lineage image from the share sheet.
+• Notifications: messages, reminders (deadlines, talks, meetings) and activity (friend requests, invitations, replies).
 
 User-generated content safeguards (Guideline 1.2):
 • Terms of Use must be accepted at sign-up (https://confeine.com/terms).
 • Text is filtered for objectionable words before it is posted.
-• Every message, profile, photo and travel group has "Report"; profiles have "Block", which hides that person's content immediately.
+• Every message, profile, photo, discussion post and travel group has "Report"; profiles have "Block", which hides that person's content immediately.
 • Reports are reviewed by the developer within 24 hours; offending content is removed and accounts can be banned.
 
-Account deletion (Guideline 5.1.1(v)): Me → Edit profile → "Delete account" at the bottom.
-
-Push notifications are used only for new messages.
+Account deletion (Guideline 5.1.1(v)): Me → Privacy and blocking → "Delete account" at the bottom of the page.
 ```
 
 ### Google：应用访问权限
@@ -450,7 +539,7 @@ Play Console → 应用内容 → 应用访问权限 → "全部或部分功能�
 
 - 名称：`Reviewer account`
 - 用户名 `review@confeine.com`，密码（同上）
-- 说明：`Sign in from the "Me" tab. Messages and travel groups are available after signing in.`
+- 说明：`Sign in from the "Me" tab. Deadlines, schedules, meetings, messages and discussions are available after signing in.`
 
 > 审核期间不要改这个账号的密码，也不要拉黑或封禁它。
 
@@ -467,7 +556,7 @@ Play Console → 应用内容 → 应用访问权限 → "全部或部分功能�
 
 | 原因 | 我们的情况 |
 |---|---|
-| 4.2 功能太少/只是网页套壳 | 有原生底部导航、消息推送（点推送直接打开对话）、登录状态保存在系统存储、安卓返回键、外部网站用应用内浏览器打开；备注里强调社区和消息功能 |
+| 4.2 功能太少/只是网页套壳 | 专为手机设计的页面和底部导航、原生扫码、系统分享面板、三类推送（点推送直达对应页面）、扫码直接打开 App、登录状态保存在系统存储、安卓返回键、外部网站用应用内浏览器打开；备注里写明了会中工具 |
 | 1.2 用户生成内容缺少管理 | 举报、拉黑、过滤、协议都已具备，备注里已逐条写明 |
 | 5.1.1(v) 没有账号注销 | 已有，备注里写了路径 |
 | 2.1 审核员无法登录或服务器不通 | 提交前用审核账号在手机上登录试一遍；审核期间保持服务器在线 |
@@ -504,8 +593,8 @@ capacitor.config.json            App ID、启动页、推送配置
 scripts/build_app.js             生成 App 页面（app-web/，不含后台管理代码）
 scripts/version.js               统一设置两个平台的版本号（npm run app:version）
 scripts/store_shots.js           生成商店截图（npm run app:shots）
-assets/mobile.js                 推送、返回键、外部链接等原生功能
-server/push.js                   服务器端推送（FCM + APNs）
+assets/mobile.js                 推送、返回键、外部链接、原生扫码、系统分享、App 链接等原生功能
+server/push.js                   服务器端推送（FCM + APNs，按手机语言发中英文，安卓三个通知类别）
 ios/App/App/PrivacyInfo.xcprivacy 苹果隐私清单
 resources/                       图标和启动页原图（改了以后运行 npx @capacitor/assets generate --ios --android）
 ```

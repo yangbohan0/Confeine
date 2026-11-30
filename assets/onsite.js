@@ -468,7 +468,7 @@
       el.innerHTML = '<div class="wrap page card-page"><div class="card-grid"><section class="card-mine"><p class="eyebrow">' + esc(L("我的电子名片", "My digital card")) + "</p>" + cardFace(mine.card) +
         '<div class="qr-box"><div id="live-qr">' + qrSvg(cardLink(mine.live_token)) + '</div><div class="qr-text"><b>' + esc(L("当面交换", "Exchange in person")) + "</b><p class=\"small muted\">" +
         esc(L("请对方使用手机相机扫描：双方将互存名片并直接成为好友。二维码每隔几分钟自动更换，截图转发无效。", "Ask the other person to scan this with their phone camera: you will both save each other's cards and be connected as friends. The code changes every few minutes, so screenshots will not remain valid.")) + "</p>" +
-        (window.BarcodeDetector && navigator.mediaDevices ? '<button type="button" class="btn small" id="scan">' + esc(L("扫描对方名片", "Scan their card")) + "</button>" : "") + "</div></div>" +
+        (canScan() ? '<button type="button" class="btn small" id="scan">' + esc(L("扫描对方名片", "Scan their card")) + "</button>" : "") + "</div></div>" +
         '<details class="perm-link"><summary>' + esc(L("长期链接（可用于幻灯片、胸牌或邮件签名）", "Permanent link (for slides, badges or email signatures)")) + "</summary>" +
         '<p class="small muted">' + esc(L("打开该链接的人可保存您的名片并发送好友请求，经您确认后方可成为好友。", "Anyone who opens this link can save your card and send you a friend request, which requires your confirmation.")) + "</p>" +
         '<div class="copy-row"><input readonly value="' + esc(cardLink(mine.link_token)) + '" id="perm-url"><button type="button" class="btn ghost small" id="copy-perm">' + esc(L("复制", "Copy")) + '</button></div>' +
@@ -497,8 +497,26 @@
     load();
   };
 
-  // Scanning with the camera where the browser can read QR codes; otherwise the phone's own camera opens the link.
+  // Scanning: the app's native scanner; in a browser, the camera where the browser can read QR codes.
+  // Elsewhere the phone's own camera app opens the link.
+  function canScan() { return !!((CN.mobile && CN.mobile.canScan) || (window.BarcodeDetector && navigator.mediaDevices)); }
+  // A Confeine card code: https://confeine.com/k/<token> (or a #/card/<token> link).
+  function cardToken(text) {
+    var m = /\/k\/([A-Za-z0-9_.-]{8,60})$/.exec(text || "") || /#\/card\/([A-Za-z0-9_.-]{8,60})$/.exec(text || "");
+    return m ? m[1] : null;
+  }
+  O.cardToken = cardToken;
   function scan() {
+    if (CN.mobile && CN.mobile.canScan) {
+      CN.mobile.scanQr().then(function (text) {
+        if (text === null) return;
+        var t = cardToken(text);
+        if (t) location.hash = "#/card/" + t;
+        else CN.toast(L("这不是 Confeine 名片二维码", "This is not a Confeine card QR code."), "bad");
+      }).catch(function () { CN.toast(L("无法打开相机。请在系统设置中允许 Confeine 使用相机。", "The camera could not be opened. Please allow Confeine to use the camera in your phone's settings."), "bad"); });
+      return;
+    }
+    if (!(window.BarcodeDetector && navigator.mediaDevices)) return;
     var dlg = document.createElement("dialog"), stream = null, stop = false;
     dlg.className = "scan-dialog";
     dlg.innerHTML = '<div class="scan-box"><video playsinline muted></video><p class="small">' + esc(L("请对准对方名片上的二维码", "Point the camera at the QR code on their card")) + '</p><button class="btn ghost small" data-close>' + esc(L("关闭", "Close")) + "</button></div>";
@@ -513,8 +531,8 @@
       (function loop() {
         if (stop) return;
         det.detect(video).then(function (codes) {
-          var hit = codes.map(function (x) { return /\/k\/([A-Za-z0-9_.-]{8,60})$/.exec(x.rawValue || ""); }).filter(Boolean)[0];
-          if (hit) { close(); location.hash = "#/card/" + hit[1]; return; }
+          var hit = codes.map(function (x) { return cardToken(x.rawValue); }).filter(Boolean)[0];
+          if (hit) { close(); location.hash = "#/card/" + hit; return; }
           setTimeout(loop, 250);
         }).catch(function () { setTimeout(loop, 500); });
       })();
@@ -530,7 +548,7 @@
     dlg.innerHTML = '<div class="ask-box"><div class="ask-top"><div><h2>' + esc(L("扫码加好友", "Add by QR code")) + '</h2><p class="muted small">' +
       esc(L("请对方使用手机相机扫描此二维码：双方将直接成为好友并互存名片。二维码每隔几分钟自动更换。", "Ask the other person to scan this code with their phone camera: you will be connected as friends and save each other's cards. The code changes every few minutes.")) +
       '</p></div></div><div class="qr-big" id="qr-big"><div class="boot"><span class="boot-sun"></span></div></div>' +
-      '<div class="row-actions">' + (window.BarcodeDetector && navigator.mediaDevices ? '<button type="button" class="btn" data-scan>' + esc(L("扫描对方二维码", "Scan their code")) + "</button>" : "") +
+      '<div class="row-actions">' + (canScan() ? '<button type="button" class="btn" data-scan>' + esc(L("扫描对方二维码", "Scan their code")) + "</button>" : "") +
       '<a class="btn ghost" href="#/card" data-close>' + esc(L("我的名片", "My card")) + '</a><button type="button" class="linkbtn muted" data-close>' + esc(L("关闭", "Close")) + "</button></div></div>";
     document.body.appendChild(dlg);
     var close = function () { clearTimeout(timer); if (dlg.open) dlg.close(); dlg.remove(); };

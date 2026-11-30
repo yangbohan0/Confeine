@@ -200,7 +200,7 @@ CREATE INDEX IF NOT EXISTS cfp_alerts_user ON cfp_alerts(user_id, seen);`);
       }
       for (const { id, d } of made) {
         const text = alertText(d.c, d, daysLeft(d.ms, nowMs), nowMs);
-        nudge(uid, { title: "Confeine", body: text.en, data: { link: "#/c/" + d.c.id },
+        nudge(uid, { title: "Confeine", body: text.en, zh: text.zh, channel: "reminders", data: { link: "#/c/" + d.c.id },
           email: it.settings.email ? { kind: "deadline", actor: uid, ref: "deadline:" + id, zh: text.zh, en: text.en, link: "#/c/" + encodeURIComponent(d.c.id) } : null });
         alerts++;
       }
@@ -214,7 +214,7 @@ CREATE INDEX IF NOT EXISTS cfp_alerts_user ON cfp_alerts(user_id, seen);`);
         const names = [...new Set(soon.map((d) => d.c.acronym))].slice(0, 6).join(", ") + (soon.length > 6 ? " …" : "");
         const zh = `您订阅的方向未来两周有 ${soon.length} 个投稿截止：${names}`;
         const en = `${soon.length} deadline${soon.length > 1 ? "s" : ""} in your fields in the next two weeks: ${names}`;
-        nudge(uid, { title: "Confeine", body: en, data: { link: "#/deadlines" },
+        nudge(uid, { title: "Confeine", body: en, zh, channel: "reminders", data: { link: "#/deadlines" },
           email: it.settings.email ? { kind: "deadline", actor: uid, ref: "digest:" + r.lastInsertRowid, zh, en, link: "#/deadlines" } : null });
         digests++;
       }
@@ -256,7 +256,7 @@ CREATE INDEX IF NOT EXISTS cfp_alerts_user ON cfp_alerts(user_id, seen);`);
       const zh = one ? `您订阅的方向有新会议：${names}（${confWhen(one).zh}）` : `您订阅的方向新增 ${mine.length} 个会议：${names}`;
       const en = one ? `New conference in your field: ${names} (${confWhen(one).en})` : `${mine.length} new conferences in your fields: ${names}`;
       const want = q("SELECT email_newconf FROM users WHERE id = ?").get(uid).email_newconf;
-      nudge(uid, { title: "Confeine", body: en, data: { link: one ? "#/c/" + one.id : "#/deadlines?scope=all" },
+      nudge(uid, { title: "Confeine", body: en, zh, channel: "reminders", data: { link: one ? "#/c/" + one.id : "#/deadlines?scope=all" },
         email: want ? { kind: "newconf", actor: uid, ref: "newconf:" + r.lastInsertRowid, zh, en, link: one ? "#/c/" + encodeURIComponent(one.id) : "#/" } : null });
       sent++;
     }
