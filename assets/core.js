@@ -66,8 +66,8 @@
   CN.myAttendance = {};  // confId -> going | interested
   CN.unread = 0;
   // Things waiting for my answer: photo tags, friend requests (and relations to confirm), invitations.
-  CN.pending = { tags: 0, friends: 0, invites: 0, deadlines: 0, forum: 0 };
-  CN.pendingTotal = function () { return (CN.pending.tags || 0) + (CN.pending.friends || 0) + (CN.pending.invites || 0) + (CN.pending.deadlines || 0) + (CN.pending.forum || 0); };
+  CN.pending = { tags: 0, friends: 0, invites: 0, deadlines: 0, forum: 0, meetings: 0 };
+  CN.pendingTotal = function () { return (CN.pending.tags || 0) + (CN.pending.friends || 0) + (CN.pending.invites || 0) + (CN.pending.deadlines || 0) + (CN.pending.forum || 0) + (CN.pending.meetings || 0); };
   CN.blocked = {};       // userId -> true, people I blocked
   CN.config = { imageProxy: true };
 
@@ -204,6 +204,20 @@
     nothing_to_confirm: ["这条请求已经不在了", "That request is no longer there"],
     already_claimed: ["这位已经有人认领了，正在等待确认", "Someone has already claimed this person; it's waiting for confirmation"],
     too_many_placeholders: ["最多添加 30 位未注册的导师和学生", "You can add up to 30 people who aren't on Confeine yet"],
+    not_during_conference: ["会议开始前 3 天才能使用", "This opens 3 days before the conference"],
+    not_here: ["对方已不在会场", "They're no longer marked as here"],
+    not_open_to_meet: ["对方暂时不接受约见", "They aren't taking meeting requests right now"],
+    already_asked: ["你已经约过对方了，请等待回复", "You've already asked them. Wait for their reply."],
+    invalid_start: ["请选择会议期间、现在以后的时间", "Pick a time during the conference, later than now"],
+    meeting_answered: ["这个约见已经处理过了", "This meeting request was already answered"],
+    meeting_not_found: ["这个约见已不存在", "This meeting no longer exists"],
+    card_expired: ["二维码已过期，请让对方刷新名片", "This code has expired. Ask them to refresh their card."],
+    card_not_found: ["没有找到这张名片", "Card not found"],
+    own_card: ["这是你自己的名片", "This is your own card"],
+    talk_not_found: ["这个报告已被删除", "This talk was removed"],
+    invalid_tz: ["时区不对，例如 Asia/Kuala_Lumpur", "Invalid time zone, e.g. Asia/Kuala_Lumpur"],
+    invalid_start_time: ["开始时间格式不对", "Invalid start time"],
+    invalid_end: ["结束时间要晚于开始时间", "The end must be after the start"],
   };
   CN.errText = function (e) {
     var m = e && ERRORS[e.code];
@@ -222,6 +236,8 @@
 
   /* ---------- live updates (Server-Sent Events) ---------- */
   var es = null, esRooms = "", listeners = [];
+  var liveListeners = [];
+  CN.onLive = function (name, fn) { var l = { name: name, fn: fn }; liveListeners.push(l); return function () { liveListeners = liveListeners.filter(function (x) { return x !== l; }); }; };
   CN.onMessage = function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (x) { return x !== fn; }); }; };
   CN.watchRooms = function (rooms) {
     var key = (rooms || []).join(",");
@@ -242,6 +258,13 @@
       try { CN.pending = JSON.parse(ev.data) || CN.pending; } catch (e) { return; }
       if (CN.renderBadge) CN.renderBadge();
       if (CN.onPending) CN.onPending();
+    });
+    // At the conference: a saved talk changed, something is about to start, someone exchanged cards with you.
+    ["schedule", "remind", "card"].forEach(function (name) {
+      es.addEventListener(name, function (ev) {
+        var data; try { data = JSON.parse(ev.data); } catch (e) { return; }
+        liveListeners.forEach(function (l) { if (l.name === name) l.fn(data); });
+      });
     });
   };
 

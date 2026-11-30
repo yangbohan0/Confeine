@@ -118,7 +118,7 @@
     }
     $("#t-body").innerHTML = html;
     if (featured) nextStep(featured.c);
-    if (at && CN.onsite && CN.onsite.schedule && $("#t-live-schedule")) CN.onsite.schedule($("#t-live-schedule"), at, { mine: true, compact: true });
+    if (at && CN.onsite && $("#t-upnext")) upNext(at);
   }
 
   function deadlineHtml(dl) {
@@ -172,7 +172,41 @@
       '<div class="t-tiles">' + tiles.map(function (t) {
         return t[0] === "card" ? '<button type="button" class="t-tile" data-card>' + svg(t[1]) + "<b>" + esc(t[2]) + "</b><small>" + esc(t[3]) + "</small></button>"
           : '<a class="t-tile" href="' + t[0] + '">' + svg(t[1]) + "<b>" + esc(t[2]) + "</b><small>" + esc(t[3]) + "</small></a>";
-      }).join("") + "</div>" + (CN.onsite && CN.onsite.schedule ? '<div class="t-card t-live-schedule" id="t-live-schedule"></div>' : "");
+      }).join("") + "</div>" + (CN.onsite ? '<div id="t-upnext"></div>' : "");
+  }
+
+  // Now and next from my schedule (saved talks and meetings, assets/onsite.js), in the conference's time zone.
+  function upNext(c) {
+    CN.api("GET", "/api/me/schedule?conf=" + encodeURIComponent(c.id)).then(function (j) {
+      var box = $("#t-upnext");
+      if (!box) return;
+      var hm = function (iso) {
+        try { return new Intl.DateTimeFormat("en-GB", { timeZone: j.tz || undefined, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)); }
+        catch (e) { var d = new Date(iso); return CN.pad(d.getHours()) + ":" + CN.pad(d.getMinutes()); }
+      };
+      var now = Date.now();
+      var items = (j.items || []).filter(function (i) { return Date.parse(i.end) > now && !(i.talk && i.talk.status === "cancelled"); });
+      var cur = items.filter(function (i) { return Date.parse(i.start) <= now; })[0];
+      var next = items.filter(function (i) { return i !== cur; }).slice(0, 3);
+      function what(i) { return i.talk ? i.talk.title : L("约见", "Meeting") + (i.meeting.place ? " · " + i.meeting.place : ""); }
+      function where(i) { return i.talk ? (i.talk.room || "") : i.meeting.status === "pending" ? L("等待对方确认", "Waiting for a reply") : L("已确认", "Confirmed"); }
+      var html = "";
+      if (cur) {
+        html += '<a class="t-now" href="' + confHref(c, "schedule") + '"><small>' + esc(L("正在进行 · " + hm(cur.end) + " 结束", "Happening now · ends " + hm(cur.end))) + "</small><b>" + esc(what(cur)) + "</b><span>" + esc(where(cur)) + "</span></a>";
+      }
+      var changed = items.filter(function (i) { return i.talk && i.talk.unseen && i.talk.changed; })[0];
+      if (changed) {
+        var ch = changed.talk.changed;
+        html += '<a class="t-alert" href="' + confHref(c, "schedule") + '"><b>' + esc(ch.status ? L("报告取消", "Cancelled.") : ch.room ? L("换会场", "Room change.") : L("时间调整", "Time change.")) + "</b> " +
+          esc(ch.room ? L(hm(changed.start) + " 的报告改到 " + changed.talk.room, "Your " + hm(changed.start) + " talk moved to " + changed.talk.room + ".") : L("“" + changed.talk.title + "”改到 " + hm(changed.start), "\u201c" + changed.talk.title + "\u201d now starts at " + hm(changed.start) + ".")) + "</a>";
+      }
+      html += '<h2 class="t-label t-label-row"><span>' + esc(L("接下来", "Up next")) + '</span><a href="' + confHref(c, "schedule") + '">' + esc(L("完整日程", "Full schedule")) + "</a></h2>";
+      html += next.length ? '<div class="t-card t-list">' + next.map(function (i) {
+        return '<a class="t-row t-slot" href="' + confHref(c, "schedule") + '"><span class="t-time">' + esc(hm(i.start)) + '</span><span class="t-grow"><b>' + esc(what(i)) + "</b><small>" + esc(where(i)) + "</small></span></a>";
+      }).join("") + "</div>" : '<a class="t-card t-row t-link" href="' + confHref(c, "schedule") + '">' + svg("schedule") + '<span class="t-grow"><b>' + esc(L("收藏想听的报告", "Save the talks you want to hear")) + "</b><small>" +
+        esc(L("开始前会提醒你，换会场也会通知", "We'll remind you before each one and tell you if it moves")) + '</small></span><span class="t-chev">›</span></a>';
+      box.innerHTML = html;
+    }).catch(function () {});
   }
 
   document.addEventListener("click", function (e) {
@@ -196,10 +230,10 @@
     // Sections that only exist in the app.
     var main = view.querySelector(".conf-main");
     var sched = document.createElement("section");
-    sched.className = "panel"; sched.dataset.sec = "schedule"; sched.id = "app-schedule";
+    sched.className = "app-sec"; sched.dataset.sec = "schedule"; sched.id = "app-schedule";
     main.insertBefore(sched, main.firstChild);
     var people = document.createElement("section");
-    people.className = "panel"; people.dataset.sec = "people"; people.id = "app-people";
+    people.className = "app-sec"; people.dataset.sec = "people"; people.id = "app-people";
     main.appendChild(people);
     var mounted = {};
     function mount(k) {

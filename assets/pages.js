@@ -242,11 +242,22 @@
 
   CN.views.conf = function (view, query, id) {
     view.innerHTML = '<div class="boot"><span class="boot-sun"></span></div>';
-    CN.getConf(id).then(function (c) { if (view.isConnected) confPage(view, c, id); })
+    CN.getConf(id).then(function (c) { if (view.isConnected) confPage(view, c, id, query); })
       .catch(function () { notFound(view, L("没有找到这场会议", "Conference not found")); });
   };
-  function confPage(view, c, id) {
+  function confPage(view, c, id, query) {
     var link = CN.safeUrl(c.link);
+    // At the conference: the programme / my schedule and who's here / meetups have their own tabs (assets/onsite.js).
+    var tab = query && CN.onsite && CN.onsite.TABS.indexOf(query.get("tab")) > 0 ? query.get("tab") : "overview";
+    if (tab !== "overview" && !(CN.APP && CN.confTabs)) { // the app shows these as sub-tabs of the full page
+      view.innerHTML = '<section class="conf-hero slim">' + CN.coverHtml(c, "hero-cover") + '<div class="conf-hero-shade"></div><div class="wrap conf-hero-inner">' +
+        '<a class="back" href="#/c/' + encodeURIComponent(id) + '">← ' + esc(c.acronym + " " + c.year) + "</a><h1>" + esc(c.acronym + " " + c.year) + '</h1><p class="conf-when">' +
+        esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) + "</p></div></section>" +
+        CN.onsite.tabStrip(c, tab) + '<div class="wrap onsite-body" id="onsite"></div>';
+      if (tab === "schedule") CN.onsite.schedule($("#onsite"), c, { mine: query.get("view") === "mine" });
+      else CN.onsite.people($("#onsite"), c);
+      return;
+    }
     view.innerHTML =
       '<section class="conf-hero">' + CN.coverHtml(c, "hero-cover") + '<div class="conf-hero-shade"></div>' +
       '<div class="wrap conf-hero-inner"><a class="back" href="#/">← ' + esc(L("会议墙", "Conference wall")) + "</a>" +
@@ -257,6 +268,7 @@
       '<p class="conf-when">' + esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) +
       (c.mode === "hybrid" ? '<span class="sep">·</span>' + esc(L("线上线下", "Hybrid")) : "") + "</p>" +
       '<div class="conf-actions" id="att-actions"></div></div></section>' +
+      (CN.onsite ? CN.onsite.tabStrip(c, "overview") : "") +
       '<div class="wrap conf-grid"><div class="conf-main">' +
       '<section class="panel invite-panel" id="invite-panel" hidden></section>' +
       (c._status !== "past" && c.mode !== "online" && CN.tripPanel ? '<section class="panel trip-panel" id="trip-panel" data-sec="prepare"></section>' : "") +
@@ -690,7 +702,7 @@
         lineageLink(j.relations, u, self) +
         (u.work_domain ? '<p class="verified-line"><i class="verified">✓</i> ' + esc(L("已验证工作邮箱 @" + u.work_domain, "Verified work email @" + u.work_domain)) + "</p>" : "") +
         '<div class="socials">' + links + "</div></div>" +
-        '<div class="profile-actions">' + (self ? '<a class="btn" href="#/me">' + esc(L("编辑资料", "Edit profile")) + '</a><a class="btn ghost" href="#/friends">' + esc(L("我的好友", "My friends")) + "</a>" :
+        '<div class="profile-actions">' + (self ? '<a class="btn" href="#/me">' + esc(L("编辑资料", "Edit profile")) + '</a><a class="btn ghost" href="#/friends">' + esc(L("我的好友", "My friends")) + '</a><a class="btn ghost" href="#/card">' + esc(L("我的名片", "My card")) + "</a>" :
           (CN.blocked[u.id] ? "" : '<button class="btn sun" data-dm="' + u.id + '">' + esc(L("发消息", "Message")) + "</button>" + friendButtons(j.friendship, u.id))) +
         '<div class="share"><span class="muted small">' + esc(L("分享主页", "Share")) + '</span>' +
         '<a href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl) + '" target="_blank" rel="noopener">Facebook</a>' +
@@ -814,7 +826,7 @@
       [["invite", L("参会邀请", "Conference invitations")], ["friend", L("好友请求", "Friend requests")],
         ["relation", L("关系确认（导师、学生、同事等，以及学术谱系认领）", "Relationship confirmations (advisor, student, colleague…, and lineage claims)")], ["photo", L("照片标记", "Photo tags")],
         ["deadline", L("投稿截止提醒（在“截稿日历”里选择关注什么）", "Deadline reminders (choose what to follow on the Deadlines page)")],
-        ["forum", L("讨论区：有人回复我、@我、报告人回答我的问题、请我确认报告人身份", "Discussions: replies to me, mentions, the speaker answering my question, being named as a speaker")]].map(function (k) {
+        ["forum", L("讨论区：有人回复我、@我、报告人回答我的问题、请我确认报告人身份", "Discussions: replies to me, mentions, the speaker answering my question, being named as a speaker")], ["meet", L("会场约见请求", "Meeting requests at conferences")]].map(function (k) {
         return '<label class="f-check wide"><input type="checkbox" name="email_' + k[0] + '"' + (!u.email_prefs || u.email_prefs[k[0]] ? " checked" : "") + "><span>" + esc(k[1]) + "</span></label>";
       }).join("") +
       '<h2 class="wide">' + esc(L("学术谱系", "Academic Lineage")) + "</h2>" +
@@ -874,7 +886,7 @@
       body.show_email = f.show_email.checked;
       body.show_advisors = f.show_advisors.checked;
       body.show_students = f.show_students.checked;
-      body.email_prefs = { invite: f.email_invite.checked, friend: f.email_friend.checked, relation: f.email_relation.checked, photo: f.email_photo.checked, deadline: f.email_deadline.checked, forum: f.email_forum.checked };
+      body.email_prefs = { invite: f.email_invite.checked, friend: f.email_friend.checked, relation: f.email_relation.checked, photo: f.email_photo.checked, deadline: f.email_deadline.checked, forum: f.email_forum.checked, meet: f.email_meet.checked };
       body.cohort = Number(f.cohort.value) || null; body.degree = f.degree.value;
       CN.api("PUT", "/api/me", body).then(function (j) { CN.me = j.user; CN.toast(L("资料已保存", "Profile saved")); CN.renderNav(); CN.views.me(view, new URLSearchParams()); })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
@@ -952,11 +964,11 @@
     loadRooms();
     // Things waiting for my answer: invitations, friend requests, photo tags.
     function loadNotices() {
-      Promise.all([CN.api("GET", "/api/invites"), CN.api("GET", "/api/me/tags"), CN.dl.notices()]).then(function (r) {
+      Promise.all([CN.api("GET", "/api/invites"), CN.api("GET", "/api/me/tags"), CN.dl.notices(), CN.onsite ? CN.onsite.meetingNotices() : ""]).then(function (r) {
         var invites = r[0].invites, tags = r[1].pending;
         CN.pending.invites = invites.length; CN.pending.tags = tags.length; if (CN.renderBadge) CN.renderBadge();
         var box = $("#tag-requests"); if (!box) return;
-        var html = r[2] || "";
+        var html = (r[3] || "") + (r[2] || "");
         if (invites.length) html += '<section class="tag-requests"><h2>' + esc(L("会议邀请", "Conference invitations")) + "</h2>" + invites.map(function (v) {
           var c = v.conf ? CN.remember([v.conf])[0] : null;
           return '<div class="tag-req">' + (c ? '<a href="#/c/' + encodeURIComponent(c.id) + '">' + CN.coverHtml(c, "mini") + "</a>" : "<span></span>") + '<div><p class="small">' +
@@ -1309,7 +1321,8 @@
     if (!CN.me) { location.hash = "#/login?next=" + encodeURIComponent("/friends"); return; }
     view.innerHTML = '<div class="wrap page narrow"><div class="page-head"><h1>' + esc(L("好友", "Friends")) + '</h1><p class="muted">' +
       esc(L("加好友，点名字旁边的标签写上你们的关系：同事、朋友、学生、伴侣……关系要对方确认后才生效，确认的导师和学生会显示在双方主页上。", "Add friends, then tap the label next to a name to say how you know each other: colleague, friend, student, partner… It counts once they confirm; confirmed advisors and students show on both profiles.")) +
-      '</p><p><a class="btn ghost small" href="#/suggest">' + esc(L("可能认识的人", "People you may know")) + '</a></p></div><div id="friends-body"><p class="muted">…</p></div></div>';
+      '</p><p class="row-actions"><button type="button" class="btn sun small" id="my-qr">' + esc(L("扫码加好友", "Add by QR code")) + '</button><a class="btn ghost small" href="#/suggest">' + esc(L("可能认识的人", "People you may know")) + '</a></p></div><div id="friends-body"><p class="muted">…</p></div></div>';
+    $("#my-qr").addEventListener("click", function () { if (CN.onsite) CN.onsite.qrDialog(); });
     // note: a line under the name saying what's being asked ("对方标注：…"), so buttons stay on their own.
     function row(f, actions, mine, note) {
       return '<li class="friend-row' + (mine ? " slim" : "") + '"><a href="#/u/' + f.user.id + '">' + CN.avatar(f.user, 44) + '</a><div><div class="friend-name"><b><a href="#/u/' + f.user.id + '">' + esc(f.user.name) + "</a></b>" +

@@ -22,6 +22,7 @@ const moderation = require("./moderation");
 const travel = require("./travel");
 const { createPusher } = require("./push");
 const { createProfileFill, normalizeOrcid } = require("./profilefill");
+const onsiteMod = require("./onsite");
 const { createDeadlines, LEADS: CFP_LEADS, CATS: CFP_CATS, parseLead } = require("./deadlines");
 const { registerForum } = require("./forum");
 
@@ -519,7 +520,7 @@ function createApp(opts = {}) {
     };
     const sets = [], args = [];
     for (const k of Object.keys(clean)) if (k in b) { sets.push(k + " = ?"); args.push(clean[k](b[k])); }
-    // email_prefs: { invite, friend, relation, photo } → on/off for each kind of email reminder.
+    // email_prefs: { invite, friend, relation, photo, meet } → on/off for each kind of email reminder.
     if (b.email_prefs && typeof b.email_prefs === "object") for (const k of EMAIL_KINDS) if (k in b.email_prefs) { sets.push(EMAIL_COLUMN[k] + " = ?"); args.push(b.email_prefs[k] ? 1 : 0); }
     if ("work_email" in b && clean.work_email(b.work_email) !== ctx.user.work_email) sets.push("work_email_verified = 0");
     screen(b.name, b.bio, b.interests, b.title, b.institution);
@@ -1133,6 +1134,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       // Invitations from people on either side of a block are hidden from the list, so they don't count either.
       deadlines: deadlines.unseen(userId),
       invites: (() => { const hidden = blockedSet(userId); return q("SELECT from_user FROM invites WHERE to_user = ? AND status = 'pending'").all(userId).filter((r) => !hidden.has(r.from_user)).length; })(),
+      meetings: onsite.pendingMeetings(userId),
       // Unread replies, mentions, answers and speaker invitations in conference forums.
       forum: forum.unreadCount(userId),
     };
@@ -1379,6 +1381,16 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     return out;
   }
   route("POST", "/api/join/([^/]+)", async (req, res, ctx, m) => acceptLink(linkInvite(m[1]), ctx.user, (await json(req)).status), true);
+
+  /* ---------------- at the conference: programme, meetings, business cards (server/onsite.js) ---------------- */
+  // A live event (schedule change, reminder, card exchange) for someone's open pages.
+  function sendEvent(userId, event, payload) {
+    const data = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
+    for (const st of streams.get(userId) || []) st.res.write(data);
+  }
+  const onsite = onsiteMod.install({ route, q, db, json, str, conf, confCard, HttpError, limit, screen, blockedSet, publicUser, USER_COLS, nudge, sendEvent,
+    makeFriends, friendRow, friendView, contactFor, registry, clock: opts.clock, confById: (id) => conferences().byId.get(id) });
+  if (opts.onsiteTimer !== false) setInterval(() => { try { onsite.tick(); } catch (e) { console.error("[onsite]", e); } }, 60e3).unref();
 
   /* ---------------- conference submissions ---------------- */
   const FIELD_SUBS = (() => {
@@ -2344,6 +2356,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     // Family-tree links from share images: confeine.com/t/<id> opens that scholar's tree.
     const tm = /^\/t\/(\d{1,9})$/.exec(pathname);
     if (tm) { res.writeHead(302, { Location: "/#/tree/" + tm[1] }); res.end(); return; }
+    // Business cards: confeine.com/k/<token> (the QR code on a card) opens the card.
+    const km = /^\/k\/([A-Za-z0-9_.-]{8,60})$/.exec(pathname);
+    if (km) { res.writeHead(302, { Location: "/#/card/" + km[1] }); res.end(); return; }
     if (SHORT[pathname.replace(/\/$/, "")]) { res.writeHead(302, { Location: SHORT[pathname.replace(/\/$/, "")] }); res.end(); return; }
     if (pathname === adminPath || pathname === adminPath + "/") {
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
@@ -2423,7 +2438,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   }
 
   const server = http.createServer((req, res) => { handle(req, res); });
-  return { server, db, hashPassword, dmRoom, postMessage, join, flushEmails: (t) => notifier.flush(t), runDeadlines: (t) => deadlines.run(t) };
+  return { server, db, hashPassword, dmRoom, postMessage, join, flushEmails: (t) => notifier.flush(t), runDeadlines: (t) => deadlines.run(t), onsiteTick: (t) => onsite.tick(t), liveCardToken: (id, t) => onsite.liveToken(id, t) };
 }
 
 module.exports = { createApp };

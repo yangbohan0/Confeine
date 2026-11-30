@@ -170,8 +170,8 @@ test("text with abuse is refused; a talk from the programme gets one topic", asy
   const bad = await call("cai", "POST", `/api/forum/topics/${talk.id}/posts`, { body: "buy cheap viagra now" });
   assert.ok([200, 400].includes(bad.status));
   const db = app.db;
-  db.exec(`CREATE TABLE IF NOT EXISTS talks (id INTEGER PRIMARY KEY, conf_id TEXT, title TEXT, session TEXT, speakers TEXT, abstract TEXT, link TEXT, starts_at INTEGER)`);
-  db.prepare("INSERT INTO talks (id, conf_id, title, session, speakers, abstract, link, starts_at) VALUES (7, ?, 'Keynote: scaling laws', 'Plenary', 'Prof. X', 'Abstract', 'https://example.org/k', ?)").run(CONF.id, Date.parse("2027-02-03T09:00:00Z"));
+  db.exec(`CREATE TABLE IF NOT EXISTS talks (id INTEGER PRIMARY KEY, conf_id TEXT, title TEXT, session TEXT, speakers TEXT, abstract TEXT, link TEXT, starts_at INTEGER, ends_at INTEGER)`);
+  db.prepare("INSERT INTO talks (id, conf_id, title, session, speakers, abstract, link, starts_at, ends_at) VALUES (7, ?, 'Keynote: scaling laws', 'Plenary', 'Prof. X', 'Abstract', 'https://example.org/k', ?, ?)").run(CONF.id, Date.parse("2027-02-03T09:00:00Z"), Date.parse("2027-02-03T10:00:00Z"));
   const a = await call("cai", "POST", "/api/talks/7/topic");
   const b = await call("ana", "POST", "/api/talks/7/topic");
   assert.equal(a.status, 200); assert.equal(a.json.id, b.json.id);
