@@ -27,13 +27,16 @@ server/db.js           用户与社交表：users, sessions, attendance, groups,
                        photos, photo_tags, friends, invites, blocks, reports, devices …
 server/registry.js     会议登记库：series（会议系列）/ editions（每届）/ 追踪记录 / 审核队列
 server/search.js       服务器端搜索、分页、筛选、热度和"附近"推荐
-server/tracker/        自有追踪器：抓官网（遵守 robots.txt）、抽取日期地点、发现新会议
+server/tracker/        自有追踪器：抓官网（遵守 robots.txt）、抽取日期地点和投稿截止、发现新会议（没有届次的系列也会去找）
+server/importer/       批量导入：INSPIRE-HEP（CC0）+ data/import/series.json 学会会议系列 + editions-*.json，一律进审核队列（可按来源批量通过）
 server/cityphoto.js    官网没有宣传图时，用举办城市照片（data/city_images.json）
 server/profilefill.js  注册/设置时按 ORCID 或学校主页自动填资料（ORCID 公开接口 + OpenAlex，主页只读公网地址、遵守 robots.txt）
 server/forum.js        会议讨论区（Discuss）：报告帖/综合帖、回复、点赞、@提及、讲稿上传、报告人确认、通知
 server/deadlines.js    投稿截止：截稿日历、关注会议/方向、提前 N 天提醒（消息页 + 邮件 + 推送）、私人日历订阅 /cal/<token>.ics
 server/travel.js       出行准备：签证官网入口与时间线、预算估算、住宿搜索链接（数据在 data/travel.json，手工维护的粗略参考值）
 server/onsite.js       会中工具：会议日程（talks）、我的日程/提醒/变更通知、在场与约见（presence/meetings）、电子名片（card_contacts）
+server/analytics.js    运营看板的自有统计：访客（每日轮换盐的哈希，只存每日汇总，无 Cookie）、来源、锁定功能点击→注册、日活；/api/t 收集，/api/admin/analytics 汇总（排除测试账号和管理员）
+server/organizers.js   主办方登记会议：新会议/信息更新都进数据中心“会议提交”审核（改动对比）、会议简介/会场/征稿/注册链接（conf_details）、主办方身份（conf_managers）、随附日程按标题合并（保留收藏并通知变更）
 server/similarity.js   研究方向相似度；server/moderation.js 内容过滤；server/mailer.js 邮件
 assets/core.js         公共：多语言 L()、API、SSE、封面图、领域两级菜单 CN.fieldPicker
 assets/home.js         首页会议墙；assets/pages.js 其他页面（会议、学者、主页、消息、好友、邀请…）
@@ -43,7 +46,9 @@ assets/app.js          路由、导航、角标、手机浏览器底部标签栏
 assets/welcome.js      注册后引导 #/welcome（选研究方向 → 关注推荐会议 → 导师/同行 → 功能一览，可跳过；users.onboarding 标记；首页“为您推荐”用 /api/me/recommended）
 assets/deadlines.js    截稿日历页 #/deadlines（列表 + 月历、我的提醒、同步到 Google/Apple/Outlook 日历）
 assets/trip.js         会议页“出行准备”：签证与邀请函申请邮件、预算、住宿与拼房
+assets/submit.js       主办方介绍页 #/organizers、登记/更新表单 #/submit（?conf=<id> 更新已收录会议，?sid=<n> 修改待审提交）
 assets/coaching.js     会议概览底部“投稿辅导”板块和咨询表单（存 coaching_requests，数据中心“投稿咨询”处理，邮件发 COACHING_EMAIL / ADMIN_EMAILS）
+assets/admin-analytics.js 数据中心“运营看板”标签（注册、日活/周活/月活、访客转化、关注最多的会议、来源、投稿咨询、邮件订阅）
 assets/legal.js        用户协议、隐私政策、帮助页（草稿，方括号处待公司注册后补全）
 data/                  conferences.json（生成，勿手改）、curated/*.yml、manual.yml、images.json、
                        city_images.json、blocklist.json（掠夺性会议）、moderation.json
@@ -64,6 +69,7 @@ npm start                        # 启动（PORT、DATA_DIR、ADMIN_EMAILS、ADM
 python3 scripts/build_data.py    # 重新生成 data/conferences.json
 node --no-warnings scripts/fetch_city_images.js   # 补城市照片
 node server/tracker/cli.js --dry-run              # 试跑追踪器
+node server/importer/cli.js --source all --dry-run   # 试跑批量导入（正式服务器用 deploy/import-conferences.sh）
 npm run app:sync / app:ios / app:android          # 打包 App（iOS 需要 Mac）
 npm run app:shots / app:version 1.0.1             # 商店截图 / 改版本号
 ```
@@ -80,6 +86,7 @@ npm run app:shots / app:version 1.0.1             # 商店截图 / 改版本号
 
 会议墙（全学科 14 个领域 / 84 个细分方向，服务器端搜索、分页、热度、附近）、会议详情（概览讲会议本身：简介、关键信息、重要日期、日程预览；出行准备是单独的标签 ?tab=trip；报名"我会参加"自动包含"感兴趣"、结伴小组、讨论区 Discuss（每个报告一个帖：报告人确认、讲稿、提问回答、@提及、点赞，新回复进“消息”和邮件提醒；实时聊天作为其中一个标签）、现场相册）、照片标记（本人确认）、好友与关系标注（名字旁的标签，对方确认后生效；拉黑即解除）、学术谱系 `#/tree/<id>`（导师/学生一层一层查看、学生按届（入学年份+学位）分组、同门、未注册导师/学生占位可认领（添加人确认）、会议页显示师门并可一键邀请；个人设置可隐藏导师或学生；注册时可选填导师和届次，注册后 `#/suggest` 推荐导师、同届同学和同门）、邀请参会（站内搜人、好友勾选、站外链接 `/j/<token>`，接受后自动成组）、私信与群聊、学者主页（OpenAlex 指标、相似度、共同参会、合照）、会前出行准备（签证官网入口和时间线、邀请函申请邮件草稿（我们不出具邀请函，护照号不上传）、可改的预算估算、住宿搜索链接、参会者自愿拼房：只对关注该会议的人可见，可选只限同性别且性别不公开，拉黑互不可见）、截稿日历（"我关注的"只含点了铃铛关注、要参加或感兴趣的会议；订阅的方向只发每周汇总，不进日历；默认提前 7 天和 1 天提醒；投稿开放日当天也提醒（后台录入"投稿开放"日期）；订阅方向有新会议时每日汇总发邮件（注册时的研究方向自动订阅，可取消）；会议页把投稿截止和会议举行日期分开显示；后台每届可填摘要/论文/录用通知/终稿/注册截止；正式服务器需设置 PUBLIC_URL 才能生成正确的日历链接）、排行榜、举报/拉黑/内容过滤/注销账号、会议投稿与审核、自有追踪器与发现、后台数据中心、App 外壳与上架资料、手机网页版（≤640px：底部五个标签 会议·截稿·学者·消息·我；首页是紧凑会议列表 + 快捷筛选 + 底部弹出筛选面板；“我”是分组菜单，设置拆成 #/me?part=profile/import/contact/email/lineage/privacy 小页面；学者列表紧凑；会议页顶部是窄图片条 + 白底标题和两行按钮）、会中工具（会议页 ?tab=schedule 日程与我的日程、开始前提醒、换会场/改时间推送；?tab=people 在场学者与约见；#/card 电子名片，现场二维码每 10 分钟更换、扫码互存并加好友，长期链接只保存+好友请求；日程在数据中心"会议日程"录入）。
 
+- 运营看板：数据中心第一个标签 `#/?tab=analytics`，范围 7/30/90 天/1 年。推广链接加 `?ref=名称`（或 utm_source）即可在“访问来源”和“注册来源”里区分渠道。服务器在 Caddy 后面需要 `TRUST_PROXY=1` 才能按真实 IP 去重访客。
 - 访客转化：未登录时官网链接、加入日历、下载讲稿用 `CN.gate(reason)` 显示为带锁的灰色，点开是注册卡片（core.js）；未登录访客只看到参会人数，看不到名单（服务器只返回 counts）。`CN.guest.banner` 控制会议页底部注册条（默认关）。
 
 ## 还没做 / 待用户决定

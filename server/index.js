@@ -12,6 +12,7 @@ const crypto = require("node:crypto");
 const { open } = require("./db");
 const sim = require("./similarity");
 const defaultMailer = require("./mailer");
+const { createAnalytics, report: analyticsReport } = require("./analytics");
 const { createNotifier, KINDS: EMAIL_KINDS, COLUMN: EMAIL_COLUMN, KIND_NAME: EMAIL_KIND_NAME } = require("./notify");
 const registry = require("./registry");
 const tracker = require("./tracker");
@@ -23,6 +24,7 @@ const travel = require("./travel");
 const { createPusher } = require("./push");
 const { createProfileFill, normalizeOrcid } = require("./profilefill");
 const onsiteMod = require("./onsite");
+const organizersMod = require("./organizers");
 const { createDeadlines, LEADS: CFP_LEADS, CATS: CFP_CATS, parseLead, category: dlCategory } = require("./deadlines");
 const { registerForum } = require("./forum");
 
@@ -108,7 +110,8 @@ function createApp(opts = {}) {
       const data = {
         generated: build.generated, fields: build.fields, continents: build.continents, countries: build.countries,
         sources: (build.sources || []).concat([{ id: "community", name: "Submitted by scholars and organizers, reviewed by Confeine", url: null, license: null },
-          { id: "tracker", name: "Confeine tracker: checked on official websites", url: null, license: null }]),
+          { id: "tracker", name: "Confeine tracker: checked on official websites", url: null, license: null },
+          { id: "inspire", name: "INSPIRE-HEP conferences", url: "https://inspirehep.net/conferences", license: "CC0" }]),
         conferences: registry.listConferences(db, cutoff),
       };
       const byId = new Map(), images = new Set();
@@ -134,6 +137,8 @@ function createApp(opts = {}) {
   // Submission deadlines: what each scholar follows, reminders and calendar feeds (server/deadlines.js).
   const deadlines = createDeadlines({ db, conferences, nudge: (userId, note) => nudge(userId, note) });
   if (opts.deadlineTimer ?? opts.emailTimer !== false) deadlines.start();
+  // Self-hosted, aggregate usage statistics for the data center (server/analytics.js).
+  const analytics = createAnalytics({ db, clock: opts.clock });
   function conf(id) {
     const c = conferences().byId.get(id);
     if (!c) throw new HttpError(404, "conference_not_found");
@@ -465,6 +470,7 @@ function createApp(opts = {}) {
       q("INSERT INTO placeholders (created_by, role, name, institution, cohort, degree) VALUES (?, 'advisor', ?, ?, ?, ?)")
         .run(newId, an, ai, given.cohort || mine.cohort, given.degree || mine.degree);
     }
+    try { analytics.signup(email, { via: b.via, src: b.src, invite: !!b.invite, app: isApp(req) }, ownHost(req)); analytics.active({ id: newId, is_admin: adminEmails.has(email) }); } catch (e) { console.error("[analytics]", e); }
     const token = startSession(req, res, newId);
     // Signed up from an invitation link: say yes to it straight away.
     let joined = null;
@@ -529,7 +535,15 @@ function createApp(opts = {}) {
     const sets = [], args = [];
     for (const k of Object.keys(clean)) if (k in b) { sets.push(k + " = ?"); args.push(clean[k](b[k])); }
     // email_prefs: { invite, friend, relation, photo, meet } → on/off for each kind of email reminder.
-    if (b.email_prefs && typeof b.email_prefs === "object") for (const k of EMAIL_KINDS) if (k in b.email_prefs) { sets.push(EMAIL_COLUMN[k] + " = ?"); args.push(b.email_prefs[k] ? 1 : 0); }
+    if (b.email_prefs && typeof b.email_prefs === "object") {
+      const was = q(`SELECT ${Object.values(EMAIL_COLUMN).join(", ")} FROM users WHERE id = ?`).get(ctx.user.id);
+      const off = [];
+      for (const k of EMAIL_KINDS) if (k in b.email_prefs) {
+        sets.push(EMAIL_COLUMN[k] + " = ?"); args.push(b.email_prefs[k] ? 1 : 0);
+        if (was[EMAIL_COLUMN[k]] && !b.email_prefs[k]) off.push(k);
+      }
+      if (off.length && !ctx.user.is_demo) analytics.unsubscribed(off, "settings");
+    }
     if ("work_email" in b && clean.work_email(b.work_email) !== ctx.user.work_email) sets.push("work_email_verified = 0");
     screen(b.name, b.bio, b.interests, b.title, b.institution);
     if (sets.length) q(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`).run(...args, ctx.user.id);
@@ -681,6 +695,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   route("POST", "/api/email/unsubscribe", (req, res, ctx, m, query) => {
     const { u, t, k } = unsubParams(query), [zh, en] = UNSUB_KIND[k];
     const ok = notifier.unsubscribe(u, t, k);
+    if (ok) analytics.unsubscribed(ok, "link");
     if (!ok) { unsubPage(res, 400, `<h1>链接无效</h1><p>请在 <a href="/#/me">个人设置</a> 里管理邮件提醒。<br><small>This link isn't valid. Manage emails in settings.</small></p>`); return undefined; }
     unsubPage(res, 200, `<h1>已退订</h1><p>不会再收到${escHtml(zh)}邮件。<br><small>You won't get emails about ${escHtml(en)} any more.</small></p><p><small><a href="/#/me">邮件设置 / Email settings</a></small></p>`);
     return undefined;
@@ -1457,53 +1472,14 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     makeFriends, friendRow, friendView, contactFor, registry, clock: opts.clock, confById: (id) => conferences().byId.get(id) });
   if (opts.onsiteTimer !== false) setInterval(() => { try { onsite.tick(); } catch (e) { console.error("[onsite]", e); } }, 60e3).unref();
 
-  /* ---------------- conference submissions ---------------- */
   const FIELD_SUBS = (() => {
     const data = JSON.parse(fs.readFileSync(confPath, "utf8"));
     return Object.fromEntries(data.fields.map((f) => [f.id, new Set(f.subs.map((s) => s.id))]));
   })();
-  function cleanSubmission(b, checkDuplicate = true) {
-    const d = {
-      acronym: str(b.acronym, 30, "acronym").replace(/\s*(19|20)\d\d$/, ""), name: str(b.name, 200, "name"),
-      organizer: str(b.organizer, 160, "organizer"), field: str(b.field, 10, "field"), sub: str(b.sub, 10, "sub"),
-      start: str(b.start, 10, "start"), end: str(b.end || b.start, 10, "end"), city: str(b.city, 80, "city"),
-      country: str(b.country, 2, "country").toUpperCase(), mode: ["in-person", "hybrid", "online"].includes(b.mode) ? b.mode : "in-person",
-      link: url(b.link, "link"), deadline: str(b.deadline, 10, "deadline"), note: str(b.note, 500, "note"),
-    };
-    if (!d.acronym || !d.name) throw new HttpError(400, "missing_name");
-    if (!d.link) throw new HttpError(400, "missing_link");
-    if (!FIELD_SUBS[d.field]) throw new HttpError(400, "invalid_field");
-    if (d.sub && !FIELD_SUBS[d.field].has(d.sub)) d.sub = "";
-    if (!isDay(d.start) || !isDay(d.end) || d.end < d.start) throw new HttpError(400, "invalid_dates");
-    const today = new Date().toISOString().slice(0, 10), limit = new Date(Date.now() + 3 * 365 * 864e5).toISOString().slice(0, 10);
-    if (d.end < today || d.start > limit) throw new HttpError(400, "invalid_dates");
-    if (d.deadline && !isDay(d.deadline)) throw new HttpError(400, "invalid_deadline");
-    if (isBlocked(d.link, d.organizer, d.name)) throw new HttpError(400, "blocked_organizer");
-    // Already listed? Same website, or same acronym starting the same day.
-    const norm = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-    const host = (x) => { try { const u = new URL(x); return (u.hostname + u.pathname).replace(/\/+$/, "").toLowerCase(); } catch { return ""; } };
-    if (checkDuplicate) for (const c of conferences().byId.values()) {
-      if ((c.link && host(c.link) === host(d.link) && c.year === +d.start.slice(0, 4)) || (norm(c.acronym) === norm(d.acronym) && c.start === d.start)) {
-        throw new HttpError(409, "already_listed");
-      }
-    }
-    return d;
-  }
-  function submissionOut(r) {
-    const d = JSON.parse(r.data);
-    return { id: r.id, status: r.status, data: d, review_note: r.review_note, created_at: r.created_at, reviewed_at: r.reviewed_at,
-      conf_id: r.status === "approved" ? "sub" + r.id : null, user: r.user_id ? userById(r.user_id) : null };
-  }
-  // An approved submission becomes a series (or a new edition of a known one) in the registry.
-  function publishSubmission(id, d) {
-    const key = registry.slug(d.acronym) + "-" + d.field;
-    const existing = q("SELECT id FROM series WHERE key = ?").get(key);
-    const seriesId = existing ? existing.id : registry.createSeries(db, { key, acronym: d.acronym, name: d.name, organizer: d.organizer,
-      website: d.link, field: d.field, sub: d.sub, origin: "submission" });
-    registry.saveEdition(db, seriesId, { id: "sub" + id, start: d.start, end: d.end, city: d.city, country: d.country, mode: d.mode,
-      link: d.link, image: d.image, deadlines: d.deadline ? [{ type: "paper", utc: aoe(d.deadline), note: "" }] : [] }, "submission");
-    touchRegistry();
-  }
+  /* ---------------- conference submissions: new listings and updates from organizers (server/organizers.js) ---------------- */
+  const organizers = organizersMod.install({ route, q, db, json, str, url, conf, conferences, confCard, HttpError, limit, registry, touchRegistry, isBlocked, isDay, aoe, now,
+    saveUpload, userById, nudge, sendMail, adminEmails, screen, requireAdmin: (ctx) => requireAdmin(ctx), publicUrl: opts.publicUrl || process.env.PUBLIC_URL,
+    onsite: Object.assign({ validTz: onsiteMod.validTz }, onsite) });
   /* ---------------- submission coaching inquiries ----------------
      "Planning to submit here?" on a conference page: a scholar (or a signed-out visitor) asks for help with a
      manuscript or a talk. Saved for the data center, and emailed to the admins (COACHING_EMAIL, else ADMIN_EMAILS). */
@@ -1582,12 +1558,23 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     };
   }, true);
 
+  // Usage statistics: aggregates only, demo accounts and admins excluded (server/analytics.js).
+  route("GET", "/api/admin/analytics", (req, res, ctx, m, query) => {
+    requireAdmin(ctx);
+    const days = [7, 30, 90, 365].includes(+query.get("days")) ? +query.get("days") : 30;
+    return analyticsReport(db, { days, clock: opts.clock, confById: (id) => conferences().byId.get(id), emailColumns: EMAIL_COLUMN, adminEmails });
+  }, true);
+
   route("GET", "/api/admin/review", (req, res, ctx, m, query) => {
     requireAdmin(ctx);
     const status = ["pending", "approved", "rejected"].includes(query.get("status")) ? query.get("status") : "pending";
+    // Where the findings came from: the tracker, discovery, or a bulk import (evidence.source).
+    const srcOf = "COALESCE(json_extract(r.evidence, '$.source'), CASE WHEN r.kind = 'new_series' THEN 'discovery' ELSE 'tracker' END)";
+    const source = str(query.get("source"), 40, "source");
     const rows = q(`SELECT r.*, s.key, s.acronym, s.name, s.field, s.sub FROM review_items r LEFT JOIN series s ON s.id = r.series_id
-                    WHERE r.status = ? ORDER BY r.confidence DESC, r.id DESC LIMIT 200`).all(status);
-    return { items: rows.map((r) => ({
+                    WHERE r.status = ? ${source ? `AND ${srcOf} = ?` : ""} ORDER BY r.confidence DESC, r.id DESC LIMIT 300`).all(...[status, source].filter(Boolean));
+    const sources = q(`SELECT ${srcOf} source, COUNT(*) n FROM review_items r WHERE r.status = ? GROUP BY 1 ORDER BY 2 DESC`).all(status);
+    return { sources, items: rows.map((r) => ({
       id: r.id, kind: r.kind, status: r.status, confidence: r.confidence, created_at: r.created_at, note: r.note,
       series: { id: r.series_id, key: r.key, acronym: r.acronym, name: r.name, field: r.field, sub: r.sub },
       proposal: registry.parseJson(r.proposal, {}), evidence: registry.parseJson(r.evidence, {}),
@@ -1595,31 +1582,61 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     })) };
   }, true);
 
-  route("POST", "/api/admin/review/(\\d+)", async (req, res, ctx, m) => {
-    requireAdmin(ctx);
-    const b = await json(req);
-    const item = q("SELECT * FROM review_items WHERE id = ?").get(+m[1]);
-    if (!item) throw new HttpError(404, "not_found");
+  // Approve or reject one finding. Imported proposals keep their deadlines and say where they came from.
+  function decideReview(item, b, user) {
+    if (item.status !== "pending") throw new HttpError(409, "already_reviewed");
+    const ev = registry.parseJson(item.evidence, {});
+    const imported = ev.source && ev.sourceId ? "import:" + ev.source : null;
+    // Dates from an open dataset count as verified only once the tracker finds them on the official website.
+    const verified = imported && !ev.official ? null : ev.url || null;
     if (b.action === "approve" && item.kind === "new_series") {
       const p = Object.assign(registry.parseJson(item.proposal, {}), cleanEdition(b.edits || {}, true), cleanSeries(pick(b.edits || {}, ["acronym", "name", "organizer", "field", "sub"])));
       if (!p.acronym || !p.name || !FIELD_SUBS[p.field]) throw new HttpError(400, "missing_name");
       if (isBlocked(p.link, p.organizer, p.name)) throw new HttpError(400, "blocked_organizer");
       let website = "";
       try { website = new URL(p.link).origin + "/"; } catch { /* no link */ }
-      const sid = registry.createSeries(db, { acronym: p.acronym, name: registry.seriesName(p.name), organizer: p.organizer, website, field: p.field, sub: p.sub, origin: "discovered" });
-      registry.saveEdition(db, sid, { start: p.start, end: p.end, city: p.city, country: p.country, mode: p.mode, link: p.link,
-        verified_source: registry.parseJson(item.evidence, {}).url || p.link }, "discovered");
+      // A record page on the dataset's own site is not the conference website.
+      if (/inspirehep\.net/.test(website)) website = "";
+      const sid = registry.createSeries(db, { acronym: p.acronym, name: registry.seriesName(p.name), organizer: p.organizer, website, field: p.field, sub: p.sub, origin: imported || "discovered" });
+      registry.saveEdition(db, sid, { start: p.start, end: p.end, city: p.city, country: p.country, mode: p.mode, link: p.link, deadlines: p.deadlines || [],
+        verified_source: verified === null && imported ? null : verified || p.link }, imported || "discovered");
       q("UPDATE review_items SET series_id = ? WHERE id = ?").run(sid, item.id);
       touchRegistry();
     } else if (b.action === "approve") {
       const p = Object.assign(registry.parseJson(item.proposal, {}), cleanEdition(b.edits || {}, true));
       registry.saveEdition(db, item.series_id, { id: item.edition_id || undefined, start: p.start, end: p.end, city: p.city, country: p.country,
-        mode: p.mode, link: p.link, verified_source: registry.parseJson(item.evidence, {}).url || p.link }, b.edits ? "admin" : "tracker");
+        mode: p.mode, link: p.link, deadlines: p.deadlines, verified_source: verified === null && imported ? null : verified || p.link }, b.edits ? "admin" : imported || "tracker");
       touchRegistry();
     } else if (b.action !== "reject") throw new HttpError(400, "invalid_action");
     q("UPDATE review_items SET status = ?, note = ?, reviewer_id = ?, reviewed_at = ? WHERE id = ?")
-      .run(b.action === "approve" ? "approved" : "rejected", str(b.note, 300, "note"), ctx.user.id, now(), item.id);
+      .run(b.action === "approve" ? "approved" : "rejected", str(b.note, 300, "note"), user.id, now(), item.id);
+  }
+
+  route("POST", "/api/admin/review/(\\d+)", async (req, res, ctx, m) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    const item = q("SELECT * FROM review_items WHERE id = ?").get(+m[1]);
+    if (!item) throw new HttpError(404, "not_found");
+    decideReview(item, b, ctx.user);
     return { ok: true };
+  }, true);
+
+  // Approve or reject many findings at once (e.g. every import from one source that looks right).
+  route("POST", "/api/admin/review/bulk", async (req, res, ctx) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    if (!["approve", "reject"].includes(b.action)) throw new HttpError(400, "invalid_action");
+    const ids = Array.isArray(b.ids) ? [...new Set(b.ids.map(Number).filter(Number.isInteger))].slice(0, 500) : [];
+    const out = { done: 0, failed: [] };
+    for (const id of ids) {
+      const item = q("SELECT * FROM review_items WHERE id = ?").get(id);
+      if (!item || item.status !== "pending") continue;
+      // Proposals without a usable acronym need a person to name them.
+      if (b.action === "approve" && item.kind === "new_series" && !/^[A-Za-z]/.test(registry.parseJson(item.proposal, {}).acronym || "")) { out.failed.push({ id, error: "missing_name" }); continue; }
+      try { decideReview(item, { action: b.action }, ctx.user); out.done++; }
+      catch (e) { out.failed.push({ id, error: e.code || e.message }); }
+    }
+    return out;
   }, true);
 
   function pick(o, keys) { const out = {}; for (const k of keys) if (k in o) out[k] = o[k]; return out; }
@@ -1758,60 +1775,6 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
 
   function requireAdmin(ctx) { if (!ctx.user || !ctx.user.is_admin) throw new HttpError(403, "forbidden"); }
 
-  route("POST", "/api/submissions", async (req, res, ctx) => {
-    limit(req, "submit", 20, 3600e3);
-    const d = cleanSubmission(await json(req));
-    const pending = q("SELECT 1 FROM submissions WHERE status = 'pending' AND json_extract(data, '$.link') = ?").get(d.link);
-    if (pending) throw new HttpError(409, "already_submitted");
-    const status = ctx.user.is_admin ? "approved" : "pending";
-    const r = q("INSERT INTO submissions (user_id, status, data, reviewed_at, reviewer_id) VALUES (?, ?, ?, ?, ?)")
-      .run(ctx.user.id, status, JSON.stringify(d), status === "approved" ? now() : null, status === "approved" ? ctx.user.id : null);
-    const sid = Number(r.lastInsertRowid);
-    if (status === "approved") publishSubmission(sid, d);
-    return submissionOut(q("SELECT * FROM submissions WHERE id = ?").get(sid));
-  }, true);
-
-  route("POST", "/api/submissions/(\\d+)/poster", async (req, res, ctx, m) => {
-    limit(req, "upload", 30, 3600e3);
-    const row = q("SELECT * FROM submissions WHERE id = ?").get(+m[1]);
-    if (!row || (row.user_id !== ctx.user.id && !ctx.user.is_admin)) throw new HttpError(404, "not_found");
-    if (row.status !== "pending" && !ctx.user.is_admin) throw new HttpError(409, "already_reviewed");
-    const file = await saveUpload(req);
-    const d = JSON.parse(row.data);
-    d.image = file;
-    q("UPDATE submissions SET data = ? WHERE id = ?").run(JSON.stringify(d), row.id);
-    if (row.status === "approved") { q("UPDATE editions SET image = ? WHERE id = ?").run(file, "sub" + row.id); touchRegistry(); }
-    return { image: file };
-  }, true);
-
-  route("GET", "/api/submissions/mine", (req, res, ctx) => ({
-    submissions: q("SELECT * FROM submissions WHERE user_id = ? ORDER BY id DESC").all(ctx.user.id).map(submissionOut),
-  }), true);
-
-  route("GET", "/api/admin/submissions", (req, res, ctx, m, query) => {
-    requireAdmin(ctx);
-    const status = ["pending", "approved", "rejected"].includes(query.get("status")) ? query.get("status") : "pending";
-    return {
-      submissions: q("SELECT * FROM submissions WHERE status = ? ORDER BY id DESC LIMIT 200").all(status).map(submissionOut),
-      counts: Object.fromEntries(q("SELECT status, COUNT(*) n FROM submissions GROUP BY status").all().map((r) => [r.status, r.n])),
-    };
-  }, true);
-
-  route("POST", "/api/admin/submissions/(\\d+)/review", async (req, res, ctx, m) => {
-    requireAdmin(ctx);
-    const b = await json(req);
-    const row = q("SELECT * FROM submissions WHERE id = ?").get(+m[1]);
-    if (!row) throw new HttpError(404, "not_found");
-    if (!["approve", "reject"].includes(b.action)) throw new HttpError(400, "invalid_action");
-    let data = row.data;
-    if (b.data && b.action === "approve") data = JSON.stringify(Object.assign(cleanSubmission(b.data, false), { image: JSON.parse(row.data).image || undefined }));
-    q("UPDATE submissions SET status = ?, review_note = ?, reviewer_id = ?, reviewed_at = ?, data = ? WHERE id = ?")
-      .run(b.action === "approve" ? "approved" : "rejected", str(b.note, 300, "note"), ctx.user.id, now(), data, row.id);
-    if (b.action === "approve") publishSubmission(row.id, JSON.parse(data));
-    else { q("UPDATE editions SET status = 'cancelled' WHERE id = ?").run("sub" + row.id); touchRegistry(); }
-    return submissionOut(q("SELECT * FROM submissions WHERE id = ?").get(row.id));
-  }, true);
-
   // Ranked only by metrics imported from OpenAlex, so nobody can type in their own numbers.
   route("GET", "/api/leaderboard", (req, res, ctx, m, query) => {
     const metric = { citations: "citations", h_index: "h_index", i10_index: "i10_index", works: "works" }[query.get("metric")] || "citations";
@@ -1924,8 +1887,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const mine = ctx.user && q("SELECT status FROM attendance WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id);
     const going = people.filter((p) => p.status === "going"), interested = people.filter((p) => p.status === "interested");
     // Who's going is for members: signed-out visitors get the counts only.
-    if (!ctx.user) return { going: [], interested: [], counts: { going: going.length, interested: interested.length }, guest: true, groups, photos, status: null };
-    return {
+    const details = organizers.publicDetails(id, ctx.user);
+    if (!ctx.user) return { going: [], interested: [], counts: { going: going.length, interested: interested.length }, guest: true, groups, photos, status: null, details };
+    return { details,
       going: going.map((p) => Object.assign(publicUser(p), { similarity: p._sim })),
       interested: interested.map((p) => Object.assign(publicUser(p), { similarity: p._sim })),
       counts: { going: going.length, interested: interested.length }, groups, photos, status: mine ? mine.status : null,
@@ -2300,6 +2264,15 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
 
   /* ---------------- submission deadlines (CFP calendar) ---------------- */
   // The site's own address, for calendar links that leave the site (PUBLIC_URL in production).
+  function ownHost(req) { return String(req.headers.host || "").split(":")[0].toLowerCase().replace(/^www\./, ""); }
+  // Page beacon for the visitor statistics: no cookie, no identifiers stored (see server/analytics.js).
+  route("POST", "/api/t", async (req, res, ctx) => {
+    limit(req, "beacon", 600, 3600e3);
+    const b = await json(req);
+    if (b && typeof b === "object") analytics.beacon(req, b, { ip: clientIp(req), user: ctx.user, ownHost: ownHost(req) });
+    return { ok: true };
+  });
+
   function siteBase(req) {
     if (opts.publicUrl || process.env.PUBLIC_URL) return String(opts.publicUrl || process.env.PUBLIC_URL).replace(/\/+$/, "");
     const proto = trustProxy && req.headers["x-forwarded-proto"] === "https" ? "https" : secureCookie ? "https" : "http";
@@ -2550,6 +2523,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       const r = routes.find((x) => x.method === req.method && x.re.test(u.pathname));
       if (!r) throw new HttpError(404, "not_found");
       const ctx = { user: sessionUser(req, u) };
+      if (ctx.user) { try { analytics.active(ctx.user); } catch (e) { console.error("[analytics]", e); } }
       if (r.auth && !ctx.user) throw new HttpError(401, "login_required");
       const out = await r.handler(req, res, ctx, r.re.exec(u.pathname), u.searchParams);
       if (out === undefined) return;
@@ -2560,7 +2534,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       const status = e instanceof HttpError ? e.status : 500;
       if (status === 500) console.error(e);
       if (!res.headersSent) res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ error: e instanceof HttpError ? e.code : "server_error" }));
+      res.end(JSON.stringify(Object.assign({ error: e instanceof HttpError ? e.code : "server_error" }, e instanceof HttpError ? e.extra : null)));
     }
   }
 

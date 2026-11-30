@@ -211,6 +211,49 @@ function extractEdition(page, year, opts = {}) {
   };
 }
 
+/*
+ * Submission dates written near the words that name them, e.g.
+ * "Abstract submission deadline: 15 January 2027", "Call for papers opens 1 Sept 2026".
+ * Returns [{ type: "abstract" | "paper" | "submission open", utc, note }]: one per type, the
+ * latest one before the conference (an extended deadline is later than the first).
+ */
+const DEADLINE_WORDS = /(abstracts?|full[- ]papers?|papers?|manuscripts?|submissions?|proposals?|call for (?:papers|abstracts|proposals|submissions))[^.\n]{0,40}?(deadline|due|close[sd]?|closing|open(?:s|ing)?|until|by)\b|(deadline|due date|closing date)s?[^.\n]{0,25}?(abstracts?|papers?|submissions?|proposals?)/i;
+const SKIP_WORDS = /\b(registration|register|early[- ]?bird|hotel|accommodation|visa|travel grant|scholarship|award|notification|acceptance|camera[- ]ready|final (?:paper|version)|author registration)\b/i;
+const ONE_DATE = new RegExp(`(?:(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTH_RE})\\.?,?\\s+((?:19|20)\\d\\d))|(?:(${MONTH_RE})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+((?:19|20)\\d\\d))|(?:((?:19|20)\\d\\d)-(\\d{2})-(\\d{2}))`, "gi");
+function monthNum(t) { const k = t.toLowerCase(); return MONTHS[k.slice(0, 4)] || MONTHS[k.slice(0, 3)]; }
+
+function extractDeadlines(page, start) {
+  const text = [page.title, page.metaDesc, page.text].filter(Boolean).join("\n");
+  const lines = text.split(/\n|(?<=[.;])\s+/);
+  const earliest = new Date(Date.parse(start) - 550 * 864e5).toISOString().slice(0, 10);
+  const best = {};
+  const firstDate = (str, from) => {
+    for (const m of str.matchAll(ONE_DATE)) {
+      if (m.index < from) continue;
+      const day = m[1] ? [+m[3], monthNum(m[2]), +m[1]] : m[4] ? [+m[6], monthNum(m[4]), +m[5]] : [+m[7], +m[8], +m[9]];
+      if (valid(day[0], day[1], day[2])) return iso(day[0], day[1], day[2]);
+    }
+    return null;
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.length > 300) continue;
+    const label = DEADLINE_WORDS.exec(line);
+    if (!label || SKIP_WORDS.test(line.slice(0, label.index + label[0].length + 20))) continue;
+    const words = label[0].toLowerCase();
+    const type = /\bopen/.test(words) ? "submission open" : /abstract/.test(words) ? "abstract" : "paper";
+    // The date is on the same line, or in the next table cell when the label stands alone.
+    let d = firstDate(line, Math.max(0, label.index - 40));
+    if (!d && line.length < 80 && lines[i + 1] && lines[i + 1].length < 60) d = firstDate(lines[i + 1], 0);
+    if (!d || d >= start || d < earliest) continue;
+    const extended = /\b(extended|new deadline)\b/i.test(line);
+    if (!best[type] || d > best[type].day || (extended && !best[type].extended)) best[type] = { day: d, extended };
+  }
+  // A date-only deadline means the end of that day Anywhere on Earth (UTC-12).
+  return Object.entries(best).map(([type, v]) => ({ type, utc: new Date(Date.parse(v.day + "T23:59:59Z") + 12 * 3600e3).toISOString().replace(/\.\d+Z$/, "Z"), note: "" }))
+    .sort((a, b) => a.utc.localeCompare(b.utc));
+}
+
 // Links on a page that probably lead to the given year's edition.
 function editionLinks(page, year, seriesNames) {
   const yy = String(year).slice(2);
@@ -242,4 +285,4 @@ function nextYearUrls(link, fromYear, toYear) {
   return [...out];
 }
 
-module.exports = { readPage, parseRun, findDates, findCity, extractEdition, editionLinks, nextYearUrls };
+module.exports = { readPage, parseRun, findDates, findCity, extractEdition, extractDeadlines, editionLinks, nextYearUrls };

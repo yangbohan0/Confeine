@@ -149,7 +149,7 @@
     else if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers["content-type"] = "application/json"; }
     return fetch(path, opts).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) { var e = new Error(j.error || "http_" + r.status); e.code = j.error; e.status = r.status; throw e; }
+        if (!r.ok) { var e = new Error(j.error || "http_" + r.status); e.code = j.error; e.status = r.status; e.info = j; throw e; }
         if (CN.APP && j && j.token) CN.setToken(j.token);
         return j;
       });
@@ -196,6 +196,15 @@
     invite_answered: ["该邀请已回复", "This invitation has already been answered"],
     blocked_organizer: ["该主办方被列入掠夺性会议名单，无法收录", "This organizer appears on our predatory conference list and cannot be listed"],
     already_listed: ["该会议已收录", "This conference is already listed"],
+    invalid_deadline: ["投稿时间线中的日期有误：日期须有效，且不晚于会议闭幕日", "A date in the submission timeline is not valid: it must be a real date no later than the closing day"],
+    invalid_deadline_order: ["投稿开放日期须早于摘要或论文截止日期", "Submissions must open before the abstract or paper deadline"],
+    invalid_contact_email: ["机构邮箱格式不正确", "Please enter a valid institutional email address"],
+    missing_contact_email: ["请填写机构邮箱，以便核实主办方身份", "Please provide your institutional email so that we can verify your role"],
+    missing_tz: ["该国家有多个时区，请选择日程所用的时区", "This country spans several time zones. Please choose the time zone of the programme."],
+    too_many_talks: ["日程最多 1500 条", "The programme may contain up to 1,500 items"],
+    invalid_cfp_link: ["征稿页面链接须以 http:// 或 https:// 开头", "Links must begin with http:// or https://"],
+    invalid_reg_link: ["注册页面链接须以 http:// 或 https:// 开头", "Links must begin with http:// or https://"],
+    already_reviewed: ["该提交已审核，无法修改", "This submission has already been reviewed and can no longer be changed"],
     already_submitted: ["该会议已有人提交，正在审核中", "This conference has already been submitted and is under review"],
     invalid_dates: ["日期有误：请填写今天之后、三年以内的日期，且结束日期不早于开始日期", "Invalid dates: they must fall within the next three years, and the end date may not precede the start date"],
     missing_link: ["请填写会议官网", "Please enter the official website"],
@@ -429,6 +438,29 @@
     people: ["注册后即可查看参会学者", "Create a free account to view attendees"],
     link: ["注册后即可访问", "Create a free account to continue"],
   };
+  /* Self-hosted visitor statistics (server/analytics.js): no cookies and no identifiers. The first page of a visit
+     also sends where it came from (the referring site's address, or a ?ref= / utm_source tag on our link), and that
+     source and the last locked button a guest tried are kept in this tab only, to credit a sign-up. */
+  function sessGet(k) { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function sessSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* private mode */ } }
+  var tracked = false;
+  CN.track = function (e, extra) {
+    var b = Object.assign({ e: e }, extra || {});
+    if (e === "view") {
+      b.p = CN.APP ? "app" : window.matchMedia && window.matchMedia("(max-width: 640px)").matches ? "mweb" : "web";
+      if (!tracked) {
+        tracked = true;
+        var qs = new URLSearchParams(location.search), tag = qs.get("ref") || qs.get("utm_source") || "";
+        b.ref = CN.APP ? "" : document.referrer || ""; b.src = tag;
+        if (!sessGet("confeine.src")) sessSet("confeine.src", tag || b.ref || "-");
+      }
+    }
+    if (e === "gate") sessSet("confeine.via", b.reason || "link");
+    CN.api("POST", "/api/t", b).catch(function () { /* statistics never get in the way */ });
+  };
+  // Sent with a new account: which locked button (if any) and which first-visit source led to it.
+  CN.signupSource = function () { var s = sessGet("confeine.src"); return { via: sessGet("confeine.via") || undefined, src: s && s !== "-" ? s : undefined }; };
+
   CN.joinPrompt = function (reason) {
     var old = document.querySelector(".join-dialog"); if (old) old.remove();
     var next = encodeURIComponent(location.hash.slice(1) || "/");
@@ -448,7 +480,11 @@
       '<a class="btn sun block" href="#/register?next=' + next + '" data-join-go>' + esc(L("免费注册", "Create a free account")) + "</a>" +
       '<p class="muted small center">' + esc(L("已有账号？", "Already registered? ")) + '<a href="#/login?next=' + next + '" data-join-go>' + esc(L("登录", "Sign in")) + "</a></p></form>";
     document.body.appendChild(d);
-    d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-join-go]")) d.close(); });
+    d.addEventListener("click", function (e) {
+      var go = e.target.closest && e.target.closest("[data-join-go]");
+      if (go && /register/.test(go.getAttribute("href"))) CN.track("gate_go", { reason: reason || "link" });
+      if (e.target === d || go) d.close();
+    });
     d.addEventListener("close", function () { d.remove(); });
     d.showModal();
   };
@@ -457,6 +493,7 @@
     var g = e.target.closest && e.target.closest("[data-gate]");
     if (!g || CN.me) return;
     e.preventDefault(); e.stopPropagation();
+    CN.track("gate", { reason: g.dataset.gate });
     CN.joinPrompt(g.dataset.gate);
   }, true);
 })();

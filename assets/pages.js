@@ -258,8 +258,8 @@
       c.name + " (" + c.acronym + ") is a conference in " + field + (ranks.length ? ", rated " + ranks.join(", ").replace(/, ([^,]*)$/, " and $1") : "") + ". The " + c.year + " edition " + (c._status === "past" ? "ran" : "runs") + " " + CN.fmtRange(c) + ", " + c.start.slice(0, 4) + (c.mode === "online" ? " online" : " in " + where.replace(" · ", ", ")) + (c.organizer ? ", organized by " + c.organizer : "") + ".");
     var map = c.mode !== "online" && (c.city || c.country) ? "https://www.google.com/maps/search/" + encodeURIComponent(c.placeText || where) : null;
     var fact = function (k, v) { return v ? "<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>" : ""; };
-    return '<section class="panel about-panel" data-sec="about" data-w="overview"><div class="panel-head"><h2>' + esc(L("会议简介", "About this conference")) + "</h2></div>" +
-      '<p class="about-lead">' + esc(lead) + "</p>" +
+    return '<section class="panel about-panel" data-sec="about" data-w="overview"><div class="panel-head"><h2>' + esc(L("会议简介", "About this conference")) + '</h2><span id="about-badge"></span></div>' +
+      '<p class="about-lead">' + esc(lead) + '</p><div id="about-more"></div>' +
       '<dl class="about-facts">' +
       fact(L("日期", "Dates"), esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + ' <span class="muted">' + esc(L("共 " + days + " 天", days + (days === 1 ? " day" : " days"))) + "</span>") +
       fact(L("地点", "Location"), esc(where) + (map ? ' <a class="muted" href="' + esc(map) + '" target="_blank" rel="noopener">' + esc(L("地图 ↗", "Map ↗")) + "</a>" : "")) +
@@ -268,7 +268,26 @@
       fact(L("评级", "Ranking"), ranks.length ? CN.rankChips(c) : "") +
       fact(L("主办方", "Organizer"), c.organizer ? esc(c.organizer) : "") +
       fact(L("官网", "Website"), host ? '<a class="gate-link" href="' + esc(link) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(host) + " ↗</a>" : "") +
-      "</dl></section>";
+      '</dl><div id="about-org"></div></section>';
+  }
+  // What the organizers wrote about their conference (server/organizers.js), filled in once the page's details arrive.
+  function aboutDetails(view, c, det) {
+    var more = view.querySelector("#about-more"), org = view.querySelector("#about-org"), badge = view.querySelector("#about-badge");
+    if (!more || !det) return;
+    var ext = function (u, label) { return CN.safeUrl(u) ? '<a class="gate-link" href="' + esc(u) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(label) + " ↗</a>" : ""; };
+    more.innerHTML = (det.about ? '<div class="about-text">' + det.about.split(/\n\s*\n/).map(function (p) { return "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>"; }).join("") + "</div>" : "");
+    var facts = view.querySelector(".about-facts");
+    if (facts) Array.prototype.forEach.call(facts.querySelectorAll(".org-fact"), function (x) { x.remove(); });
+    var add = function (k, v) { if (v && facts) facts.insertAdjacentHTML("beforeend", '<div class="org-fact"><dt>' + esc(k) + "</dt><dd>" + v + "</dd></div>"); };
+    add(L("会场", "Venue"), det.venue ? esc(det.venue) : "");
+    add(L("征稿启事", "Call for papers"), ext(det.cfp_link, L("查看征稿要求", "View the call")));
+    add(L("注册", "Registration"), ext(det.reg_link, L("前往注册", "Register")));
+    if (badge && det.by_organizers) badge.innerHTML = '<span class="org-badge" title="' + esc(L("本页信息由会议主办方提供并经 Confeine 审核", "Details on this page are provided by the organizers and reviewed by Confeine")) + '">' + esc(L("主办方提供", "From the organizers")) + "</span>";
+    if (org && c._status !== "past") {
+      org.innerHTML = det.can_update
+        ? '<p class="about-org"><span>' + esc(L("您是本会议的主办方。信息有变化时，请及时更新。", "You are listed as an organizer of this conference. Please keep these details up to date.")) + '</span><a class="btn ghost small" href="#/submit?conf=' + encodeURIComponent(c.id) + '">' + esc(L("更新会议信息", "Update this listing")) + "</a></p>"
+        : '<p class="about-org muted small">' + esc(L("您是本会议的主办方？", "Are you an organizer of this conference? ")) + '<a href="#/submit?conf=' + encodeURIComponent(c.id) + '">' + esc(L("补充或更正会议信息", "Add or correct its details")) + "</a></p>";
+    }
   }
   function tripTeaser(c) {
     var href = "#/c/" + encodeURIComponent(c.id) + "?tab=trip";
@@ -394,6 +413,7 @@
       '<section class="panel muted small" data-sec="about" data-w="overview">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已与官网核对", "Dates verified against the official website")) + (c.verifiedOn ? esc(L("（" + c.verifiedOn.slice(0, 10) + "）", " (" + c.verifiedOn.slice(0, 10) + ")")) : "") +
         ' <a href="' + esc(c.verifiedAt) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("来源", "source")) + "</a></p>" : "") +
       (c.imageCredit ? creditLine(c.imageCredit) : "") +
+      (c.source === "inspire" ? "<p>" + esc(L("来自 INSPIRE-HEP 公开会议库（CC0），经 Confeine 审核后收录。", "Listed in the INSPIRE-HEP conference database (CC0) and reviewed by Confeine.")) + "</p>" : "") +
       (c.source === "submission" ? "<p>" + esc(L("由学者或主办方提交，经 Confeine 审核后收录。", "Submitted by a scholar or organizer and reviewed by Confeine.")) + "</p>" : "") +
       "<p>" + esc(L("日期及截止时间请以官网为准；截止时间已按您所在时区显示。", "Please confirm dates on the official website. Deadlines are shown in your local time zone.")) + "</p>" +
       (CN.APP ? "" : '<p><button type="button" class="linkbtn" id="ics"' + CN.gate("calendar") + ">" + esc(L("添加到我的日历", "Add to my calendar")) + "</button></p>") + "</section>" +
@@ -537,7 +557,7 @@
     }
     function load() {
       return CN.api("GET", "/api/conferences/" + encodeURIComponent(id)).then(function (j) {
-        detail = j; renderAttend(); renderPeople(); renderGroups(); renderPhotos();
+        detail = j; renderAttend(); renderPeople(); renderGroups(); renderPhotos(); aboutDetails(view, c, j.details);
       }).catch(function (e) { CN.toast(CN.errText(e), "bad"); });
     }
     load();
@@ -932,7 +952,7 @@
         grp(L("我的学术圈", "My circle"), [item("#/card", L("电子名片", "Digital card")), item("#/friends", L("好友", "Friends"), pend.friends ? L(pend.friends + " 个请求", pend.friends + " requests") : ""),
           item("#/tree/" + u.id, L("学术谱系", "Academic Lineage")), item("#/suggest", L("可能认识的人", "People you may know"))]) +
         grp(L("设置", "Settings"), Object.keys(ME_PARTS).map(function (k) { return item("#/me?part=" + k, L(ME_PARTS[k][0], ME_PARTS[k][1])); })) +
-        grp("", [item("#/rank", L("学者排行榜", "Leaderboard")), item("#/support", L("帮助与支持", "Help & support")),
+        grp("", [item("#/rank", L("学者排行榜", "Leaderboard")), item("#/organizers", L("主办方登记会议", "For organizers")), item("#/support", L("帮助与支持", "Help & support")),
           '<button type="button" class="m-li" data-mlang="1"><span>' + esc(L("语言", "Language")) + "</span><em>" + (CN.lang === "zh" ? "中文" : "English") + '</em><i aria-hidden="true">›</i></button>',
           '<button type="button" class="m-li danger" data-mout="1"><span>' + esc(L("退出登录", "Sign out")) + "</span></button>"]) + "</div>";
       view.addEventListener("click", function (e) {
@@ -1370,7 +1390,7 @@
       var f = e.target, fs = f.fieldsub.value.split(":");
       CN.api("POST", "/api/register", { name: f.name.value, institution: f.institution.value, field: fs[0] || "", sub: fs[1] || "", email: f.email.value, password: f.password.value, accept_terms: f.terms.checked, cohort: Number(f.cohort.value) || null, degree: f.degree.value,
         title: f.title.value, country: f.country.value, interests: f.interests.value, homepage: f.homepage.value, orcid: f.orcid.value || undefined,
-        invite: query.get("invite") || undefined,
+        invite: query.get("invite") || undefined, via: CN.signupSource().via, src: CN.signupSource().src,
         advisor: f.adv_name.value.trim() ? { name: f.adv_name.value, institution: f.adv_inst.value } : undefined })
         .then(function (j) {
           // With an ORCID iD: import publications and citations from OpenAlex in the background.
