@@ -1,7 +1,8 @@
 "use strict";
 /*
  * Email reminders for things that wait on someone: a conference invitation, a friend request,
- * a relation to confirm (including "this is me" claims in a family tree) and a photo tag.
+ * a relation to confirm (including "this is me" claims in a family tree), a photo tag, and in the
+ * conference forum: a mention, a reply to my post, a speaker's answer or an invitation to be a talk's speaker.
  *
  * Nothing is sent at once. Reminders go into email_queue and a timer sends them in one digest:
  *   - a reminder waits EMAIL_DELAY_MINUTES (default 15) so people who are on the site handle it there;
@@ -13,12 +14,13 @@
  */
 const crypto = require("node:crypto");
 
-const KINDS = ["invite", "friend", "relation", "photo", "deadline"];
-const COLUMN = { invite: "email_invite", friend: "email_friend", relation: "email_relation", photo: "email_photo", deadline: "email_deadline" };
+const KINDS = ["invite", "friend", "relation", "photo", "deadline", "forum"];
+const COLUMN = { invite: "email_invite", friend: "email_friend", relation: "email_relation", photo: "email_photo", deadline: "email_deadline", forum: "email_forum" };
 const KIND_NAME = {
   invite: ["参会邀请", "conference invitations"], friend: ["好友请求", "friend requests"],
   relation: ["关系确认", "relationship confirmations"], photo: ["照片标记", "photo tags"],
   deadline: ["投稿截止提醒", "deadline reminders"],
+  forum: ["论坛回复和提及", "forum replies and mentions"],
 };
 const MAX_ITEMS = 10;
 
@@ -29,7 +31,7 @@ function createNotifier({ db, mailer, publicUrl, delayMs, gapMs, isPending, log 
   const gap = gapMs ?? (parseFloat(process.env.EMAIL_GAP_HOURS) >= 0 ? parseFloat(process.env.EMAIL_GAP_HOURS) : 6) * 3600e3;
   const enabled = () => mailer.configured();
 
-  // note: { kind, actor, ref: "invite:12" | "friend:5" | "relation:5" | "claim:9" | "tag:33", zh, en, link }
+  // note: { kind, actor, ref: "invite:12" | "friend:5" | "relation:5" | "claim:9" | "tag:33" | "fnote:7", zh, en, link }
   function enqueue(userId, note) {
     if (!enabled() || !note || !KINDS.includes(note.kind)) return;
     const u = q(`SELECT ${COLUMN[note.kind]} AS want, is_demo, banned FROM users WHERE id = ?`).get(userId);
@@ -52,6 +54,7 @@ function createNotifier({ db, mailer, publicUrl, delayMs, gapMs, isPending, log 
       case "relation": return !!q("SELECT 1 FROM friends WHERE a = ? AND b = ? AND status = 'accepted' AND relation != '' AND relation_ok = 0 AND relation_by = ?").get(a, b, other);
       case "claim": return !!q("SELECT 1 FROM placeholders WHERE id = ? AND created_by = ? AND claimed_by = ?").get(id, me, other);
       case "tag": return !!q("SELECT 1 FROM photo_tags WHERE photo_id = ? AND user_id = ? AND status = 'pending'").get(id, me);
+      case "fnote": return !!q("SELECT 1 FROM forum_notes WHERE id = ? AND user_id = ? AND read_at IS NULL").get(id, me);
       default: return false;
     }
   }
@@ -72,7 +75,7 @@ function createNotifier({ db, mailer, publicUrl, delayMs, gapMs, isPending, log 
       : `Confeine：你有 ${items.length} 条待处理的提醒 / ${items.length} things are waiting for you`;
     const line = (i) => `• ${i.zh}\n  ${i.en}\n  ${base}/${i.link.replace(/^\/+/, "")}`;
     const text = [
-      `${user.name}，你好：`, "", kinds.every((k) => k === "deadline") ? "投稿截止提醒：" : kinds.includes("deadline") ? "下面这些事需要你留意：" : "下面这些事在等你确认：", "",
+      `${user.name}，你好：`, "", kinds.every((k) => k === "deadline") ? "投稿截止提醒：" : kinds.includes("deadline") ? "下面这些事需要你留意：" : "下面这些事在等你：", "",
       shown.map(line).join("\n\n"),
       more > 0 ? `\n……还有 ${more} 条 / and ${more} more` : null,
       "", `打开 Confeine 处理：${base}/#/messages`,

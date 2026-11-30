@@ -66,8 +66,8 @@
   CN.myAttendance = {};  // confId -> going | interested
   CN.unread = 0;
   // Things waiting for my answer: photo tags, friend requests (and relations to confirm), invitations.
-  CN.pending = { tags: 0, friends: 0, invites: 0, deadlines: 0 };
-  CN.pendingTotal = function () { return (CN.pending.tags || 0) + (CN.pending.friends || 0) + (CN.pending.invites || 0) + (CN.pending.deadlines || 0); };
+  CN.pending = { tags: 0, friends: 0, invites: 0, deadlines: 0, forum: 0 };
+  CN.pendingTotal = function () { return (CN.pending.tags || 0) + (CN.pending.friends || 0) + (CN.pending.invites || 0) + (CN.pending.deadlines || 0) + (CN.pending.forum || 0); };
   CN.blocked = {};       // userId -> true, people I blocked
   CN.config = { imageProxy: true };
 
@@ -176,6 +176,15 @@
     openalex_unavailable: ["学术数据库暂时连不上，请稍后再试", "The publication database is unreachable. Try again later."],
     too_many_requests: ["操作太频繁，请稍后再试", "Too many requests. Wait a moment and try again."],
     forbidden: ["你没有权限查看这里", "You don't have access to this"],
+    unsupported_file: ["只支持 PDF、PowerPoint、Word 或图片文件", "Only PDF, PowerPoint, Word or image files are supported"],
+    too_many_files: ["每个话题最多 10 个文件", "A topic can have up to 10 files"],
+    own_post: ["不能给自己的帖子点赞", "You can't upvote your own post"],
+    missing_title: ["请填写标题（至少 3 个字）", "Add a title (at least 3 characters)"],
+    invalid_paper_url: ["论文链接需以 http:// 或 https:// 开头", "The paper link must start with http:// or https://"],
+    topic_not_found: ["这个话题不存在或已被删除", "This topic doesn't exist or was removed"],
+    post_not_found: ["这条帖子已不在了", "That post is no longer there"],
+    not_yours: ["只有发起人或报告人可以这样做", "Only the thread starter or the speaker can do this"],
+    empty_message: ["内容不能为空", "Write something first"],
     terms_required: ["请先阅读并同意用户协议和隐私政策", "Please read and accept the Terms and Privacy Policy"],
     inappropriate: ["内容含有不当用语，请修改后再发", "That text contains language we don't allow. Please edit it."],
     account_suspended: ["这个账号因违反社区规范已被停用", "This account has been suspended for breaking the community rules"],

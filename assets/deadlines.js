@@ -74,7 +74,7 @@
       '<div class="dl-bar"><div class="tabs">' +
       (CN.me ? '<a href="' + esc(hrefScope(true)) + '" class="' + (mine ? "on" : "") + '">' + esc(L("我关注的", "For me")) + "</a>" : "") +
       '<a href="' + esc(hrefScope(false)) + '" class="' + (!mine ? "on" : "") + '">' + esc(L("全部会议", "All conferences")) + "</a></div>" +
-      (narrow ? "" : '<div class="seg" role="group"><a href="' + esc(href({ view: "", m: "" })) + '" class="' + (mode === "list" ? "on" : "") + '">' + esc(L("列表", "List")) + '</a><a href="' + esc(href({ view: "month", m: month })) + '" class="' + (mode === "month" ? "on" : "") + '">' + esc(L("月历", "Month")) + "</a></div>") +
+      (narrow ? "" : '<div class="dl-seg" role="group"><a href="' + esc(href({ view: "", m: "" })) + '" class="' + (mode === "list" ? "on" : "") + '">' + esc(L("列表", "List")) + '</a><a href="' + esc(href({ view: "month", m: month })) + '" class="' + (mode === "month" ? "on" : "") + '">' + esc(L("月历", "Month")) + "</a></div>") +
       "</div>" +
       '<div class="toolbar dl-tools">' + CN.fieldPicker(field, { id: "dl-field", name: "field", any: L("全部领域", "All fields") }) +
       '<select id="dl-cat"><option value="">' + esc(L("全部截止类型", "All deadline types")) + "</option>" + ["abstract", "paper", "notification", "camera", "registration", "proposal"].map(function (k) {

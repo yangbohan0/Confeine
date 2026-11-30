@@ -72,7 +72,7 @@
     if (lo) lo.addEventListener("click", function () {
       (CN.mobile ? CN.mobile.signOut() : Promise.resolve()).then(function () { return CN.api("POST", "/api/logout"); }).then(function () {
         if (CN.APP) CN.setToken(null);
-        CN.me = null; CN.unread = 0; CN.pending = { tags: 0, friends: 0, invites: 0, deadlines: 0 }; CN.myAttendance = {}; CN.watchRooms([]); location.hash = "#/"; route();
+        CN.me = null; CN.unread = 0; CN.pending = { tags: 0, friends: 0, invites: 0, deadlines: 0, forum: 0 }; CN.myAttendance = {}; CN.watchRooms([]); location.hash = "#/"; route();
       });
     });
   };
@@ -93,7 +93,7 @@
     var query = new URLSearchParams(qs.split("#")[0]);
     var parts = path.split("/").filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
     var name = parts[0] || "home", arg = parts.slice(1).join("/");
-    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", deadlines: "deadlines" };
+    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", deadlines: "deadlines", discuss: "discuss", topic: "topic" };
     return { name: map[name] || "missing", arg: arg, query: query, path: path };
   }
 
