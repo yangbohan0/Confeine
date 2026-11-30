@@ -21,7 +21,14 @@
     home: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
     messages: '<path d="M4 5.5h16v10H9l-4.5 3.5V15.5H4z"/>',
     me: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.8 7-5.8s6.2 2 7 5.8"/>',
+    conferences: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
+    scholars: '<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="8" r="2.6"/><path d="M16 13.2c2.4 0 4 1.5 4.5 4.3"/>',
   };
+  // Phone-sized browsers (not the app) get their own bottom bar: Conferences, Deadlines, Scholars, Messages, Me.
+  var phoneMq = window.matchMedia ? window.matchMedia("(max-width: 640px)") : null;
+  CN.phoneWeb = function () { return !CN.APP && !!(phoneMq && phoneMq.matches); };
+  var WEB_TAB_OF = { home: "conferences", conf: "conferences", discuss: "conferences", topic: "conferences", rank: "scholars", deadlines: "deadlines",
+    scholars: "scholars", tree: "scholars", suggest: "scholars", messages: "messages", friends: "me", card: "me", me: "me", login: "me", register: "me" };
   // Which tab a page belongs to.
   var TAB_OF = { today: "today", deadlines: "deadlines", home: "home", conf: "home", scholars: "home", rank: "home", discuss: "home", topic: "home",
     messages: "messages", friends: "me", card: "me", me: "me", tree: "me", suggest: "me", record: "me", login: "me", register: "me" };
@@ -37,6 +44,23 @@
       return '<a href="' + t[1] + '" class="' + (on === t[0] ? "on" : "") + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + TAB_ICONS[t[0]] + "</svg><span>" + esc(t[2]) + "</span>" +
         (t[0] === "messages" ? '<b class="badge" id="tab-unread" hidden></b>' : t[0] === "deadlines" ? '<b class="badge" id="tab-deadlines" hidden></b>' : "") + "</a>";
     }).join("");
+  }
+
+  function renderWebTabbar(current) {
+    var bar = $("#tabbar");
+    if (!bar) { bar = document.createElement("nav"); bar.id = "tabbar"; bar.className = "tabbar web"; document.body.appendChild(bar); }
+    var tabs = [["conferences", "#/", L("会议", "Conferences")], ["deadlines", "#/deadlines", L("截稿", "Deadlines")], ["scholars", "#/scholars", L("学者", "Scholars")],
+      ["messages", CN.me ? "#/messages" : "#/login", L("消息", "Inbox")], ["me", CN.me ? "#/me" : "#/login", CN.me ? L("我", "Me") : L("登录", "Sign in")]];
+    var on = current === "user" ? (CN.me && location.hash.indexOf("#/u/" + CN.me.id) === 0 ? "me" : "scholars") : WEB_TAB_OF[current] || "";
+    bar.innerHTML = tabs.map(function (t) {
+      return '<a href="' + t[1] + '" class="' + (on === t[0] ? "on" : "") + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + TAB_ICONS[t[0]] + "</svg><span>" + esc(t[2]) + "</span>" +
+        (t[0] === "messages" ? '<b class="badge" id="tab-unread" hidden></b>' : t[0] === "deadlines" ? '<b class="badge" id="tab-deadlines" hidden></b>' : "") + "</a>";
+    }).join("");
+  }
+  if (phoneMq && !CN.APP) {
+    var syncPhone = function () { document.body.classList.toggle("m-web", phoneMq.matches); };
+    syncPhone();
+    if (phoneMq.addEventListener) phoneMq.addEventListener("change", function () { syncPhone(); CN.renderNav(); });
   }
 
   // Unread messages plus photo tags waiting for an answer.
@@ -71,7 +95,7 @@
         '<a class="btn ghost small" href="#/login">' + esc(L("登录", "Sign in")) + '</a><a class="btn sun small" href="#/register">' + esc(L("注册", "Register")) + "</a>") +
       "</div></div>";
     document.body.classList.toggle("is-guest", !CN.me); // members-only actions look locked (CN.gate)
-    if (CN.APP) renderTabbar(r);
+    if (CN.APP) renderTabbar(r); else renderWebTabbar(r);
     if (CN.afterNav) CN.afterNav(); // the app's top bar (assets/appviews.js)
     renderBadge();
     $("#lang").addEventListener("click", function () {

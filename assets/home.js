@@ -10,6 +10,7 @@
 
   var results = { items: [], total: 0, page: 0, pages: 0, facets: { country: {}, field: {}, rank: {}, month: {} }, locked: false };
   var ticket = 0;
+  var phone = false;
 
   function opt(v, label, n, sel) { return '<option value="' + esc(v) + '"' + (sel ? " selected" : "") + ">" + esc(label + (n != null ? " (" + n + ")" : "")) + "</option>"; }
   function sum(o, pred) { var n = 0; Object.keys(o || {}).forEach(function (k) { if (!pred || pred(k)) n += o[k]; }); return n; }
@@ -104,6 +105,26 @@
         '<span class="mn">' + n + '</span><span class="ml' + (showY ? " y" : "") + '">' + esc(showY ? CN.monthName(y, m) : CN.monthShort(m)) + "</span></button>";
     }).join("");
     $("#month-clear").hidden = !state.month;
+    if (phone) renderQuick();
+  }
+  // Phone: quick filter chips above the list; the rest live in a bottom sheet.
+  function activeCount() {
+    return ["country", "field", "rank", "month"].filter(function (k) { return state[k]; }).length + (state.status !== DEFAULTS.status ? 1 : 0);
+  }
+  function renderQuick() {
+    var n = activeCount(), box = $("#m-quick"); if (!box) return;
+    function chip(attr, label, on) { return '<button type="button" class="m-chip' + (on ? " on" : "") + '" ' + attr + ">" + esc(label) + "</button>"; }
+    box.innerHTML = chip('data-sheet="1"', L("筛选", "Filters") + (n ? " · " + n : "") + " ▾", n > 0) +
+      chip('data-quick="open"', L("仍可投稿", "Open for papers"), state.open) +
+      chip('data-quick="hot"', L("最热门", "Popular"), state.sort === "hot") +
+      chip('data-quick="nearby"', L("我附近", "Near me"), state.sort === "nearby") +
+      chip('data-quick="live"', L("正在召开", "Live now"), state.status === "live");
+    var go = $("#m-sheet-go");
+    if (go) go.textContent = L("查看 " + results.total + " 场会议", "Show " + results.total + " conferences");
+  }
+  function openSheet(open) {
+    var sh = $("#m-sheet"); if (!sh) return;
+    sh.hidden = !open; document.body.classList.toggle("sheet-open", open);
   }
 
   /* ---------- wall ---------- */
@@ -144,6 +165,24 @@
       '<div class="card-foot">' + avatarsStack(c) + dl + "</div>" +
       "</div></article>";
   }
+  // Phone browsers: one compact row per conference (date, name, place, how many are going, follow star).
+  function row(c) {
+    var st = CN.stats.conferences[c.id] || {};
+    var s = CN.parseDay(c.start), mine = CN.myAttendance[c.id], href = "#/c/" + encodeURIComponent(c.id);
+    var social = st.going ? L(st.going + " 人参加", st.going + " going") : (st.interested ? L(st.interested + " 人关注", st.interested + " following") : "");
+    var dl = "";
+    if (c._next) {
+      var left = Math.floor((c._next.ms - CN.nowMs) / 864e5);
+      dl = '<span class="dl-chip' + (left < 14 ? " soon" : "") + '">' + esc(left <= 0 ? L("今天截稿", "Closes today") : L("截稿 " + left + " 天", left + "d to deadline")) + "</span>";
+    }
+    var star = c._status !== "past" ? '<button type="button" class="m-star' + (mine ? " on" : "") + '" data-follow="' + esc(c.id) + '" aria-pressed="' + !!mine + '" aria-label="' +
+      esc(mine ? L("已关注", "Following") : L("感兴趣", "Interested")) + '">' + (mine === "going" ? "✓" : mine ? "★" : "☆") + "</button>" : "";
+    return '<article class="m-row' + (c._status === "live" ? " live" : "") + '"><a class="m-date" href="' + href + '"><small>' + esc(CN.lang === "zh" ? (s.getMonth() + 1) + "月" : CN.MON[s.getMonth()]) +
+      "</small><b>" + s.getDate() + '</b></a><a class="m-main" href="' + href + '"><h3>' + esc(c.acronym + " " + c.year) + '<span class="chips">' + CN.rankChips(c) + "</span></h3>" +
+      '<p class="m-place">' + esc(CN.placeText(c) + " · " + CN.fmtRange(c)) + "</p>" +
+      (social || dl || c._status === "live" ? '<p class="m-meta">' + (c._status === "live" ? '<span class="live-pill">' + esc(L("正在召开", "Live now")) + "</span>" : "") +
+        (social ? "<span>" + esc(social) + "</span>" : "") + dl + "</p>" : "") + "</a>" + star + "</article>";
+  }
   var PIN = '<svg class="pin" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0a4.5 4.5 0 0 0-4.5 4.5C1.5 8 6 12 6 12s4.5-4 4.5-7.5A4.5 4.5 0 0 0 6 0Zm0 6.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4Z"/></svg>';
   CN.PIN = PIN;
   CN.confCard = card;
@@ -170,7 +209,7 @@
     } else if (results.page < results.pages) {
       more = '<div class="more-wrap"><button type="button" class="btn ghost" data-more="1">' + esc(L("再看 " + Math.min(PAGE, rest) + " 场", "Show " + Math.min(PAGE, rest) + " more")) + "</button></div>";
     }
-    wall.innerHTML = list.map(card).join("") + more;
+    wall.innerHTML = list.map(phone ? row : card).join("") + more;
   }
 
   function writeQuery() {
@@ -227,11 +266,46 @@
     $("#f-loc").innerHTML = '<option value="">' + esc(L("未设置", "Not set")) + "</option>" + codes.map(function (c) { return '<option value="' + c + '"' + (c === here ? " selected" : "") + ">" + esc(CN.countryName(c)) + "</option>"; }).join("");
   }
 
+  function sel(id, label) { return '<label class="f"><span>' + esc(label) + '</span><select id="' + id + '"></select></label>'; }
+  function phoneHome(view) {
+    view.innerHTML =
+      '<div class="m-home">' +
+      '<form class="m-search" id="hero-search" role="search"><input id="f-q" type="search" autocomplete="off" placeholder="' + esc(L("搜索会议、城市或领域", "Search conferences, cities, fields")) + '"></form>' +
+      '<div class="m-quick" id="m-quick"></div>' +
+      '<div class="m-head"><p id="wall-summary"></p><label class="m-sort"><span class="sr-only">' + esc(L("排序", "Sort")) + '</span><select id="f-sort"></select></label></div>' +
+      '<div class="m-list" id="wall"></div></div>' +
+      '<div class="m-sheet" id="m-sheet" hidden><div class="m-dim" data-sheet-close="1"></div><div class="m-panel" role="dialog" aria-modal="true" aria-labelledby="m-sheet-t">' +
+      '<div class="m-grab"></div><div class="m-sheet-head"><h2 id="m-sheet-t">' + esc(L("筛选会议", "Filter conferences")) + '</h2><button type="button" class="linkbtn" data-reset="1">' + esc(L("清除", "Clear")) + "</button></div>" +
+      sel("f-field", L("研究领域", "Field")) + sel("f-country", L("国家 / 地区", "Country / region")) + sel("f-status", L("状态", "Status")) + sel("f-rank", L("评级", "Ranking")) +
+      '<label class="f f-check"><input id="f-open" type="checkbox"><span>' + esc(L("仍可投稿", "Still open for papers")) + "</span></label>" +
+      '<div class="months-head"><span class="label">' + esc(L("开幕月份", "Opening month")) + '</span><button type="button" class="linkbtn" id="month-clear" hidden>' + esc(L("全部月份", "All months")) + "</button></div>" +
+      '<div class="months-scroll"><div class="months" id="months"></div></div>' +
+      '<label class="f"><span>' + esc(L("我在（用于“我附近”）", "I'm in (for “Near me”)")) + '</span><select id="f-loc"></select></label>' +
+      '<button type="button" class="btn sun block" id="m-sheet-go" data-sheet-close="1"></button></div></div>';
+    renderFilters(); runSearch(false); renderLoc();
+    wire(view);
+    CN.cleanup.push(function () { openSheet(false); });
+    view.addEventListener("click", function (e) {
+      if (e.target.closest("[data-sheet]")) { openSheet(true); return; }
+      if (e.target.closest("[data-sheet-close]")) { openSheet(false); return; }
+      var q = e.target.closest("[data-quick]");
+      if (q) {
+        var k = q.dataset.quick;
+        if (k === "open") set({ open: !state.open });
+        else if (k === "live") set({ status: state.status === "live" ? DEFAULTS.status : "live" });
+        else if (k === "nearby" && !CN.location()) { openSheet(true); $("#f-loc").focus(); }
+        else set({ sort: state.sort === k ? "date" : k });
+      }
+    });
+  }
+
   CN.views.home = function (view, query) {
     state = Object.assign({}, DEFAULTS);
     Object.keys(DEFAULTS).forEach(function (k) { if (query.has(k)) state[k] = typeof DEFAULTS[k] === "boolean" ? query.get(k) === "1" : query.get(k); });
     results = { items: [], total: 0, page: 0, pages: 0, facets: { country: {}, field: {}, rank: {}, month: {} }, locked: false };
     var d = new Date();
+    phone = !!(CN.phoneWeb && CN.phoneWeb());
+    if (phone) return phoneHome(view);
     view.innerHTML =
       '<section class="hero"><div class="sunrays" aria-hidden="true"></div><div class="wrap hero-grid">' +
       '<div class="hero-copy"><p class="eyebrow">' + esc(L("正在进行 · ", "In session · ") + (CN.lang === "zh" ? d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日" : CN.MON[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear())) + "</p>" +
@@ -271,13 +345,17 @@
       '<section class="wrap moments" id="moments" hidden><div class="section-head"><h2>' + esc(L("会议现场", "At the venue")) + '</h2><p class="muted">' + esc(L("学者上传的会场照片与海报", "Venue photos and posters shared by scholars")) + '</p></div><div class="moments-grid" id="moments-grid"></div></section>';
 
     renderFilters(); runSearch(false); loadExtras(); renderStrips(); renderLoc();
+    wire(view);
+  };
+
+  function wire(view) {
     $("#f-loc").addEventListener("change", function (e) {
       CN.setLocation(e.target.value);
       if (CN.me && CN.me.country !== e.target.value) { CN.me.country = e.target.value; CN.api("PUT", "/api/me", { country: e.target.value }).catch(function () {}); }
       CN.reloadData().then(function () { renderStrips(); if (state.sort === "nearby") runSearch(false); });
     });
 
-    $("#hero-search").addEventListener("submit", function (e) { e.preventDefault(); set({ q: $("#f-q").value.trim() }); $("#wall").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    $("#hero-search").addEventListener("submit", function (e) { e.preventDefault(); set({ q: $("#f-q").value.trim() }); if (!phone) $("#wall").scrollIntoView({ behavior: "smooth", block: "start" }); else $("#f-q").blur(); });
     var timer;
     $("#f-q").addEventListener("input", function (e) { clearTimeout(timer); timer = setTimeout(function () { set({ q: e.target.value.trim() }); }, 200); });
     ["country", "field", "status", "rank", "sort"].forEach(function (k) {
@@ -318,5 +396,5 @@
         $(".wall-section").scrollIntoView({ behavior: "smooth", block: "start" });
       }
     });
-  };
+  }
 })();
