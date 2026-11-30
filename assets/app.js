@@ -24,7 +24,7 @@
   };
   // Which tab a page belongs to.
   var TAB_OF = { today: "today", deadlines: "deadlines", home: "home", conf: "home", scholars: "home", rank: "home", discuss: "home", topic: "home",
-    messages: "messages", friends: "me", card: "me", me: "me", tree: "me", suggest: "me", login: "me", register: "me" };
+    messages: "messages", friends: "me", card: "me", me: "me", tree: "me", suggest: "me", record: "me", login: "me", register: "me" };
   function renderTabbar(current) {
     document.body.classList.add("in-app");
     var bar = $("#tabbar");
@@ -72,6 +72,7 @@
       "</div></div>";
     document.body.classList.toggle("is-guest", !CN.me); // members-only actions look locked (CN.gate)
     if (CN.APP) renderTabbar(r);
+    if (CN.afterNav) CN.afterNav(); // the app's top bar (assets/appviews.js)
     renderBadge();
     $("#lang").addEventListener("click", function () {
       CN.lang = CN.lang === "zh" ? "en" : "zh"; CN.store("confeine.lang", CN.lang);
@@ -103,7 +104,7 @@
     var query = new URLSearchParams(qs.split("#")[0]);
     var parts = path.split("/").filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
     var name = parts[0] || "home", arg = parts.slice(1).join("/");
-    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", deadlines: "deadlines", discuss: "discuss", topic: "topic", card: "card", today: "today" };
+    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", deadlines: "deadlines", discuss: "discuss", topic: "topic", card: "card", today: "today", record: "record" };
     return { name: map[name] || "missing", arg: arg, query: query, path: path };
   }
 
