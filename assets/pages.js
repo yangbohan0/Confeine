@@ -868,6 +868,42 @@
   function SOCIAL_LABEL(s) { return s[1]; }
 
   /* ================================================================ editor */
+  // Phone browsers: "Me" is a grouped menu; each settings group opens as its own short page (#/me?part=…).
+  var ME_PARTS = {
+    profile: ["个人资料", "Profile"], import: ["学术成果", "Publications"], contact: ["联系方式", "Contact"],
+    email: ["邮件提醒", "Email reminders"], lineage: ["谱系可见性", "Lineage visibility"], privacy: ["拉黑与注销账号", "Blocking & account"] };
+  function phoneMe(view, u, query) {
+    if (!(CN.phoneWeb && CN.phoneWeb())) return "";
+    var part = query.get("part") || (query.get("section") === "import" ? "import" : "");
+    if (!ME_PARTS[part]) {
+      var pend = CN.pending || {};
+      var item = function (href, label, extra, attr) {
+        return '<a class="m-li" href="' + href + '"' + (attr || "") + "><span>" + esc(label) + "</span>" + (extra ? "<em>" + esc(extra) + "</em>" : "") + '<i aria-hidden="true">›</i></a>';
+      };
+      var grp = function (title, items) { return '<section class="m-group">' + (title ? "<h2>" + esc(title) + "</h2>" : "") + items.join("") + "</section>"; };
+      view.innerHTML = '<div class="m-me">' +
+        '<a class="m-me-head" href="#/u/' + u.id + '">' + CN.avatar(u, 60) + '<span><b>' + esc(u.name) + "</b><small>" + esc(CN.userLine(u) || L("完善资料，让同行找到你", "Complete your profile so peers can find you")) + "</small></span><em>" + esc(L("主页", "Profile")) + " ›</em></a>" +
+        grp(L("我的学术圈", "My circle"), [item("#/card", L("电子名片", "Digital card")), item("#/friends", L("好友", "Friends"), pend.friends ? L(pend.friends + " 个请求", pend.friends + " requests") : ""),
+          item("#/tree/" + u.id, L("学术谱系", "Academic Lineage")), item("#/suggest", L("可能认识的人", "People you may know"))]) +
+        grp(L("设置", "Settings"), Object.keys(ME_PARTS).map(function (k) { return item("#/me?part=" + k, L(ME_PARTS[k][0], ME_PARTS[k][1])); })) +
+        grp("", [item("#/rank", L("学者排行榜", "Leaderboard")), item("#/support", L("帮助与支持", "Help & support")),
+          '<button type="button" class="m-li" data-mlang="1"><span>' + esc(L("语言", "Language")) + "</span><em>" + (CN.lang === "zh" ? "中文" : "English") + '</em><i aria-hidden="true">›</i></button>',
+          '<button type="button" class="m-li danger" data-mout="1"><span>' + esc(L("退出登录", "Sign out")) + "</span></button>"]) + "</div>";
+      view.addEventListener("click", function (e) {
+        if (e.target.closest("[data-mlang]")) { var l = $("#lang"); if (l) l.click(); }
+        if (e.target.closest("[data-mout]")) { var o = $("#logout"); if (o) o.click(); }
+      });
+      return null;
+    }
+    var page = view.querySelector(".page");
+    page.classList.add("m-me-part");
+    page.querySelector(".page-head").innerHTML = '<a class="m-back" href="#/me">‹ ' + esc(L("我", "Me")) + "</a><h1>" + esc(L(ME_PARTS[part][0], ME_PARTS[part][1])) + "</h1>";
+    view.querySelectorAll(".me-part").forEach(function (el) { el.classList.toggle("off", el.dataset.part !== part); });
+    var form = $("#profile-form");
+    form.hidden = !form.querySelector('.me-part[data-part="' + part + '"]');
+    return part;
+  }
+
   CN.views.me = function (view, query) {
     if (!CN.me) { location.hash = "#/login?next=" + encodeURIComponent("/me"); return; }
     var u = CN.me;
@@ -883,7 +919,7 @@
       '</p><a class="linkbtn" href="#/u/' + u.id + '">' + esc(L("查看我的公开主页 →", "View my public profile →")) + "</a></div>" +
 
       '<form id="profile-form" class="panel form-grid">' +
-      '<div class="avatar-edit wide">' + CN.avatar(u, 88) + '<label class="btn ghost small">' + esc(L("上传头像", "Upload photo")) + '<input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp" hidden></label>' +
+      '<div class="me-part" data-part="profile"><div class="avatar-edit wide">' + CN.avatar(u, 88) + '<label class="btn ghost small">' + esc(L("上传头像", "Upload photo")) + '<input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp" hidden></label>' +
       '<small class="muted">' + esc(L("建议使用清晰的正面照", "A clear headshot works best")) + "</small></div>" +
       '<div class="wide">' + CN.autofillBox("me-autofill", u.orcid || u.homepage) + "</div>" +
       '<h2 class="wide">' + esc(L("基本信息", "Basics")) + "</h2>" +
@@ -896,13 +932,13 @@
       '<h2 class="wide">' + esc(L("研究方向", "Research")) + "</h2>" +
       input("interests", L("研究兴趣（用逗号分隔）", "Research interests (comma separated)"), u.interests, 'wide maxlength="200" placeholder="' + esc(L("例：计算机视觉, 联邦学习, 医学影像", "e.g. computer vision, federated learning, medical imaging")) + '"', L("用于为你匹配方向相近的学者。中英文都可以，填英文术语匹配国际学者更准。", "Used to match you with similar scholars. English terms match international peers best.")) +
       '<label class="f wide"><span>' + esc(L("个人简介", "Bio")) + '</span><textarea name="bio" rows="3" maxlength="600">' + esc(u.bio) + "</textarea></label>" +
-      '<h2 class="wide">' + esc(L("联系方式", "Contact")) + "</h2>" +
+      '</div><div class="me-part" data-part="contact"><h2 class="wide">' + esc(L("联系方式", "Contact")) + "</h2>" +
       '<label class="f"><span>' + esc(L("登录邮箱", "Sign-in email")) + '</span><input value="' + esc(u.email) + '" disabled></label>' +
       '<label class="f"><span>' + esc(L("工作邮箱", "Work email")) + '</span><input name="work_email" type="email" value="' + esc(u.work_email) + '" maxlength="200" placeholder="name@university.edu">' +
       '<small id="we-status">' + (u.work_email ? (u.work_email_verified ? '<i class="verified">✓</i> ' + esc(L("已验证", "Verified")) : esc(L("未验证 · ", "Not verified · ")) + '<button type="button" class="linkbtn" id="verify-btn">' + esc(L("发送验证邮件", "Send verification email")) + "</button>") : esc(L("验证后主页会显示“已验证 @学校域名”", "Once verified, your profile shows your institution's domain"))) + "</small></label>" +
       '<label class="f-check wide"><input type="checkbox" name="show_email"' + (u.show_email ? " checked" : "") + "><span>" + esc(L("允许已登录的学者看到我的工作邮箱", "Let signed-in scholars see my work email")) + "</span></label>" +
       input("wechat", L("微信号", "WeChat ID"), u.wechat, 'maxlength="40"') +
-      '<h2 class="wide">' + esc(L("邮件提醒", "Email reminders")) + "</h2>" +
+      '</div><div class="me-part" data-part="email"><h2 class="wide">' + esc(L("邮件提醒", "Email reminders")) + "</h2>" +
       '<p class="muted small wide">' + esc(L("有人邀请你参会、加你好友或请你确认时，如果你没在网站上处理，我们会发邮件到登录邮箱提醒你。多条提醒会合并成一封，最多每 6 小时一封。",
         "If someone invites you, adds you or asks you to confirm something and you haven't seen it on the site, we email your sign-in address. Reminders are combined, at most one email every 6 hours.")) +
         (u.email_enabled === false ? " " + esc(L("（网站的发信服务开通后才会发送。）", "(Emails start once the site's mail service is set up.)")) : "") + "</p>" +
@@ -912,12 +948,12 @@
         ["forum", L("讨论区：有人回复我、@我、报告人回答我的问题、请我确认报告人身份", "Discussions: replies to me, mentions, the speaker answering my question, being named as a speaker")], ["meet", L("会场约见请求", "Meeting requests at conferences")]].map(function (k) {
         return '<label class="f-check wide"><input type="checkbox" name="email_' + k[0] + '"' + (!u.email_prefs || u.email_prefs[k[0]] ? " checked" : "") + "><span>" + esc(k[1]) + "</span></label>";
       }).join("") +
-      '<h2 class="wide">' + esc(L("学术谱系", "Academic Lineage")) + "</h2>" +
+      '</div><div class="me-part" data-part="lineage"><h2 class="wide">' + esc(L("学术谱系", "Academic Lineage")) + "</h2>" +
       '<p class="muted small wide">' + esc(L("经双方确认的导师和学生会出现在你的学术谱系里。你可以决定别人能不能看到。", "Advisors and students you've both confirmed appear in your academic lineage. Choose what others can see.")) + "</p>" +
       '<div class="f wide"><span>' + esc(L("我是哪一届（读研或读博时的入学年份和学位）", "My cohort (year I started my graduate degree)")) + '</span><div class="reg-cohort">' + cohortSelects(u.cohort, u.degree) + "</div></div>" +
       '<label class="f-check wide"><input type="checkbox" name="show_advisors"' + (u.show_advisors ? " checked" : "") + "><span>" + esc(L("让别人看到我的导师", "Let others see my advisors")) + "</span></label>" +
       '<label class="f-check wide"><input type="checkbox" name="show_students"' + (u.show_students ? " checked" : "") + "><span>" + esc(L("让别人看到我的学生", "Let others see my students")) + "</span></label>" +
-      '<h2 class="wide">' + esc(L("学术主页与社交账号", "Academic & social links")) + "</h2>" +
+      '</div><div class="me-part" data-part="profile"><h2 class="wide">' + esc(L("学术主页与社交账号", "Academic & social links")) + "</h2>" +
       input("scholar_url", "Google Scholar", u.scholar_url, 'placeholder="https://scholar.google.com/citations?user=…"') +
       input("orcid", "ORCID", u.orcid, 'placeholder="0000-0000-0000-0000"') +
       input("researchgate", "ResearchGate", u.researchgate, 'placeholder="https://www.researchgate.net/profile/…"') +
@@ -926,9 +962,9 @@
       input("twitter", "X / Twitter", u.twitter, 'placeholder="https://x.com/…"') +
       input("facebook", "Facebook", u.facebook, 'placeholder="https://www.facebook.com/…"') +
       input("instagram", "Instagram", u.instagram, 'placeholder="https://www.instagram.com/…"') +
-      '<div class="row-actions wide sticky-save"><button class="btn sun" type="submit">' + esc(L("保存资料", "Save profile")) + "</button></div></form>" +
+      '</div><div class="row-actions wide sticky-save"><button class="btn sun" type="submit">' + esc(L("保存资料", "Save profile")) + "</button></div></form>" +
 
-      '<section class="panel" id="import"><h2>' + esc(L("导入学术成果", "Import publications")) + '</h2><p class="muted small">' +
+      '<div class="me-part" data-part="import"><section class="panel" id="import">'+'<h2>' + esc(L("导入学术成果", "Import publications")) + '</h2><p class="muted small">' +
       esc(L("Google Scholar 没有开放接口，我们从 OpenAlex（收录 2.5 亿篇论文的开放学术数据库）导入你的论文、被引次数和 h 指数。导入的数据才会进入排行榜。",
         "Google Scholar has no public API, so we import your papers, citations and h-index from OpenAlex, an open database of 250M+ works. Only imported metrics count on the leaderboard.")) + "</p>" +
       (u.openalex_id ? '<p class="ok-line">✓ ' + esc(L("已关联 OpenAlex 作者 " + u.openalex_id + "：被引 " + CN.num(u.citations) + "，h 指数 " + u.h_index, "Linked to OpenAlex author " + u.openalex_id + ": " + CN.num(u.citations) + " citations, h-index " + u.h_index)) +
@@ -939,13 +975,15 @@
       '<section class="panel"><h2>' + esc(L("我的论文", "My publications")) + '</h2><ul class="my-pubs" id="my-pubs"></ul>' +
       '<form id="pub-form" class="inline-form wrapy"><input name="title" required maxlength="300" placeholder="' + esc(L("手动添加：论文标题", "Add manually: title")) + '"><input name="venue" maxlength="200" placeholder="' + esc(L("期刊 / 会议", "Venue")) + '">' +
       '<input name="year" type="number" min="1900" max="2100" placeholder="' + esc(L("年份", "Year")) + '"><input name="url" maxlength="500" placeholder="https://"><button class="btn ghost" type="submit">' + esc(L("添加", "Add")) + "</button></form></section>" +
-      '<section class="panel"><h2>' + esc(L("已拉黑的学者", "Blocked scholars")) + '</h2><ul class="admin-list" id="blocked-list">' + ((CN.blockedList || []).length ? CN.blockedList.map(function (b) {
+      '</div><div class="me-part" data-part="privacy"><section class="panel"><h2>' + esc(L("已拉黑的学者", "Blocked scholars")) + '</h2><ul class="admin-list" id="blocked-list">' + ((CN.blockedList || []).length ? CN.blockedList.map(function (b) {
         return "<li><span><b>" + esc(b.name) + "</b><small>" + esc(CN.userLine(b)) + '</small></span><button class="linkbtn" data-unblock="' + b.id + '">' + esc(L("取消拉黑", "Unblock")) + "</button></li>";
       }).join("") : '<li class="muted">' + esc(L("没有拉黑任何人", "You haven't blocked anyone")) + "</li>") + "</ul></section>" +
       '<section class="panel danger-zone"><h2>' + esc(L("注销账号", "Delete account")) + '</h2><p class="muted small">' +
       esc(L("注销后，你的资料、论文、关注记录、结伴小组、消息和照片都会被永久删除，无法恢复。", "This permanently deletes your profile, publications, follows, travel groups, messages and photos. It can't be undone.")) + "</p>" +
       '<form id="delete-form" class="inline-form wrapy"><input name="password" type="password" required autocomplete="current-password" placeholder="' + esc(L("输入密码确认", "Enter your password to confirm")) + '">' +
-      '<button class="btn danger" type="submit">' + esc(L("永久删除我的账号", "Delete my account permanently")) + "</button></form></section></div>";
+      '<button class="btn danger" type="submit">' + esc(L("永久删除我的账号", "Delete my account permanently")) + "</button></form></section></div></div>";
+    var part = phoneMe(view, u, query);
+    if (part === null) return;
 
     function loadPubs() {
       CN.api("GET", "/api/users/" + u.id).then(function (j) {
@@ -971,12 +1009,12 @@
       body.show_students = f.show_students.checked;
       body.email_prefs = { invite: f.email_invite.checked, friend: f.email_friend.checked, relation: f.email_relation.checked, photo: f.email_photo.checked, deadline: f.email_deadline.checked, forum: f.email_forum.checked, meet: f.email_meet.checked };
       body.cohort = Number(f.cohort.value) || null; body.degree = f.degree.value;
-      CN.api("PUT", "/api/me", body).then(function (j) { CN.me = j.user; CN.toast(L("资料已保存", "Profile saved")); CN.renderNav(); CN.views.me(view, new URLSearchParams()); })
+      CN.api("PUT", "/api/me", body).then(function (j) { CN.me = j.user; CN.toast(L("资料已保存", "Profile saved")); CN.renderNav(); CN.views.me(view, query); })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
     });
     $("#avatar-input").addEventListener("change", function (e) {
       var file = e.target.files[0]; if (!file) return;
-      CN.api("POST", "/api/me/avatar", undefined, file).then(function (j) { CN.me.avatar = j.avatar; CN.toast(L("头像已更新", "Photo updated")); CN.renderNav(); CN.views.me(view, new URLSearchParams()); })
+      CN.api("POST", "/api/me/avatar", undefined, file).then(function (j) { CN.me.avatar = j.avatar; CN.toast(L("头像已更新", "Photo updated")); CN.renderNav(); CN.views.me(view, query); })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
     });
     var vb = $("#verify-btn");
@@ -989,7 +1027,7 @@
     function importAuthor(idv) {
       $("#oa-results").innerHTML = '<li class="muted">' + esc(L("正在导入…", "Importing…")) + "</li>";
       CN.api("POST", "/api/me/openalex", { id: idv }).then(function (j) {
-        CN.me = j.user; CN.toast(L("已导入 " + j.imported + " 篇论文", "Imported " + j.imported + " papers")); CN.views.me(view, new URLSearchParams("section=import"));
+        CN.me = j.user; CN.toast(L("已导入 " + j.imported + " 篇论文", "Imported " + j.imported + " papers")); CN.views.me(view, new URLSearchParams(part ? "part=import" : "section=import"));
       }).catch(function (err) { $("#oa-results").innerHTML = ""; CN.toast(CN.errText(err), "bad"); });
     }
     $("#oa-form").addEventListener("submit", function (e) {
