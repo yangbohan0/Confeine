@@ -224,13 +224,14 @@
     function reports() {
       var REASON = { spam: L("垃圾信息", "Spam"), harassment: L("骚扰", "Harassment"), hate: L("仇恨", "Hate"), sexual: L("色情", "Sexual"), violence: L("暴力", "Violence"),
         impersonation: L("冒充", "Impersonation"), fake: L("虚假信息", "False info"), other: L("其他", "Other") };
-      var KIND = { user: L("用户", "User"), message: L("消息", "Message"), photo: L("照片", "Photo"), group: L("结伴小组", "Travel group") };
+      var KIND = { user: L("用户", "User"), message: L("消息", "Message"), photo: L("照片", "Photo"), group: L("结伴小组", "Travel group"), topic: L("讨论话题", "Forum topic"), post: L("讨论帖子", "Forum post") };
       CN.api("GET", "/api/admin/reports").then(function (j) {
         if (!j.reports.length) { body.innerHTML = '<div class="empty"><h3>' + esc(L("没有待处理的举报", "No open reports")) + "</h3><p>" + esc(L("应用商店要求在 24 小时内处理举报。", "App stores expect reports to be handled within 24 hours.")) + "</p></div>"; return; }
         body.innerHTML = '<div class="review-list">' + j.reports.map(function (r) {
           var sn = r.snapshot || {}, content;
           if (r.kind === "message") content = "<blockquote>" + esc(sn.body || "") + "</blockquote>";
           else if (r.kind === "photo") content = (sn.file ? '<img class="sub-poster" src="' + esc(sn.file) + '" alt="">' : "") + "<p>" + esc(sn.caption || "") + "</p>";
+          else if (r.kind === "topic" || r.kind === "post") content = '<p class="muted small">' + esc(sn.title || "") + ' · <a href="/#/topic/' + esc(sn.topic_id) + '" target="_blank" rel="noopener">' + esc(L("打开", "Open")) + "</a></p><blockquote>" + esc(sn.body || "") + "</blockquote>";
           else if (r.kind === "group") content = "<p><b>" + esc(sn.title || "") + "</b></p><p>" + esc(sn.note || "") + "</p>";
           else content = "<p><b>" + esc(sn.name || "") + "</b> · " + esc(sn.institution || "") + "</p><p>" + esc(sn.bio || "") + "</p>";
           var hours = Math.floor((Date.now() - Date.parse(r.created_at)) / 36e5);
