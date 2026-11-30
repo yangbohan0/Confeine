@@ -70,8 +70,8 @@
       '<p class="org-sample-foot">' + esc(L("128 位学者关注 · 日程 46 个报告", "128 scholars following · 46 talks in the programme")) + "</p></div></aside>";
     view.innerHTML = '<section class="org-hero"><div class="wrap org-hero-grid"><div><p class="eyebrow">' + esc(L("面向会议主办方", "FOR CONFERENCE ORGANIZERS")) + "</p>" +
       "<h1>" + (CN.lang === "zh" ? "在 Confeine<br>发布您的学术会议" : esc("Present your conference on Confeine")) + "</h1>" +
-      '<p class="org-lead">' + esc(L("Confeine 帮助学者查找学术会议、跟踪投稿截止日期并安排参会。主办方可以在此登记会议、发布日程，并随时更新信息，让相关领域的学者及时获知。",
-        "Confeine helps scholars discover academic conferences, keep track of submission deadlines and plan their attendance. Organizers can list their conference, publish the programme and keep the details current, so that scholars in the field are informed in good time.")) + "</p>" +
+      '<p class="org-lead">' + esc(L("Confeine 帮助学者查找学术会议、跟踪投稿截止日期并安排参会。主办方可以在此登记会议、发布日程，并随时更新信息，让相关领域的学者及时获知。登记会议和学者使用均免费。",
+        "Confeine helps scholars discover academic conferences, keep track of submission deadlines and plan their attendance. Organizers can list their conference, publish the programme and keep the details current, so that scholars in the field are informed in good time. Listing a conference is free of charge, as is Confeine for scholars.")) + "</p>" +
       '<div class="row-actions"><a class="btn sun" href="#/submit">' + esc(L("登记会议", "Submit a conference")) + '</a><a class="btn ghost" href="#org-find">' + esc(L("更新已收录的会议", "Update an existing listing")) + "</a></div></div>" + sample + "</div></section>" +
       '<div class="wrap page"><section class="org-benefits">' +
       '<div class="org-benefit"><h3>' + esc(L("触达相关领域的学者", "Reach scholars in your field")) + "</h3><p>" + esc(L("会议按学科、地区和月份展示。关注该会议或该研究方向的学者，会在投稿开放时和截止日期前收到提醒。",
@@ -172,7 +172,7 @@
       sec("4", L("官方链接", "Official links"), "",
         inp("link", L("会议官网 *", "Official website *"), 'type="url" required placeholder="https://"', { wide: true }) +
         inp("cfp_link", L("征稿启事页面", "Call for papers"), 'type="url" placeholder="https://"') + inp("reg_link", L("注册页面", "Registration page"), 'type="url" placeholder="https://"')) +
-      sec("5", L("会议日程（选填）", "Programme (optional)"), L("可从 Excel 或 Google 表格直接复制粘贴，也可上传 CSV 文件。时间按会议当地时间填写。", "Paste rows from Excel or Google Sheets, or upload a CSV file. Times are in the conference's local time."),
+      sec("5", L("会议日程（选填）", "Programme (optional)"), L("日程常在会前甚至会议当天调整，可以先不填，确定后再补充，之后也可随时更新。可从 Excel 或 Google 表格直接复制粘贴，也可上传 CSV 文件，时间按会议当地时间填写。", "Programmes often change shortly before or even during a conference, so this section may be left blank and completed or updated later. Paste rows from Excel or Google Sheets, or upload a CSV file; times are in the conference's local time."),
         '<p class="prog-format wide"><span class="muted small">' + esc(L("每行一个报告，列依次为：", "One talk per row, with the columns: ")) + "</span><code>date, start, end, room, kind, session, title, speakers</code> " +
         '<a class="small" download="programme-template.csv" href="data:text/csv;charset=utf-8,' + encodeURIComponent(TEMPLATE) + '">' + esc(L("下载模板", "Download the template")) + "</a></p>" +
         '<label class="f wide"><textarea name="programme" rows="7" spellcheck="false" class="mono-in" placeholder="2027-03-02, 09:30, 10:30, Main Hall, keynote, Keynote 1, Title of the lecture, Speaker Name">' + esc(origText) + "</textarea></label>" +
