@@ -263,6 +263,9 @@ CANADIAN_PROVINCES = {"ontario", "quebec", "québec", "british columbia", "alber
 CHINESE_PROVINCES = {"guangdong", "zhejiang", "jiangsu", "sichuan", "hubei", "shandong",
                      "fujian", "yunnan", "hainan", "shaanxi", "hunan", "anhui", "henan"}
 
+# Lower-case city -> country, shared with the tracker (server/tracker/cities.js).
+CITY_TO_COUNTRY = dict(re.findall(r'^\s*"([^"]+)":\s*"([A-Z]{2})"', open(os.path.join(ROOT, "server", "tracker", "cities.js"), encoding="utf-8").read(), re.M))
+
 # Places given as a city only.
 CITY_COUNTRY = {"mexico city": "MX", "hsinchu": "TW", "taipei": "TW", "macau": "MO"}
 
@@ -279,6 +282,8 @@ def parse_place(place) -> dict:
     if not place:
         return {"city": None, "country": None, "mode": "tbd"}
     text = str(place).strip()
+    # Several venues ("Sydney, Australia; Atlanta, USA; Paris, France"): the first is the main one.
+    text = re.split(r";|\s+and\s+(?=[^,]+,)", text)[0].strip()
     low = text.lower()
     mode = "hybrid" if "hybrid" in low or ("online" in low and "," in low) else "in-person"
     if low in ("virtual", "online", "virtual conference", "online event"):
@@ -287,7 +292,7 @@ def parse_place(place) -> dict:
         return {"city": None, "country": None, "mode": "tbd"}
 
     parts = [clean_place_part(p) for p in re.split(r"[,，]", text)]
-    parts = [p for p in parts if p]
+    parts = [p for p in parts if p and p.lower() not in ("hybrid", "online", "virtual", "in-person", "in person")]
     country = None
     for raw in reversed(parts):
         key = raw.lower()
@@ -304,6 +309,15 @@ def parse_place(place) -> dict:
             country = "CN"
             break
     city = parts[0] if parts else None
+    if city:
+        # "San Diego Convention Center" -> "San Diego", but only when what is left is a city we know.
+        bare = re.sub(r"\s+(?:convention|exhibition|conference|congress)?\s*(?:center|centre)$", "", city, flags=re.I).strip()
+        if bare.lower() in CITY_TO_COUNTRY:
+            city = bare
+        # Hong Kong, Macao and Taiwan cities have their own region codes ("Hong Kong, China" -> HK).
+        own = CITY_TO_COUNTRY.get(city.lower())
+        if own in ("HK", "MO", "TW"):
+            country = own
     if country is None and city:
         country = CITY_COUNTRY.get(city.lower())
     if city and country and COUNTRY_ALIASES.get(city.lower()) == country:

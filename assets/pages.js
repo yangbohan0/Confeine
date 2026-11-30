@@ -394,6 +394,7 @@
       '<section class="panel muted small" data-sec="about" data-w="overview">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已与官网核对", "Dates verified against the official website")) + (c.verifiedOn ? esc(L("（" + c.verifiedOn.slice(0, 10) + "）", " (" + c.verifiedOn.slice(0, 10) + ")")) : "") +
         ' <a href="' + esc(c.verifiedAt) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("来源", "source")) + "</a></p>" : "") +
       (c.imageCredit ? creditLine(c.imageCredit) : "") +
+      (c.source === "inspire" ? "<p>" + esc(L("来自 INSPIRE-HEP 公开会议库（CC0），经 Confeine 审核后收录。", "Listed in the INSPIRE-HEP conference database (CC0) and reviewed by Confeine.")) + "</p>" : "") +
       (c.source === "submission" ? "<p>" + esc(L("由学者或主办方提交，经 Confeine 审核后收录。", "Submitted by a scholar or organizer and reviewed by Confeine.")) + "</p>" : "") +
       "<p>" + esc(L("日期及截止时间请以官网为准；截止时间已按您所在时区显示。", "Please confirm dates on the official website. Deadlines are shown in your local time zone.")) + "</p>" +
       (CN.APP ? "" : '<p><button type="button" class="linkbtn" id="ics"' + CN.gate("calendar") + ">" + esc(L("添加到我的日历", "Add to my calendar")) + "</button></p>") + "</section>" +
