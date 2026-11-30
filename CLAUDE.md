@@ -27,7 +27,8 @@ server/db.js           用户与社交表：users, sessions, attendance, groups,
                        photos, photo_tags, friends, invites, blocks, reports, devices …
 server/registry.js     会议登记库：series（会议系列）/ editions（每届）/ 追踪记录 / 审核队列
 server/search.js       服务器端搜索、分页、筛选、热度和"附近"推荐
-server/tracker/        自有追踪器：抓官网（遵守 robots.txt）、抽取日期地点、发现新会议
+server/tracker/        自有追踪器：抓官网（遵守 robots.txt）、抽取日期地点和投稿截止、发现新会议（没有届次的系列也会去找）
+server/importer/       批量导入：INSPIRE-HEP（CC0）+ data/import/series.json 学会会议系列 + editions-*.json，一律进审核队列（可按来源批量通过）
 server/cityphoto.js    官网没有宣传图时，用举办城市照片（data/city_images.json）
 server/profilefill.js  注册/设置时按 ORCID 或学校主页自动填资料（ORCID 公开接口 + OpenAlex，主页只读公网地址、遵守 robots.txt）
 server/forum.js        会议讨论区（Discuss）：报告帖/综合帖、回复、点赞、@提及、讲稿上传、报告人确认、通知
@@ -35,6 +36,7 @@ server/deadlines.js    投稿截止：截稿日历、关注会议/方向、提�
 server/travel.js       出行准备：签证官网入口与时间线、预算估算、住宿搜索链接（数据在 data/travel.json，手工维护的粗略参考值）
 server/onsite.js       会中工具：会议日程（talks）、我的日程/提醒/变更通知、在场与约见（presence/meetings）、电子名片（card_contacts）
 server/analytics.js    运营看板的自有统计：访客（每日轮换盐的哈希，只存每日汇总，无 Cookie）、来源、锁定功能点击→注册、日活；/api/t 收集，/api/admin/analytics 汇总（排除测试账号和管理员）
+server/organizers.js   主办方登记会议：新会议/信息更新都进数据中心“会议提交”审核（改动对比）、会议简介/会场/征稿/注册链接（conf_details）、主办方身份（conf_managers）、随附日程按标题合并（保留收藏并通知变更）
 server/similarity.js   研究方向相似度；server/moderation.js 内容过滤；server/mailer.js 邮件
 assets/core.js         公共：多语言 L()、API、SSE、封面图、领域两级菜单 CN.fieldPicker
 assets/home.js         首页会议墙；assets/pages.js 其他页面（会议、学者、主页、消息、好友、邀请…）
@@ -43,6 +45,7 @@ assets/onsite.js       会议页"日程""约见"两栏、名片页 #/card（视�
 assets/app.js          路由、导航、角标、手机浏览器底部标签栏（CN.phoneWeb()，body.m-web，≤640px 且不是 App）；assets/mobile.js 仅 App 使用（推送、返回键）
 assets/deadlines.js    截稿日历页 #/deadlines（列表 + 月历、我的提醒、同步到 Google/Apple/Outlook 日历）
 assets/trip.js         会议页“出行准备”：签证与邀请函申请邮件、预算、住宿与拼房
+assets/submit.js       主办方介绍页 #/organizers、登记/更新表单 #/submit（?conf=<id> 更新已收录会议，?sid=<n> 修改待审提交）
 assets/coaching.js     会议概览底部“投稿辅导”板块和咨询表单（存 coaching_requests，数据中心“投稿咨询”处理，邮件发 COACHING_EMAIL / ADMIN_EMAILS）
 assets/admin-analytics.js 数据中心“运营看板”标签（注册、日活/周活/月活、访客转化、关注最多的会议、来源、投稿咨询、邮件订阅）
 assets/legal.js        用户协议、隐私政策、帮助页（草稿，方括号处待公司注册后补全）
@@ -65,6 +68,7 @@ npm start                        # 启动（PORT、DATA_DIR、ADMIN_EMAILS、ADM
 python3 scripts/build_data.py    # 重新生成 data/conferences.json
 node --no-warnings scripts/fetch_city_images.js   # 补城市照片
 node server/tracker/cli.js --dry-run              # 试跑追踪器
+node server/importer/cli.js --source all --dry-run   # 试跑批量导入（正式服务器用 deploy/import-conferences.sh）
 npm run app:sync / app:ios / app:android          # 打包 App（iOS 需要 Mac）
 npm run app:shots / app:version 1.0.1             # 商店截图 / 改版本号
 ```

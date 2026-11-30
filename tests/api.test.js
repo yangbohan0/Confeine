@@ -214,6 +214,28 @@ test("admin approves a discovered series: it becomes a series with its first edi
   assert.ok(found.some((c) => c.acronym === "RSF" && c.city === "Ipoh" && c.sub === "CROP" && c.source === "discovered"));
 });
 
+test("admin approves imported conferences in bulk: deadlines and source are kept", async () => {
+  const { importCandidates } = require("../server/importer");
+  const y = new Date().getUTCFullYear() + 1;
+  const mk = (n, acronym) => ({ source: "inspire", sourceId: "inspire:9" + n, license: "CC0", acronym, name: "Workshop on Example Physics " + n, field: "phys", sub: "HEP",
+    start: `${y}-10-0${n}`, end: `${y}-10-0${n + 1}`, city: "Kuala Lumpur", country: "MY", link: "https://wep" + n + ".example.org/", confidence: 0.8,
+    deadlines: [{ type: "abstract", utc: `${y}-08-01T11:59:59Z` }], evidence: { url: "https://inspirehep.net/conferences/9" + n } });
+  const r = importCandidates(app.db, [mk(1, "WEPA"), mk(3, "WEPB"), mk(5, "")]);
+  assert.equal(r.counts.new_series, 3);
+  const list = (await call("boss", "GET", "/api/admin/review?source=inspire")).json;
+  assert.ok(list.sources.some((s) => s.source === "inspire" && s.n === 3));
+  assert.equal(list.items.length, 3);
+  assert.equal((await call("bob", "POST", "/api/admin/review/bulk", { action: "approve", ids: list.items.map((i) => i.id) })).status, 403);
+  const b = (await call("boss", "POST", "/api/admin/review/bulk", { action: "approve", ids: list.items.map((i) => i.id) })).json;
+  assert.equal(b.done, 2); assert.equal(b.failed.length, 1, "the one without an acronym needs a person");
+  const c = (await call("anon", "GET", "/api/search?q=WEPA")).json.items.find((x) => x.acronym === "WEPA");
+  assert.ok(c, "published after approval");
+  assert.equal(c.source, "inspire");
+  const conf = (await call("anon", "GET", "/api/conf/" + c.id)).json;
+  assert.equal(conf.deadlines[0].type, "abstract");
+  assert.ok(!conf.verifiedAt, "a dataset entry is not 'verified on the official website'");
+});
+
 test("registration requires agreeing to the terms", async () => {
   const r = await call("t1", "POST", "/api/register", { email: "t1@test.org", password: "password123", name: "T One" });
   assert.equal(r.json.error, "terms_required");

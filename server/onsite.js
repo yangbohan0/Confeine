@@ -278,8 +278,9 @@ function install(h) {
     const t = q("SELECT * FROM talks WHERE id = ?").get(+m[1]);
     if (!t) throw new HttpError(404, "talk_not_found");
     const c = conf(t.conf_id);
-    const tz = tzOf(c);
-    const patch = cleanTalk(await json(req), tz, true);
+    return updateTalk(c, t, cleanTalk(await json(req), tzOf(c), true));
+  }, true);
+  function updateTalk(c, t, patch) {
     // A new start without a new end keeps the talk's length.
     if (patch.starts_at != null && !("ends_at" in patch)) patch.ends_at = patch.starts_at + (t.ends_at - t.starts_at);
     const next = Object.assign({}, t, patch);
@@ -295,7 +296,67 @@ function install(h) {
     if (changed.includes("time")) q("UPDATE talk_saves SET reminded = 0 WHERE talk_id = ?").run(t.id);
     if (changed.length) tellSavers(c, t, next, changed);
     return { talk: talkOut(next), notified: changed.length ? q("SELECT COUNT(*) n FROM talk_saves WHERE talk_id = ?").get(t.id).n : 0 };
-  }, true);
+  }
+
+  /* ---------------- programmes sent in by organizers (server/organizers.js) ----------------
+     Rows use the conference's local time ("2027-03-02T09:30"). Applying a programme to a conference that
+     already has one keeps every talk whose title comes back (with its saves), so a new time or room reaches
+     the people who saved it; a talk left out is cancelled if anyone saved it, otherwise removed. */
+  const titleKey = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  function checkTalks(rows, tz) {
+    if (!Array.isArray(rows)) throw new HttpError(400, "invalid_programme");
+    if (rows.length > 1500) throw new HttpError(400, "too_many_talks");
+    return rows.map((r, i) => {
+      try {
+        const t = cleanTalk(r || {}, tz);
+        if (!(t.ends_at > t.starts_at)) throw new HttpError(400, "invalid_end");
+        return t;
+      } catch (e) {
+        if (e instanceof HttpError) { e.extra = { row: i + 1 }; e.code = "invalid_programme_row"; }
+        throw e;
+      }
+    });
+  }
+  function applyProgramme(c, rows, tz) {
+    const list = checkTalks(rows, validTz(tz) ? tz : tzOf(c));
+    if (validTz(tz)) touch(c.id, tz);
+    const old = q("SELECT * FROM talks WHERE conf_id = ? ORDER BY starts_at, id").all(c.id);
+    const byTitle = new Map();
+    for (const t of old) { const k = titleKey(t.title); if (!byTitle.has(k)) byTitle.set(k, []); byTitle.get(k).push(t); }
+    const ins = q("INSERT INTO talks (conf_id, kind, title, session, speakers, abstract, room, link, starts_at, ends_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    const kept = new Set();
+    let added = 0, updated = 0, removed = 0;
+    db.exec("SAVEPOINT programme");
+    try {
+      for (const t of list) {
+        const same = (byTitle.get(titleKey(t.title)) || []).shift();
+        if (same) {
+          kept.add(same.id);
+          const patch = Object.assign({}, t, { status: "scheduled" });
+          if (["kind", "title", "session", "speakers", "abstract", "room", "link", "starts_at", "ends_at", "status"].some((k) => patch[k] !== same[k])) { updateTalk(c, same, patch); updated++; }
+        } else {
+          ins.run(c.id, t.kind, t.title, t.session, t.speakers, t.abstract, t.room, t.link, t.starts_at, t.ends_at);
+          added++;
+        }
+      }
+      for (const t of old) {
+        if (kept.has(t.id)) continue;
+        const saves = q("SELECT COUNT(*) n FROM talk_saves WHERE talk_id = ?").get(t.id).n;
+        if (saves) { if (t.status !== "cancelled") updateTalk(c, t, { status: "cancelled" }); }
+        else q("DELETE FROM talks WHERE id = ?").run(t.id);
+        removed++;
+      }
+      touch(c.id);
+      db.exec("RELEASE programme");
+    } catch (e) { db.exec("ROLLBACK TO programme"); db.exec("RELEASE programme"); throw e; }
+    return { added, updated, removed };
+  }
+  // The programme as rows in local time, for the organizer's form.
+  function programmeRows(c) {
+    const tz = tzOf(c);
+    return { tz, tz_set: !!(programmeRow(c.id) || {}).tz, rows: q("SELECT * FROM talks WHERE conf_id = ? AND status = 'scheduled' ORDER BY starts_at, room, id").all(c.id).map((t) => ({
+      start: utcToWall(t.starts_at, tz), end: utcToWall(t.ends_at, tz), room: t.room, kind: t.kind, session: t.session, title: t.title, speakers: t.speakers })) };
+  }
   route("DELETE", "/api/admin/talks/(\\d+)", (req, res, ctx, m) => {
     requireAdmin(ctx);
     const t = q("SELECT * FROM talks WHERE id = ?").get(+m[1]);
@@ -580,7 +641,7 @@ function install(h) {
     return { ok: true };
   }, true);
 
-  return { tick, pendingMeetings, liveToken, tzOf };
+  return { tick, pendingMeetings, liveToken, tzOf, defaultTz, checkTalks, applyProgramme, programmeRows };
 }
 
 module.exports = { install, zonedToUtc, utcToWall, tzOffset, validTz, COUNTRY_TZ };

@@ -149,7 +149,7 @@
     else if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers["content-type"] = "application/json"; }
     return fetch(path, opts).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) { var e = new Error(j.error || "http_" + r.status); e.code = j.error; e.status = r.status; throw e; }
+        if (!r.ok) { var e = new Error(j.error || "http_" + r.status); e.code = j.error; e.status = r.status; e.info = j; throw e; }
         if (CN.APP && j && j.token) CN.setToken(j.token);
         return j;
       });
@@ -196,6 +196,15 @@
     invite_answered: ["该邀请已回复", "This invitation has already been answered"],
     blocked_organizer: ["该主办方被列入掠夺性会议名单，无法收录", "This organizer appears on our predatory conference list and cannot be listed"],
     already_listed: ["该会议已收录", "This conference is already listed"],
+    invalid_deadline: ["投稿时间线中的日期有误：日期须有效，且不晚于会议闭幕日", "A date in the submission timeline is not valid: it must be a real date no later than the closing day"],
+    invalid_deadline_order: ["投稿开放日期须早于摘要或论文截止日期", "Submissions must open before the abstract or paper deadline"],
+    invalid_contact_email: ["机构邮箱格式不正确", "Please enter a valid institutional email address"],
+    missing_contact_email: ["请填写机构邮箱，以便核实主办方身份", "Please provide your institutional email so that we can verify your role"],
+    missing_tz: ["该国家有多个时区，请选择日程所用的时区", "This country spans several time zones. Please choose the time zone of the programme."],
+    too_many_talks: ["日程最多 1500 条", "The programme may contain up to 1,500 items"],
+    invalid_cfp_link: ["征稿页面链接须以 http:// 或 https:// 开头", "Links must begin with http:// or https://"],
+    invalid_reg_link: ["注册页面链接须以 http:// 或 https:// 开头", "Links must begin with http:// or https://"],
+    already_reviewed: ["该提交已审核，无法修改", "This submission has already been reviewed and can no longer be changed"],
     already_submitted: ["该会议已有人提交，正在审核中", "This conference has already been submitted and is under review"],
     invalid_dates: ["日期有误：请填写今天之后、三年以内的日期，且结束日期不早于开始日期", "Invalid dates: they must fall within the next three years, and the end date may not precede the start date"],
     missing_link: ["请填写会议官网", "Please enter the official website"],
