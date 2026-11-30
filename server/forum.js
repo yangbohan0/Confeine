@@ -125,7 +125,7 @@ function registerForum(d) {
       if (!t || "paper_url" in b) out.paper_url = url(b.paper_url, "paper_url");
       if (!t || "talk_date" in b) {
         out.talk_date = str(b.talk_date, 10, "talk_date");
-        if (out.talk_date && !/^\d{4}-\d{2}-\d{2}$/.test(out.talk_date)) throw new HttpError(400, "invalid_talk_date");
+        if (out.talk_date && !(/^\d{4}-\d{2}-\d{2}$/.test(out.talk_date) && new Date(out.talk_date + "T00:00:00Z").toISOString().slice(0, 10) === out.talk_date)) throw new HttpError(400, "invalid_talk_date");
       }
     }
     screen(out.title, out.body, out.session, out.speaker_name);

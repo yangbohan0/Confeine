@@ -12,7 +12,7 @@ const crypto = require("node:crypto");
 const { open } = require("./db");
 const sim = require("./similarity");
 const defaultMailer = require("./mailer");
-const { createNotifier, KINDS: EMAIL_KINDS, COLUMN: EMAIL_COLUMN } = require("./notify");
+const { createNotifier, KINDS: EMAIL_KINDS, COLUMN: EMAIL_COLUMN, KIND_NAME: EMAIL_KIND_NAME } = require("./notify");
 const registry = require("./registry");
 const tracker = require("./tracker");
 const search = require("./search");
@@ -144,6 +144,8 @@ function createApp(opts = {}) {
   const q = (sql) => db.prepare(sql);
   const now = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
   const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
+  // A real calendar day as YYYY-MM-DD (Date.parse alone lets 2027-02-30 through).
+  const isDay = (x) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x)) && new Date(x + "T00:00:00Z").toISOString().slice(0, 10) === x;
 
   function str(v, max, name) {
     if (v == null) return "";
@@ -294,12 +296,15 @@ function createApp(opts = {}) {
     return new Promise((resolve, reject) => {
       const chunks = [];
       let size = 0;
+      // Too big: stop keeping it but read on, so the client gets the 413 answer instead of a dropped
+      // connection ("Images must not exceed 6 MB" rather than a network error). Far too big: hang up.
+      if (+req.headers["content-length"] > max * 4) { reject(new HttpError(413, "too_large")); return; }
       req.on("data", (c) => {
         size += c.length;
-        if (size > max) { reject(new HttpError(413, "too_large")); req.destroy(); return; }
-        chunks.push(c);
+        if (size > max * 4) { reject(new HttpError(413, "too_large")); req.destroy(); return; }
+        if (size <= max) chunks.push(c);
       });
-      req.on("end", () => resolve(Buffer.concat(chunks)));
+      req.on("end", () => (size > max ? reject(new HttpError(413, "too_large")) : resolve(Buffer.concat(chunks))));
       req.on("error", reject);
     });
   }
@@ -468,7 +473,7 @@ function createApp(opts = {}) {
   route("POST", "/api/login", async (req, res) => {
     limit(req, "login", 20, 900e3);
     const b = await json(req);
-    const row = q("SELECT id, pass_hash, email, banned FROM users WHERE email = ?").get(str(b.email, 200, "email"));
+    const row = q("SELECT id, pass_hash, email, banned FROM users WHERE email = ?").get(str(b.email, 200, "email").toLowerCase());
     if (!row || typeof b.password !== "string" || !checkPassword(b.password, row.pass_hash)) throw new HttpError(401, "wrong_credentials");
     if (row.banned) throw new HttpError(403, "account_suspended");
     const token = startSession(req, res, row.id);
@@ -652,8 +657,8 @@ function createApp(opts = {}) {
 
   // Unsubscribe link in every reminder email. Opening it only shows a button (link scanners open links too);
   // pressing it, or a mail app's one-click unsubscribe (POST), switches the emails off.
-  const UNSUB_KIND = { invite: ["参会邀请", "conference invitations"], friend: ["好友请求", "friend requests"], relation: ["关系确认", "relationship confirmations"],
-    photo: ["照片标记", "photo tags"], forum: ["论坛回复和提及", "forum replies and mentions"], all: ["所有提醒", "all reminders"] };
+  // Every kind the digests carry (deadlines, new conferences and meetings too), so a per-kind link never unsubscribes from everything.
+  const UNSUB_KIND = Object.assign({}, EMAIL_KIND_NAME, { all: ["所有提醒", "all reminders"] });
   function unsubPage(res, status, body) {
     res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
     res.end(`<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confeine</title>
@@ -792,7 +797,11 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     }
     if (query.get("field")) { where.push("u.field = ?"); args.push(query.get("field")); }
     if (query.get("country")) { where.push("u.country = ?"); args.push(query.get("country")); }
-    if (query.get("conf")) { where.push("u.id IN (SELECT user_id FROM attendance WHERE conf_id = ?)"); args.push(query.get("conf")); }
+    // Who follows a conference is for members, as on the conference page.
+    if (query.get("conf")) {
+      if (!ctx.user) throw new HttpError(401, "login_required");
+      where.push("u.id IN (SELECT user_id FROM attendance WHERE conf_id = ?)"); args.push(query.get("conf"));
+    }
     where.push("u.banned = 0");
     const hiddenUsers = blockedSet(ctx.user && ctx.user.id);
     const rows = q(`SELECT ${USER_COLS} FROM users u WHERE ${where.join(" AND ")}
@@ -1049,6 +1058,8 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const row = q(`SELECT ${USER_COLS} FROM users u WHERE id = ? AND banned = 0`).get(+m[1]);
     const u = publicUser(row);
     if (!u) throw new HttpError(404, "user_not_found");
+    // Someone who blocked me isn't findable anywhere else on the site; their profile goes too.
+    if (ctx.user && q("SELECT 1 FROM blocks WHERE user_id = ? AND blocked_id = ?").get(u.id, ctx.user.id)) throw new HttpError(404, "user_not_found");
     u.contact = contactFor(row, ctx.user);
     u.similarity = similarity(ctx.user, u.id);
     const rank = u.openalex_id ? q("SELECT COUNT(*) n FROM users WHERE openalex_id != '' AND citations > ?").get(u.citations).n + 1 : null;
@@ -1348,8 +1359,8 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   route("POST", "/api/invites/(\\d+)/(accept|decline)", async (req, res, ctx, m) => {
     const inv = q("SELECT * FROM invites WHERE id = ? AND to_user = ?").get(+m[1], ctx.user.id);
     if (!inv) throw new HttpError(404, "invite_not_found");
-    if (m[2] === "decline") { q("UPDATE invites SET status = 'declined' WHERE id = ?").run(inv.id); return { ok: true }; }
     if (inv.status !== "pending") throw new HttpError(409, "invite_answered");
+    if (m[2] === "decline") { q("UPDATE invites SET status = 'declined' WHERE id = ?").run(inv.id); return { ok: true }; }
     checkInviter(inv, ctx.user);
     const out = acceptInvite(inv, ctx.user, (await json(req)).status);
     q("UPDATE invites SET status = 'accepted' WHERE id = ?").run(inv.id);
@@ -1410,7 +1421,6 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     if (!d.link) throw new HttpError(400, "missing_link");
     if (!FIELD_SUBS[d.field]) throw new HttpError(400, "invalid_field");
     if (d.sub && !FIELD_SUBS[d.field].has(d.sub)) d.sub = "";
-    const isDay = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x));
     if (!isDay(d.start) || !isDay(d.end) || d.end < d.start) throw new HttpError(400, "invalid_dates");
     const today = new Date().toISOString().slice(0, 10), limit = new Date(Date.now() + 3 * 365 * 864e5).toISOString().slice(0, 10);
     if (d.end < today || d.start > limit) throw new HttpError(400, "invalid_dates");
@@ -1562,7 +1572,6 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   function pick(o, keys) { const out = {}; for (const k of keys) if (k in o) out[k] = o[k]; return out; }
   function cleanEdition(b, partial) {
     const out = {};
-    const isDay = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x));
     if ("start" in b || !partial) { out.start = str(b.start, 10, "start"); if (!isDay(out.start)) throw new HttpError(400, "invalid_dates"); }
     if ("end" in b || !partial) { out.end = str(b.end || b.start, 10, "end"); if (!isDay(out.end) || (out.start && out.end < out.start)) throw new HttpError(400, "invalid_dates"); }
     if ("city" in b) out.city = str(b.city, 80, "city") || null;
@@ -1848,8 +1857,10 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const groups = q("SELECT * FROM groups WHERE conf_id = ? ORDER BY depart_date, id").all(id).map((g) => {
       const members = q(`SELECT ${USER_COLS} FROM room_members rm JOIN users u ON u.id = rm.user_id WHERE rm.room = ? ORDER BY rm.joined_at`)
         .all("group:" + g.id).map(publicUser);
+      // Signed-out visitors see how full a group is, not who is in it.
       return { id: g.id, title: g.title, from_city: g.from_city, depart_date: g.depart_date, capacity: g.capacity,
-        note: g.note, owner_id: g.owner_id, members, joined: !!ctx.user && members.some((x) => x.id === ctx.user.id) };
+        note: g.note, owner_id: ctx.user ? g.owner_id : null, members: ctx.user ? members : [], member_count: members.length,
+        joined: !!ctx.user && members.some((x) => x.id === ctx.user.id) };
     });
     // p.id is selected under another name: the user columns include u.id.
     const photos = q(`SELECT p.id AS photo_id, p.file, p.caption, p.created_at, ${USER_COLS} FROM photos p JOIN users u ON u.id = p.user_id
@@ -1968,10 +1979,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const c = conf(id);
     if (!q("SELECT 1 FROM attendance WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id)) throw new HttpError(403, "attend_first");
     const b = await json(req);
-    const day = /^\d{4}-\d{2}-\d{2}$/;
     const lo = new Date(Date.parse(c.start) - 14 * 864e5).toISOString().slice(0, 10);
     const hi = new Date(Date.parse(c.end || c.start) + 14 * 864e5).toISOString().slice(0, 10);
-    if (!day.test(b.check_in || "") || !day.test(b.check_out || "") || b.check_in >= b.check_out || b.check_in < lo || b.check_out > hi) throw new HttpError(400, "invalid_dates");
+    if (!isDay(b.check_in) || !isDay(b.check_out) || b.check_in >= b.check_out || b.check_in < lo || b.check_out > hi) throw new HttpError(400, "invalid_dates");
     const gender = ["woman", "man", "nonbinary"].includes(b.gender) ? b.gender : "";
     const same = b.same_gender ? 1 : 0;
     if (same && !gender) throw new HttpError(400, "gender_needed");
@@ -1997,7 +2007,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     if (!title) throw new HttpError(400, "missing_title");
     screen(title, b.note, b.from_city);
     const depart = str(b.depart_date, 10, "depart_date");
-    if (depart && !/^\d{4}-\d{2}-\d{2}$/.test(depart)) throw new HttpError(400, "invalid_depart_date");
+    if (depart && !isDay(depart)) throw new HttpError(400, "invalid_depart_date");
     const capacity = Math.min(50, Math.max(2, parseInt(b.capacity, 10) || 6));
     const r = q("INSERT INTO groups (conf_id, owner_id, title, from_city, depart_date, capacity, note) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run(id, ctx.user.id, title, str(b.from_city, 60, "from_city"), depart, capacity, str(b.note, 400, "note"));
@@ -2338,7 +2348,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       const type = str(d && d.type, 60, "type") || "paper", note = str(d && d.note, 200, "note"), day = str(d && d.day, 10, "day"), utc = str(d && d.utc, 25, "utc");
       let iso;
       if (day) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || isNaN(Date.parse(day))) throw new HttpError(400, "invalid_deadline");
+        if (!isDay(day)) throw new HttpError(400, "invalid_deadline");
         iso = dlCategory(type) === "open" ? day + "T12:00:00Z" : aoe(day); // opening: from 00:00 AoE; deadlines: until 23:59 AoE
       }
       else if (utc && !isNaN(Date.parse(utc))) iso = new Date(utc).toISOString().replace(/\.\d+Z$/, "Z");
