@@ -271,7 +271,7 @@
       "</dl></section>";
   }
   function tripTeaser(c) {
-    var href = "#/c/" + encodeURIComponent(c.id) + (CN.APP ? "?sec=prepare" : "?tab=trip");
+    var href = "#/c/" + encodeURIComponent(c.id) + "?tab=trip";
     return '<a class="panel trip-teaser" data-sec="about" data-w="overview" href="' + href + '"><span class="eyebrow">' + esc(L("准备出发", "Getting there")) + "</span><b>" +
       esc(L("出行准备", "Plan your trip")) + "</b><small>" + esc(L("签证与邀请函、预算、住宿与拼房、结伴同行", "Visa & invitation letter, budget, lodging & roommates, travel groups")) + '</small><span class="trip-teaser-go">' + esc(L("开始准备 →", "Start planning →")) + "</span></a>";
   }
@@ -293,7 +293,7 @@
       var dayKeys = Object.keys(byDay).sort();
       var keynotes = talks.filter(function (t) { return t.kind === "keynote"; });
       var picks = (keynotes.length ? keynotes : talks).slice(0, 4);
-      var href = "#/c/" + encodeURIComponent(c.id) + (CN.APP ? "?sec=schedule" : "?tab=schedule");
+      var href = "#/c/" + encodeURIComponent(c.id) + "?tab=schedule";
       box.innerHTML = '<p class="prog-stats">' + esc(L(dayKeys.length + " 天 · " + talks.length + " 个报告" + (p.rooms.length ? " · " + p.rooms.length + " 个会场" : ""),
           dayKeys.length + (dayKeys.length === 1 ? " day" : " days") + " · " + talks.length + " talks" + (p.rooms.length ? " · " + p.rooms.length + " rooms" : ""))) + "</p>" +
         '<div class="prog-days">' + dayKeys.map(function (k, i) {
@@ -321,8 +321,10 @@
     var tab = query && CN.onsite && CN.onsite.TABS.indexOf(query.get("tab")) > 0 ? query.get("tab") : "overview";
     // "Plan your trip" is its own tab on the web: the overview is about the conference itself.
     var canTrip = c._status !== "past" && c.mode !== "online" && !!CN.tripPanel;
+    // Phones (the app, and narrow browsers) split the page into sub-tabs instead of one long scroll (assets/today.js).
+    var phone = !!CN.confTabs && (CN.APP || (window.matchMedia && window.matchMedia("(max-width: 640px)").matches));
     if (tab === "trip" && !canTrip) tab = "overview";
-    if (tab !== "overview" && tab !== "trip" && tab !== "discuss" && !(CN.APP && CN.confTabs)) { // the app shows these as sub-tabs of the full page
+    if (tab !== "overview" && tab !== "trip" && tab !== "discuss" && !phone) { // the app shows these as sub-tabs of the full page
       view.innerHTML = '<section class="conf-hero slim">' + CN.coverHtml(c, "hero-cover") + '<div class="conf-hero-shade"></div><div class="wrap conf-hero-inner">' +
         '<a class="back" href="#/c/' + encodeURIComponent(id) + '">← ' + esc(c.acronym + " " + c.year) + "</a><h1>" + esc(c.acronym + " " + c.year) + '</h1><p class="conf-when">' +
         esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) + "</p></div></section>" +
@@ -341,7 +343,7 @@
       '<p class="conf-when">' + esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) +
       (c.mode === "hybrid" ? '<span class="sep">·</span>' + esc(L("线上线下", "Hybrid")) : "") + "</p>" +
       '<div class="conf-actions" id="att-actions"></div></div></section>' +
-      (CN.onsite ? CN.onsite.tabStrip(c, tab, canTrip) : "") +
+      (CN.onsite && !phone ? CN.onsite.tabStrip(c, tab, canTrip) : "") +
       '<div class="wrap conf-grid"><div class="conf-main">' +
       '<section class="panel invite-panel" id="invite-panel" hidden></section>' +
       aboutHtml(c, link) +
@@ -495,13 +497,13 @@
     if ($("#trip-panel")) CN.tripPanel($("#trip-panel"), c);
     programmePeek($("#programme-peek"), c, link);
     // Web: show only the sections of the current tab (the app splits the page with its own sub-tabs).
-    if (!CN.APP) Array.prototype.forEach.call(view.querySelectorAll("[data-w]"), function (el) { el.hidden = el.dataset.w.split(" ").indexOf(tab) < 0; });
-    if (!CN.APP && tab === "trip") view.querySelector(".conf-grid").classList.add("trip-grid");
+    if (!phone) Array.prototype.forEach.call(view.querySelectorAll("[data-w]"), function (el) { el.hidden = el.dataset.w.split(" ").indexOf(tab) < 0; });
+    if (!phone && tab === "trip") view.querySelector(".conf-grid").classList.add("trip-grid");
     CN.cleanup.push(CN.forum($("#conf-forum"), id));
     // During and after the conference the discussion matters more than travel plans: put it first.
     if (c._status === "live" || c._status === "past") { var dp = $("#discuss"), gp = $("#groups-panel"); gp.parentNode.insertBefore(dp, gp); }
     // In the app the page is split into sub-tabs: Prepare · Schedule · People · Discuss · Photos (assets/today.js).
-    if (CN.APP && CN.confTabs) CN.confTabs(view, c);
+    if (phone) { if (!CN.APP) view.classList.add("conf-phone"); CN.confTabs(view, c); }
 
     view.addEventListener("click", function (e) {
       var a = e.target.closest("[data-attend]");

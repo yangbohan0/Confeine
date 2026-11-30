@@ -217,7 +217,8 @@
   CN.confTabs = function (view, c) {
     var q = new URLSearchParams((location.hash.split("?")[1] || ""));
     var names = ["about", "prepare", "schedule", "people", "discuss", "photos"];
-    var sec = names.indexOf(q.get("sec")) >= 0 ? q.get("sec") : names.indexOf(q.get("tab")) >= 0 ? q.get("tab") :
+    var webTab = { overview: "about", trip: "prepare" }[q.get("tab")] || q.get("tab"); // the website's tab names
+    var sec = names.indexOf(q.get("sec")) >= 0 ? q.get("sec") : names.indexOf(webTab) >= 0 ? webTab :
       c._status === "live" ? "schedule" : c._status === "past" ? "discuss" : "about";
     var labels = { about: L("概览", "Overview"), prepare: L("准备", "Prepare"), schedule: L("日程", "Schedule"), people: L("同行", "People"), discuss: L("讨论", "Discuss"), photos: L("相册", "Photos") };
     var strip = document.createElement("nav");
@@ -253,7 +254,7 @@
       sec = k;
       mount(k);
       Array.prototype.forEach.call(strip.children, function (b) { var on = b.dataset.csec === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
-      Array.prototype.forEach.call(view.querySelectorAll("[data-sec]"), function (el) {
+      Array.prototype.forEach.call(view.querySelectorAll("[data-sec]:not(.conf-grid)"), function (el) {
         var on = el.dataset.sec.split(" ").indexOf(k) >= 0;
         el.classList.toggle("sec-off", !on);
       });

@@ -1530,7 +1530,10 @@ body.in-app:has(#view .today) .nav { display: none; }
 .ctab-empty p { margin: 0 auto; max-width: 34ch; }
 .in-app .conf-hero { min-height: 240px; }
 .in-app .conf-hero .conf-full, .in-app .conf-hero .conf-org { display: none; }
-.in-app .conf-grid:not([data-sec="prepare"]):not([data-sec="people"]) .conf-side { display: none; }
+.in-app .conf-grid:not([data-sec="prepare"]):not([data-sec="people"]) .conf-side,
+.conf-phone .conf-grid:not([data-sec="prepare"]):not([data-sec="people"]) .conf-side { display: none; }
+.conf-phone .ctabs { top: 0; position: relative; }
+.conf-phone .conf-hero .conf-full, .conf-phone .conf-hero .conf-org { display: none; }
 .qr-big { width: min(260px, 70vw); margin: 4px auto; }
 .qr-dialog .ask-box .row-actions { justify-content: center; }
 
@@ -1594,3 +1597,10 @@ body.in-app:has(#view .today) .nav { display: none; }
   .prog-picks li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
 .key-dates { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+/* Phones: a compact hero so the tabs and content start near the top. */
+.in-app .conf-hero, .conf-phone .conf-hero { min-height: 0; }
+.in-app .conf-hero-inner, .conf-phone .conf-hero-inner { padding-block: 56px 16px; }
+.in-app .conf-hero h1, .conf-phone .conf-hero h1 { font-size: 2rem; margin-top: 6px; }
+.in-app .conf-hero .chips .chip.light, .conf-phone .conf-hero .chips .chip.light { display: none; }
+.in-app .conf-actions, .conf-phone .conf-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.in-app .conf-actions .btn, .conf-phone .conf-actions .btn { flex: none; height: 38px; padding: 0 14px; font-size: var(--s-1); }
