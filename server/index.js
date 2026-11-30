@@ -12,6 +12,7 @@ const crypto = require("node:crypto");
 const { open } = require("./db");
 const sim = require("./similarity");
 const defaultMailer = require("./mailer");
+const { createAnalytics, report: analyticsReport } = require("./analytics");
 const { createNotifier, KINDS: EMAIL_KINDS, COLUMN: EMAIL_COLUMN, KIND_NAME: EMAIL_KIND_NAME } = require("./notify");
 const registry = require("./registry");
 const tracker = require("./tracker");
@@ -136,6 +137,8 @@ function createApp(opts = {}) {
   // Submission deadlines: what each scholar follows, reminders and calendar feeds (server/deadlines.js).
   const deadlines = createDeadlines({ db, conferences, nudge: (userId, note) => nudge(userId, note) });
   if (opts.deadlineTimer ?? opts.emailTimer !== false) deadlines.start();
+  // Self-hosted, aggregate usage statistics for the data center (server/analytics.js).
+  const analytics = createAnalytics({ db, clock: opts.clock });
   function conf(id) {
     const c = conferences().byId.get(id);
     if (!c) throw new HttpError(404, "conference_not_found");
@@ -465,6 +468,7 @@ function createApp(opts = {}) {
       q("INSERT INTO placeholders (created_by, role, name, institution, cohort, degree) VALUES (?, 'advisor', ?, ?, ?, ?)")
         .run(newId, an, ai, given.cohort || mine.cohort, given.degree || mine.degree);
     }
+    try { analytics.signup(email, { via: b.via, src: b.src, invite: !!b.invite, app: isApp(req) }, ownHost(req)); analytics.active({ id: newId, is_admin: adminEmails.has(email) }); } catch (e) { console.error("[analytics]", e); }
     const token = startSession(req, res, newId);
     // Signed up from an invitation link: say yes to it straight away.
     let joined = null;
@@ -529,7 +533,15 @@ function createApp(opts = {}) {
     const sets = [], args = [];
     for (const k of Object.keys(clean)) if (k in b) { sets.push(k + " = ?"); args.push(clean[k](b[k])); }
     // email_prefs: { invite, friend, relation, photo, meet } → on/off for each kind of email reminder.
-    if (b.email_prefs && typeof b.email_prefs === "object") for (const k of EMAIL_KINDS) if (k in b.email_prefs) { sets.push(EMAIL_COLUMN[k] + " = ?"); args.push(b.email_prefs[k] ? 1 : 0); }
+    if (b.email_prefs && typeof b.email_prefs === "object") {
+      const was = q(`SELECT ${Object.values(EMAIL_COLUMN).join(", ")} FROM users WHERE id = ?`).get(ctx.user.id);
+      const off = [];
+      for (const k of EMAIL_KINDS) if (k in b.email_prefs) {
+        sets.push(EMAIL_COLUMN[k] + " = ?"); args.push(b.email_prefs[k] ? 1 : 0);
+        if (was[EMAIL_COLUMN[k]] && !b.email_prefs[k]) off.push(k);
+      }
+      if (off.length && !ctx.user.is_demo) analytics.unsubscribed(off, "settings");
+    }
     if ("work_email" in b && clean.work_email(b.work_email) !== ctx.user.work_email) sets.push("work_email_verified = 0");
     screen(b.name, b.bio, b.interests, b.title, b.institution);
     if (sets.length) q(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`).run(...args, ctx.user.id);
@@ -681,6 +693,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   route("POST", "/api/email/unsubscribe", (req, res, ctx, m, query) => {
     const { u, t, k } = unsubParams(query), [zh, en] = UNSUB_KIND[k];
     const ok = notifier.unsubscribe(u, t, k);
+    if (ok) analytics.unsubscribed(ok, "link");
     if (!ok) { unsubPage(res, 400, `<h1>链接无效</h1><p>请在 <a href="/#/me">个人设置</a> 里管理邮件提醒。<br><small>This link isn't valid. Manage emails in settings.</small></p>`); return undefined; }
     unsubPage(res, 200, `<h1>已退订</h1><p>不会再收到${escHtml(zh)}邮件。<br><small>You won't get emails about ${escHtml(en)} any more.</small></p><p><small><a href="/#/me">邮件设置 / Email settings</a></small></p>`);
     return undefined;
@@ -1492,6 +1505,13 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     };
   }, true);
 
+  // Usage statistics: aggregates only, demo accounts and admins excluded (server/analytics.js).
+  route("GET", "/api/admin/analytics", (req, res, ctx, m, query) => {
+    requireAdmin(ctx);
+    const days = [7, 30, 90, 365].includes(+query.get("days")) ? +query.get("days") : 30;
+    return analyticsReport(db, { days, clock: opts.clock, confById: (id) => conferences().byId.get(id), emailColumns: EMAIL_COLUMN, adminEmails });
+  }, true);
+
   route("GET", "/api/admin/review", (req, res, ctx, m, query) => {
     requireAdmin(ctx);
     const status = ["pending", "approved", "rejected"].includes(query.get("status")) ? query.get("status") : "pending";
@@ -2191,6 +2211,15 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
 
   /* ---------------- submission deadlines (CFP calendar) ---------------- */
   // The site's own address, for calendar links that leave the site (PUBLIC_URL in production).
+  function ownHost(req) { return String(req.headers.host || "").split(":")[0].toLowerCase().replace(/^www\./, ""); }
+  // Page beacon for the visitor statistics: no cookie, no identifiers stored (see server/analytics.js).
+  route("POST", "/api/t", async (req, res, ctx) => {
+    limit(req, "beacon", 600, 3600e3);
+    const b = await json(req);
+    if (b && typeof b === "object") analytics.beacon(req, b, { ip: clientIp(req), user: ctx.user, ownHost: ownHost(req) });
+    return { ok: true };
+  });
+
   function siteBase(req) {
     if (opts.publicUrl || process.env.PUBLIC_URL) return String(opts.publicUrl || process.env.PUBLIC_URL).replace(/\/+$/, "");
     const proto = trustProxy && req.headers["x-forwarded-proto"] === "https" ? "https" : secureCookie ? "https" : "http";
@@ -2441,6 +2470,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       const r = routes.find((x) => x.method === req.method && x.re.test(u.pathname));
       if (!r) throw new HttpError(404, "not_found");
       const ctx = { user: sessionUser(req, u) };
+      if (ctx.user) { try { analytics.active(ctx.user); } catch (e) { console.error("[analytics]", e); } }
       if (r.auth && !ctx.user) throw new HttpError(401, "login_required");
       const out = await r.handler(req, res, ctx, r.re.exec(u.pathname), u.searchParams);
       if (out === undefined) return;

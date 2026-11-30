@@ -1386,7 +1386,7 @@
       var f = e.target, fs = f.fieldsub.value.split(":");
       CN.api("POST", "/api/register", { name: f.name.value, institution: f.institution.value, field: fs[0] || "", sub: fs[1] || "", email: f.email.value, password: f.password.value, accept_terms: f.terms.checked, cohort: Number(f.cohort.value) || null, degree: f.degree.value,
         title: f.title.value, country: f.country.value, interests: f.interests.value, homepage: f.homepage.value, orcid: f.orcid.value || undefined,
-        invite: query.get("invite") || undefined,
+        invite: query.get("invite") || undefined, via: CN.signupSource().via, src: CN.signupSource().src,
         advisor: f.adv_name.value.trim() ? { name: f.adv_name.value, institution: f.adv_inst.value } : undefined })
         .then(function (j) {
           CN.toast(j.joined ? L("欢迎加入。您已报名该会议，并与邀请人成为好友。", "Welcome. You are registered for the conference and are now connected with the person who invited you.")

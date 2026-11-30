@@ -15,7 +15,7 @@
       return;
     }
     var tab = query.get("tab") || "review";
-    var TABS = [["review", L("审核队列", "Review queue")], ["submissions", L("会议提交", "Submissions")], ["reports", L("举报处理", "Reports")], ["coaching", L("投稿咨询", "Coaching")], ["series", L("会议系列", "Series")],
+    var TABS = [["analytics", L("运营看板", "Analytics")], ["review", L("审核队列", "Review queue")], ["submissions", L("会议提交", "Submissions")], ["reports", L("举报处理", "Reports")], ["coaching", L("投稿咨询", "Coaching")], ["series", L("会议系列", "Series")],
       ["new", L("新建系列", "New series")], ["sources", L("发现来源", "Discovery sources")], ["programme", L("会议日程", "Programme")], ["coverage", L("学科覆盖", "Coverage")]];
     view.innerHTML = '<div class="wrap page"><div class="page-head admin-head"><div><p class="eyebrow">Confeine</p><h1>' + esc(L("数据中心", "Data center")) +
       '</h1><p class="muted">' + esc(L("核心会议数据库：追踪程序的发现、学者投稿和会议系列都在这里管理。", "The core conference database: tracker findings, submissions and series.")) + "</p></div>" +
@@ -47,6 +47,7 @@
     else if (tab === "reports") reports();
     else if (tab === "coaching") coaching(query.get("status") || "new");
     else if (tab === "programme") programme(query.get("conf"));
+    else if (tab === "analytics") CN.adminAnalytics(body, query);
 
     /* ---------------- review queue ---------------- */
     function review(source) {
