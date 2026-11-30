@@ -272,6 +272,7 @@
       '<div class="m-home">' +
       '<form class="m-search" id="hero-search" role="search"><input id="f-q" type="search" autocomplete="off" placeholder="' + esc(L("搜索会议、城市或领域", "Search conferences, cities, fields")) + '"></form>' +
       '<div class="m-quick" id="m-quick"></div>' +
+      '<div class="m-foryou" id="foryou" hidden></div>' +
       '<div class="m-head"><p id="wall-summary"></p><label class="m-sort"><span class="sr-only">' + esc(L("排序", "Sort")) + '</span><select id="f-sort"></select></label></div>' +
       '<div class="m-list" id="wall"></div></div>' +
       '<div class="m-sheet" id="m-sheet" hidden><div class="m-dim" data-sheet-close="1"></div><div class="m-panel" role="dialog" aria-modal="true" aria-labelledby="m-sheet-t">' +
@@ -282,7 +283,7 @@
       '<div class="months-scroll"><div class="months" id="months"></div></div>' +
       '<label class="f"><span>' + esc(L("我在（用于“我附近”）", "I'm in (for “Near me”)")) + '</span><select id="f-loc"></select></label>' +
       '<button type="button" class="btn sun block" id="m-sheet-go" data-sheet-close="1"></button></div></div>';
-    renderFilters(); runSearch(false); renderLoc();
+    renderFilters(); runSearch(false); renderLoc(); loadForYou();
     wire(view);
     CN.cleanup.push(function () { openSheet(false); });
     view.addEventListener("click", function (e) {
@@ -330,6 +331,7 @@
       '<div class="months-scroll"><div class="months" id="months"></div></div>' +
       "</div></section>" +
 
+      '<section class="wrap foryou" id="foryou" hidden></section>' +
       '<section class="wrap strips" id="strips"></section>' +
       '<div class="wrap home-grid">' +
       '<section class="wall-section"><div class="section-head"><h2>' + esc(L("全部会议", "All conferences")) + '</h2><p id="wall-summary" class="muted"></p>' +
@@ -344,9 +346,47 @@
 
       '<section class="wrap moments" id="moments" hidden><div class="section-head"><h2>' + esc(L("会议现场", "At the venue")) + '</h2><p class="muted">' + esc(L("学者上传的会场照片与海报", "Venue photos and posters shared by scholars")) + '</p></div><div class="moments-grid" id="moments-grid"></div></section>';
 
-    renderFilters(); runSearch(false); loadExtras(); renderStrips(); renderLoc();
+    renderFilters(); runSearch(false); loadExtras(); renderStrips(); renderLoc(); loadForYou();
     wire(view);
   };
+
+  /* ---------- for signed-in scholars: unfinished welcome steps, my conferences, recommendations ---------- */
+  function loadForYou() {
+    var box = $("#foryou"); if (!box || !CN.me) return;
+    Promise.all([
+      CN.api("GET", "/api/me/recommended?limit=8").catch(function () { return { items: [], fields: [] }; }),
+      CN.api("GET", "/api/users/" + CN.me.id).catch(function () { return { attendance: [] }; }),
+    ]).then(function (r) {
+      box = $("#foryou"); if (!box) return;
+      var mineList = (r[1].attendance || []).filter(function (a) { return a.conf && a.conf.end >= CN.today; })
+        .map(function (a) { return CN.remember([a.conf])[0]; }).sort(function (a, b) { return a.start.localeCompare(b.start); });
+      var mineIds = {}; mineList.forEach(function (c) { mineIds[c.id] = 1; });
+      var recs = CN.remember(r[0].items).filter(function (c) { return !mineIds[c.id]; });
+      var html = "";
+      if (CN.me.onboarding) html += '<div class="foryou-setup"><div><b>' + esc(L("完成账户设置", "Finish setting up your account")) + "</b><span class=\"muted\">" +
+        esc(L("选择研究方向并关注几场会议，首页将为您推荐相关会议。", "Choose your research fields and follow a few conferences, and your home page will recommend conferences for you.")) +
+        '</span></div><a class="btn sun small" href="#/welcome">' + esc(L("继续设置", "Continue")) + "</a></div>";
+      if (mineList.length) html += '<div class="strip"><div class="strip-head"><h2>' + esc(L("我关注的会议", "Conferences you follow")) + '</h2><a class="linkbtn small" href="#/deadlines">' +
+        esc(L("截稿日历", "Deadline calendar")) + '</a></div><div class="strip-row">' + mineList.slice(0, 8).map(mini).join("") + "</div></div>";
+      if (recs.length) {
+        var names = (r[0].fields || []).slice(0, 3).map(function (f) { return CN.fieldName(f.field, f.sub); }).filter(Boolean);
+        html += '<div class="strip"><div class="strip-head"><h2>' + esc(L("为您推荐", "Recommended for you")) + "</h2>" +
+          (names.length ? '<span class="muted small">' + esc(L("根据您的研究方向：", "Based on your fields: ") + names.join(L("、", ", "))) + "</span>" : "") +
+          '<a class="linkbtn small" href="#/welcome?step=1">' + esc(L("调整研究方向", "Change fields")) + '</a></div><div class="strip-row">' + recs.slice(0, 8).map(mini).join("") + "</div></div>";
+      }
+      if (phone) html = phoneForYou(mineList, recs);
+      box.innerHTML = html;
+      box.hidden = !html;
+    });
+  }
+  // Phone browsers: one short line to finish the welcome steps, or one swipeable row of recommendations.
+  function phoneForYou(mineList, recs) {
+    if (CN.me.onboarding) return '<a class="m-setup" href="#/welcome"><b>' + esc(L("完成账户设置", "Finish setting up")) + "</b><span>" + esc(L("选择研究方向，获取会议推荐", "Choose fields to get recommendations")) + "</span><i>›</i></a>";
+    if (!recs.length) return "";
+    return '<p class="m-foryou-h">' + esc(L("为您推荐", "Recommended for you")) + '</p><div class="m-foryou-row">' + recs.slice(0, 6).map(function (c) {
+      return '<a class="m-rec" href="#/c/' + encodeURIComponent(c.id) + '"><b>' + esc(c.acronym + " " + c.year) + "</b><small>" + esc(CN.fmtRange(c)) + "</small><small>" + esc(CN.placeText(c)) + "</small></a>";
+    }).join("") + "</div>";
+  }
 
   function wire(view) {
     $("#f-loc").addEventListener("change", function (e) {

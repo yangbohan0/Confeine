@@ -43,6 +43,7 @@ assets/home.js         首页会议墙；assets/pages.js 其他页面（会议�
 assets/forum.js        讨论区前端：CN.forum(box, confId) 可嵌入任意页面；#/discuss/<confId>、#/topic/<id>
 assets/onsite.js       会议页"日程""约见"两栏、名片页 #/card（视图可单独挂载给 App 用）
 assets/app.js          路由、导航、角标、手机浏览器底部标签栏（CN.phoneWeb()，body.m-web，≤640px 且不是 App）；assets/mobile.js 仅 App 使用（推送、返回键）
+assets/welcome.js      注册后引导 #/welcome（选研究方向 → 关注推荐会议 → 导师/同行 → 功能一览，可跳过；users.onboarding 标记；首页“为您推荐”用 /api/me/recommended）
 assets/deadlines.js    截稿日历页 #/deadlines（列表 + 月历、我的提醒、同步到 Google/Apple/Outlook 日历）
 assets/trip.js         会议页“出行准备”：签证与邀请函申请邮件、预算、住宿与拼房
 assets/submit.js       主办方介绍页 #/organizers、登记/更新表单 #/submit（?conf=<id> 更新已收录会议，?sid=<n> 修改待审提交）

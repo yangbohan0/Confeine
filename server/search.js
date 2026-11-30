@@ -139,4 +139,47 @@ function highlights(index, ctx, loc) {
   };
 }
 
-module.exports = { buildIndex, search, highlights, publicConf, PAGE_SIZE };
+/*
+ * Conferences to suggest to a new scholar (the welcome steps and the "For you" strip on the home page).
+ * opts: { fields: [{field, sub}], loc: country code, limit }.
+ * Upcoming conferences in the chosen fields come first, a narrower area scoring above a whole field;
+ * open calls for papers, top rankings, interest from other scholars and nearness add to the score.
+ * The list takes turns between the chosen fields so one large field does not crowd out the others.
+ * Each item carries `why`: "field" | "near" | "popular".
+ */
+function recommend(index, ctx, opts) {
+  const t = today(), nowMs = Date.now(), st = ctx.stats || {};
+  const fields = (opts.fields || []).filter((f) => f && f.field);
+  const limit = Math.max(1, Math.min(30, opts.limit || 12));
+  const horizon = new Date(nowMs + 450 * DAY).toISOString().slice(0, 10);
+  const topRank = (c) => (c.rank && (c.rank.ccf === "A" || c.rank.core === "A*" || c.rank.core === "A" || c.rank.thcpl === "A") ? 1 : c.rank && (c.rank.ccf === "B" || c.rank.core === "B") ? 0.4 : 0);
+  const fieldScore = (c) => {
+    let best = 0;
+    for (const f of fields) {
+      if (c.field !== f.field) continue;
+      best = Math.max(best, f.sub ? (c.sub === f.sub ? 3 : 1.2) : 2);
+    }
+    return best;
+  };
+  const scored = index.filter((c) => c.end >= t && c.start <= horizon).map((c) => {
+    const s = st[c.id] || {};
+    const fs = fieldScore(c), near = opts.loc ? 3 - distanceRank(c, opts.loc, ctx.countries || {}) : 0;
+    const score = fs * 10 + (nextDeadline(c, nowMs) ? 2 : 0) + topRank(c) * 2.5 + Math.log1p(s.hot || 0) + Math.log1p((s.going || 0) + (s.interested || 0)) * 0.6 +
+      (near >= 2 ? near - 1 : 0) * 0.8 + (c.image && !c.imageCredit ? 0.4 : 0) - Math.max(0, dayDiff(t, c.start) - 120) / 200;
+    return { c, score, fs, near };
+  }).sort((a, b) => b.score - a.score || a.c.start.localeCompare(b.c.start));
+  const out = [], taken = new Set();
+  const why = (x) => (x.fs ? "field" : x.near >= 2 ? "near" : "popular");
+  // Round-robin over the chosen fields, then fill up with the best of the rest.
+  const lanes = fields.map((f) => scored.filter((x) => x.fs && x.c.field === f.field && (!f.sub || x.c.sub === f.sub || x.fs < 3)));
+  for (let i = 0; out.length < limit && lanes.some((l) => l.length); i = (i + 1) % Math.max(1, lanes.length)) {
+    const lane = lanes[i];
+    while (lane && lane.length && taken.has(lane[0].c.id)) lane.shift();
+    const x = lane && lane.shift();
+    if (x) { taken.add(x.c.id); out.push(x); }
+  }
+  for (const x of scored) { if (out.length >= limit) break; if (!taken.has(x.c.id)) { taken.add(x.c.id); out.push(x); } }
+  return out.map((x) => Object.assign(publicConf(x.c, st), { why: why(x) }));
+}
+
+module.exports = { buildIndex, search, highlights, recommend, publicConf, PAGE_SIZE };

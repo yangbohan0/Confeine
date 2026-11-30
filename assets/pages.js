@@ -1327,9 +1327,13 @@
   function sourceText(sources) {
     return sources.map(function (s) { return { orcid: "ORCID", openalex: "OpenAlex", page: L("您的主页", "your profile page") }[s]; }).filter(Boolean).join(L("、", ", "));
   }
-  CN.autofillBox = function (id, value) {
-    return '<div class="autofill" id="' + id + '"><b>' + esc(L("通过 ORCID 自动填写", "Fill in from ORCID")) + "</b>" +
-      '<small class="muted">' + esc(L("填写 ORCID 编号或学校个人主页链接，系统将读取单位、领域、届次及导师信息，请核对后提交。", "Enter your ORCID iD or university profile link. Your institution, field, cohort and advisor will be filled in for you to review before saving.")) + "</small>" +
+  // signup: the sign-up form, where the box is recommended and says what an ORCID iD brings.
+  CN.autofillBox = function (id, value, signup) {
+    return '<div class="autofill' + (signup ? " signup" : "") + '" id="' + id + '"><b>' + (signup ? '<span class="af-rec">' + esc(L("推荐", "Recommended")) + "</span>" : "") + esc(L("通过 ORCID 自动填写", "Fill in from ORCID")) + "</b>" +
+      '<small class="muted">' + esc(signup
+        ? L("填写 ORCID 编号，系统将自动填写单位、领域、届次及导师信息，并在注册后导入您的论文与引用数据，用于学者主页、排行榜和同行推荐。没有 ORCID 也可填写学校个人主页链接。",
+          "Enter your ORCID iD to fill in your institution, field, cohort and advisor, and to import your publications and citations once you register, for your profile, the leaderboard and colleague suggestions. A university profile link also works.")
+        : L("填写 ORCID 编号或学校个人主页链接，系统将读取单位、领域、届次及导师信息，请核对后提交。", "Enter your ORCID iD or university profile link. Your institution, field, cohort and advisor will be filled in for you to review before saving.")) + "</small>" +
       '<div class="autofill-row"><input class="af-input" value="' + esc(value || "") + '" placeholder="' + esc(L("0000-0000-0000-0000 或 https://…", "0000-0000-0000-0000 or https://…")) + '" autocomplete="off" spellcheck="false">' +
       '<button type="button" class="btn af-go">' + esc(L("读取", "Retrieve")) + "</button></div>" +
       '<p class="af-result" hidden></p></div>';
@@ -1357,7 +1361,7 @@
 
   CN.views.register = function (view, query) {
     authShell(view, L("加入学者社区", "Join the research community"), L("请使用真实姓名注册，以便同行识别。", "Please register with your real name so that colleagues can recognise you."),
-      '<form id="auth-form" class="auth-form">' + CN.autofillBox("reg-autofill") +
+      '<form id="auth-form" class="auth-form">' + CN.autofillBox("reg-autofill", "", true) +
       '<label class="f"><span>' + esc(L("真实姓名", "Full name")) + '</span><input name="name" required maxlength="80" autocomplete="name"></label>' +
       '<label class="f"><span>' + esc(L("任职学校 / 机构", "Institution")) + '</span><input name="institution" maxlength="120" autocomplete="organization"></label>' +
       '<div class="f"><span>' + esc(L("研究领域", "Field")) + "</span>" + CN.fieldPicker("") + "</div>" +
@@ -1389,9 +1393,14 @@
         invite: query.get("invite") || undefined, via: CN.signupSource().via, src: CN.signupSource().src,
         advisor: f.adv_name.value.trim() ? { name: f.adv_name.value, institution: f.adv_inst.value } : undefined })
         .then(function (j) {
-          CN.toast(j.joined ? L("欢迎加入。您已报名该会议，并与邀请人成为好友。", "Welcome. You are registered for the conference and are now connected with the person who invited you.")
-            : L("欢迎加入。以下是您可能认识的学者。", "Welcome. Here are some scholars you may know."));
-          afterAuth(query, j, "/suggest?welcome=1");
+          // With an ORCID iD: import publications and citations from OpenAlex in the background.
+          if (j.user && j.user.orcid) CN.api("POST", "/api/me/openalex", { orcid: j.user.orcid }).catch(function () {});
+          if (j.joined) CN.toast(L("欢迎加入。您已报名该会议，并与邀请人成为好友。", "Welcome. You are registered for the conference and are now connected with the person who invited you."));
+          // A few short welcome steps first (fields, conferences, colleagues); then wherever they were heading.
+          var to = query.get("next"), q2 = new URLSearchParams();
+          if (to && to !== "/") q2.set("next", to);
+          query.delete("next");
+          afterAuth(query, j, "/welcome" + (q2.toString() ? "?" + q2.toString() : ""));
         })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
     });

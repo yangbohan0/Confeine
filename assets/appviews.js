@@ -59,7 +59,7 @@
     var h = location.hash.replace(/^#/, "") || "/", name = h.split(/[/?]/).filter(Boolean)[0] || "home";
     var meRoot = CN.me && (h === "/u/" + CN.me.id);
     var room = name === "messages" && h.split("?")[0].split("/").length > 2;
-    var root = (ROOTS[name] && !room) || meRoot || (name === "login" || name === "register");
+    var root = (ROOTS[name] && !room) || meRoot || (name === "login" || name === "register" || name === "welcome");
     document.body.classList.toggle("app-root", !!root);
     if (!root) {
       var bar = document.createElement("div");
