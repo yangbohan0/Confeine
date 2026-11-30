@@ -19,9 +19,11 @@ const search = require("./search");
 const cityphoto = require("./cityphoto");
 const discover = require("./tracker/discover");
 const moderation = require("./moderation");
+const travel = require("./travel");
 const { createPusher } = require("./push");
 const { createProfileFill, normalizeOrcid } = require("./profilefill");
 const onsiteMod = require("./onsite");
+const { registerForum } = require("./forum");
 
 const ROOT = path.join(__dirname, "..");
 const SESSION_DAYS = 30;
@@ -43,6 +45,10 @@ const MIME = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp",
   ".gif": "image/gif", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8",
+  // Slides and papers attached to forum topics.
+  ".pdf": "application/pdf", ".ppt": "application/vnd.ms-powerpoint", ".doc": "application/msword",
+  ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 };
 
 const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -551,6 +557,7 @@ function createApp(opts = {}) {
     else if (kind === "message") { const x = q("SELECT * FROM messages WHERE id = ?").get(+target); if (!x || !access(x.room, ctx.user).read) throw new HttpError(404, "not_found"); snapshot = { body: x.body, room: x.room, user_id: x.user_id }; }
     else if (kind === "photo") { const x = q("SELECT * FROM photos WHERE id = ?").get(+target); if (!x) throw new HttpError(404, "not_found"); snapshot = { file: x.file, caption: x.caption, conf_id: x.conf_id, user_id: x.user_id }; }
     else if (kind === "group") { const x = q("SELECT * FROM groups WHERE id = ?").get(+target); if (!x) throw new HttpError(404, "not_found"); snapshot = { title: x.title, note: x.note, conf_id: x.conf_id, user_id: x.owner_id }; }
+    else if (kind === "topic" || kind === "post") snapshot = forum.reportSnapshot(kind, target, ctx.user);
     else throw new HttpError(400, "invalid_kind");
     q("INSERT INTO reports (reporter_id, kind, target, reason, details, snapshot) VALUES (?, ?, ?, ?, ?, ?)")
       .run(ctx.user.id, kind, target, reason, str(b.details, 500, "details"), JSON.stringify(snapshot));
@@ -563,7 +570,7 @@ function createApp(opts = {}) {
     const b = await json(req);
     const row = q("SELECT pass_hash, avatar FROM users WHERE id = ?").get(ctx.user.id);
     if (typeof b.password !== "string" || !checkPassword(b.password, row.pass_hash)) throw new HttpError(401, "wrong_credentials");
-    const files = [row.avatar].concat(q("SELECT file FROM photos WHERE user_id = ?").all(ctx.user.id).map((p) => p.file)).filter((f) => f && f.startsWith("/uploads/"));
+    const files = [row.avatar].concat(q("SELECT file FROM photos WHERE user_id = ?").all(ctx.user.id).map((p) => p.file), forum.filesOfUser(ctx.user.id)).filter((f) => f && f.startsWith("/uploads/"));
     db.exec("BEGIN");
     try {
       for (const g of q("SELECT id FROM groups WHERE owner_id = ?").all(ctx.user.id)) {
@@ -602,6 +609,7 @@ function createApp(opts = {}) {
     if (b.remove) {
       if (r.kind === "message") q("DELETE FROM messages WHERE id = ?").run(+r.target);
       if (r.kind === "photo") { const p = q("SELECT file FROM photos WHERE id = ?").get(+r.target); q("DELETE FROM photos WHERE id = ?").run(+r.target); if (p) fs.rm(path.join(dataDir, p.file), () => {}); }
+      if (r.kind === "topic" || r.kind === "post") forum.adminRemove(r.kind, r.target);
       if (r.kind === "group") { q("DELETE FROM room_members WHERE room = ?").run("group:" + r.target); q("DELETE FROM messages WHERE room = ?").run("group:" + r.target); q("DELETE FROM groups WHERE id = ?").run(+r.target); }
       done.push("removed");
     }
@@ -639,7 +647,7 @@ function createApp(opts = {}) {
   // Unsubscribe link in every reminder email. Opening it only shows a button (link scanners open links too);
   // pressing it, or a mail app's one-click unsubscribe (POST), switches the emails off.
   const UNSUB_KIND = { invite: ["参会邀请", "conference invitations"], friend: ["好友请求", "friend requests"], relation: ["关系确认", "relationship confirmations"],
-    photo: ["照片标记", "photo tags"], all: ["所有提醒", "all reminders"] };
+    photo: ["照片标记", "photo tags"], forum: ["论坛回复和提及", "forum replies and mentions"], all: ["所有提醒", "all reminders"] };
   function unsubPage(res, status, body) {
     res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
     res.end(`<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confeine</title>
@@ -1121,6 +1129,8 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       // Invitations from people on either side of a block are hidden from the list, so they don't count either.
       invites: (() => { const hidden = blockedSet(userId); return q("SELECT from_user FROM invites WHERE to_user = ? AND status = 'pending'").all(userId).filter((r) => !hidden.has(r.from_user)).length; })(),
       meetings: onsite.pendingMeetings(userId),
+      // Unread replies, mentions, answers and speaker invitations in conference forums.
+      forum: forum.unreadCount(userId),
     };
   }
   // Tell someone's open pages (badge) and phones about something new for them.
@@ -1801,9 +1811,114 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       join("conf:" + id, ctx.user.id);
     } else {
       q("DELETE FROM attendance WHERE user_id = ? AND conf_id = ?").run(ctx.user.id, id);
+      q("DELETE FROM room_shares WHERE user_id = ? AND conf_id = ?").run(ctx.user.id, id); // the room-share listing goes with it
     }
     invalidateStats();
     return { status: b.status === "going" || b.status === "interested" ? b.status : null };
+  }, true);
+
+  /* ---------------- trip planner: visa, budget, lodging, room sharing ----------------
+     Estimates only (server/travel.js). Signed-out visitors get the defaults; a scholar's edits are saved per conference. */
+  function tripContext(ctx, id, query) {
+    const c = conf(id);
+    const row = ctx.user && q("SELECT plan FROM trip_plans WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id);
+    const plan = row ? JSON.parse(row.plan) : {};
+    // A passport chosen for one trip is the best guess for the next.
+    const last = ctx.user && !plan.passport && q("SELECT plan FROM trip_plans WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1").get(ctx.user.id);
+    const lastPlan = last ? JSON.parse(last.plan) : {};
+    const u = ctx.user || {};
+    const pick = (...xs) => xs.find((x) => typeof x === "string" && x) || "";
+    const passport = pick(query.passport, plan.passport, lastPlan.passport, travel.passports.includes(u.country) ? u.country : "");
+    const homeCountry = pick(query.home_country, plan.home_country, lastPlan.home_country, travel.hasCountry(u.country) ? u.country : "");
+    const homeCity = query.home_city !== undefined ? String(query.home_city).slice(0, 80) : plan.home_city !== undefined ? plan.home_city : (lastPlan.home_city ?? u.city ?? "");
+    const countries = conferences().meta.countries;
+    const home = { city: homeCity, country: homeCountry, title: u.title, countryName: homeCountry && countries[homeCountry] ? countries[homeCountry].en : "" };
+    const student = query.student !== undefined ? query.student === "1" : plan.student;
+    return { c, plan, passport, home, student, countries };
+  }
+  route("GET", "/api/conferences/([^/]+)/trip", (req, res, ctx, m, query) => {
+    const id = decodeURIComponent(m[1]);
+    const t = tripContext(ctx, id, Object.fromEntries(query));
+    const c = t.c;
+    const hostName = t.countries[c.country] ? t.countries[c.country].en : "";
+    return {
+      conf: { id: c.id, start: c.start, end: c.end, city: c.city, country: c.country, placeText: c.placeText, mode: c.mode, link: c.link || null },
+      passport: t.passport, home: { city: t.home.city, country: t.home.country },
+      visa: travel.visa(c, t.passport, hostName),
+      budget: travel.budget(c, t.home, { student: t.student }),
+      links: travel.links(c, t.home),
+      currency: t.plan.currency || travel.currencyFor(t.home.country || (ctx.user && ctx.user.country)),
+      rates: travel.rates, ratesUpdated: travel.ratesUpdated,
+      plan: t.plan, saved: !!ctx.user,
+      passports: travel.passports,
+    };
+  });
+  route("PUT", "/api/conferences/([^/]+)/trip", async (req, res, ctx, m) => {
+    const id = decodeURIComponent(m[1]);
+    conf(id);
+    const plan = travel.cleanPlan(await json(req));
+    q(`INSERT INTO trip_plans (user_id, conf_id, plan, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT(user_id, conf_id) DO UPDATE SET plan = excluded.plan, updated_at = excluded.updated_at`).run(ctx.user.id, id, JSON.stringify(plan), now());
+    return { plan };
+  }, true);
+
+  // Two listings fit when their nights overlap and, if either asked for same-gender roommates, both gave the same gender.
+  function roomFits(a, b) {
+    if ((a.same_gender || b.same_gender) && !(a.gender && a.gender === b.gender)) return false;
+    return a.check_in < b.check_out && b.check_in < a.check_out;
+  }
+  function nightsOverlap(a, b) {
+    const s = Math.max(Date.parse(a.check_in), Date.parse(b.check_in)), e = Math.min(Date.parse(a.check_out), Date.parse(b.check_out));
+    return Math.max(0, Math.round((e - s) / 864e5));
+  }
+  route("GET", "/api/conferences/([^/]+)/roomshare", (req, res, ctx, m) => {
+    const id = decodeURIComponent(m[1]);
+    const c = conf(id);
+    const attending = !!q("SELECT 1 FROM attendance WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id);
+    const mine = q("SELECT * FROM room_shares WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id) || null;
+    const hidden = blockedSet(ctx.user.id);
+    // Only listings from scholars still following the conference, and never across a block.
+    const rows = q(`SELECT r.*, ${USER_COLS} FROM room_shares r JOIN users u ON u.id = r.user_id
+                    JOIN attendance a ON a.user_id = r.user_id AND a.conf_id = r.conf_id
+                    WHERE r.conf_id = ? AND r.user_id != ? AND u.banned = 0 ORDER BY r.created_at`).all(id, ctx.user.id)
+      .filter((r) => !hidden.has(r.user_id));
+    const s = travel.stay(c);
+    const me = mine || { check_in: s.checkIn, check_out: s.checkOut, gender: "", same_gender: 0 };
+    const fits = rows.filter((r) => roomFits(me, r));
+    if (!attending) return { attending, mine: null, count: fits.length, matches: [], stay: s };
+    return {
+      attending, stay: s,
+      mine: mine && { check_in: mine.check_in, check_out: mine.check_out, gender: mine.gender, same_gender: !!mine.same_gender, budget_usd: mine.budget_usd, note: mine.note },
+      count: fits.length,
+      matches: fits.map((r) => ({ user: publicUser(r), check_in: r.check_in, check_out: r.check_out, nights: nightsOverlap(me, r),
+        same_gender: !!r.same_gender, budget_usd: r.budget_usd, note: r.note }))
+        .sort((a, b) => b.nights - a.nights),
+    };
+  }, true);
+  route("PUT", "/api/conferences/([^/]+)/roomshare", async (req, res, ctx, m) => {
+    limit(req, "roomshare", 30, 3600e3);
+    const id = decodeURIComponent(m[1]);
+    const c = conf(id);
+    if (!q("SELECT 1 FROM attendance WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id)) throw new HttpError(403, "attend_first");
+    const b = await json(req);
+    const day = /^\d{4}-\d{2}-\d{2}$/;
+    const lo = new Date(Date.parse(c.start) - 14 * 864e5).toISOString().slice(0, 10);
+    const hi = new Date(Date.parse(c.end || c.start) + 14 * 864e5).toISOString().slice(0, 10);
+    if (!day.test(b.check_in || "") || !day.test(b.check_out || "") || b.check_in >= b.check_out || b.check_in < lo || b.check_out > hi) throw new HttpError(400, "invalid_dates");
+    const gender = ["woman", "man", "nonbinary"].includes(b.gender) ? b.gender : "";
+    const same = b.same_gender ? 1 : 0;
+    if (same && !gender) throw new HttpError(400, "gender_needed");
+    const note = String(b.note || "").trim().slice(0, 300);
+    screen(note);
+    const budgetUsd = Number.isFinite(+b.budget_usd) && +b.budget_usd > 0 ? Math.min(Math.round(+b.budget_usd), 5000) : null;
+    q(`INSERT INTO room_shares (user_id, conf_id, check_in, check_out, gender, same_gender, budget_usd, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(conf_id, user_id) DO UPDATE SET check_in = excluded.check_in, check_out = excluded.check_out, gender = excluded.gender,
+       same_gender = excluded.same_gender, budget_usd = excluded.budget_usd, note = excluded.note`).run(ctx.user.id, id, b.check_in, b.check_out, gender, same, budgetUsd, note);
+    return { ok: true };
+  }, true);
+  route("DELETE", "/api/conferences/([^/]+)/roomshare", (req, res, ctx, m) => {
+    q("DELETE FROM room_shares WHERE user_id = ? AND conf_id = ?").run(ctx.user.id, decodeURIComponent(m[1]));
+    return { ok: true };
   }, true);
 
   route("POST", "/api/conferences/([^/]+)/groups", async (req, res, ctx, m) => {
@@ -1944,6 +2059,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
                     ORDER BY p.id DESC LIMIT ?`).all(Math.min(60, parseInt(query.get("limit"), 10) || 24));
     return { photos: rows.map((p) => ({ id: p.photo_id, conf_id: p.conf_id, conf: confCard(p.conf_id), file: p.file, caption: p.caption, created_at: p.created_at, user: publicUser(p) })) };
   });
+
+  /* ---------- conference forum (server/forum.js) ---------- */
+  const forum = registerForum({ route, q, HttpError, str, url, screen, limit, json, readBody, conf, confCard, userById, publicUser, USER_COLS, blockedSet, nudge, dataDir });
 
   function postMessage(room, userId, body, system) {
     const r = q("INSERT INTO messages (room, user_id, body) VALUES (?, ?, ?)").run(room, userId, body);
@@ -2135,6 +2253,12 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     else { res.writeHead(404, { "Content-Type": "text/plain" }); res.end("Not found"); return; }
     const file = path.join(base, path.normalize("/" + decodeURIComponent(rel)));
     if (!file.startsWith(base + path.sep)) { res.writeHead(400); res.end(); return; }
+    // Forum files are served as downloads (PDFs and images may open in the browser), never as pages of this site.
+    // (Chrome won't show a PDF under a sandbox policy, and its PDF viewer can't run this site's scripts anyway.)
+    if (pathname.startsWith("/uploads/files/") && !file.endsWith(".pdf")) {
+      res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'");
+      if (!/\.(png|jpg|webp)$/.test(file)) res.setHeader("Content-Disposition", "attachment");
+    }
     sendFile(res, file, pathname.startsWith("/uploads/") ? "public, max-age=31536000, immutable" : "no-cache");
   }
 

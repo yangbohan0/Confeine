@@ -111,7 +111,7 @@
     }
     function head() {
       var n = sched ? sched.items.length : 0, unseen = sched ? sched.unseen : 0;
-      return '<div class="sched-head"><div class="seg" role="tablist">' +
+      return '<div class="sched-head"><div class="seg-pill" role="tablist">' +
         '<a role="tab" class="' + (mine ? "" : "on") + '" href="' + base + '">' + esc(L("全部日程", "Full programme")) + "</a>" +
         '<a role="tab" class="' + (mine ? "on" : "") + '" href="' + base + '&view=mine">' + esc(L("我的日程", "My schedule")) + (n ? " <b>" + n + "</b>" : "") + (unseen ? '<i class="dot" title="' + esc(L("有变动", "Changes")) + '"></i>' : "") + "</a></div>" +
         '<p class="muted small sched-tz">' + esc(L("时间为会议当地时间：", "Times are local to the conference: ") + tzName(data.tz, data.talks[0] && data.talks[0].start)) + "</p></div>";
@@ -493,6 +493,36 @@
       })();
     }).catch(function () { close(); CN.toast(L("没法打开相机，可以用手机自带相机扫码", "Couldn't open the camera. Your phone's camera app can scan it too."), "bad"); });
   }
+
+  // "Add by QR code" (Friends page, and the app's friends screen): my live code, plus scanning theirs.
+  // It is the same in-person exchange as the card page: one scan saves both cards and makes you friends.
+  O.qrDialog = function () {
+    if (!CN.requireLogin()) return;
+    var dlg = document.createElement("dialog"), timer = null;
+    dlg.className = "ask-dialog qr-dialog";
+    dlg.innerHTML = '<div class="ask-box"><div class="ask-top"><div><h2>' + esc(L("扫码加好友", "Add by QR code")) + '</h2><p class="muted small">' +
+      esc(L("请对方用手机相机扫这个二维码：你们会直接成为好友，并互存名片。二维码每隔几分钟自动更换。", "Have them scan this with their phone camera: you become friends right away and save each other's cards. The code changes every few minutes.")) +
+      '</p></div></div><div class="qr-big" id="qr-big"><div class="boot"><span class="boot-sun"></span></div></div>' +
+      '<div class="row-actions">' + (window.BarcodeDetector && navigator.mediaDevices ? '<button type="button" class="btn" data-scan>' + esc(L("扫对方的二维码", "Scan their code")) + "</button>" : "") +
+      '<a class="btn ghost" href="#/card" data-close>' + esc(L("我的名片", "My card")) + '</a><button type="button" class="linkbtn muted" data-close>' + esc(L("关闭", "Close")) + "</button></div></div>";
+    document.body.appendChild(dlg);
+    var close = function () { clearTimeout(timer); if (dlg.open) dlg.close(); dlg.remove(); };
+    dlg.addEventListener("click", function (e) {
+      if (e.target.closest("[data-scan]")) { close(); scan(); return; }
+      if (e.target.closest("[data-close]") || e.target === dlg) close();
+    });
+    dlg.addEventListener("cancel", close);
+    dlg.showModal();
+    (function refresh() {
+      Promise.all([CN.api("GET", "/api/me/card"), loadQr()]).then(function (r) {
+        var box = dlg.querySelector("#qr-big"); if (!box) return;
+        box.innerHTML = qrSvg(cardLink(r[0].live_token));
+        timer = setTimeout(refresh, Math.max(60, (r[0].refresh_in || 600) / 2) * 1000);
+      }).catch(function (err) { CN.toast(CN.errText(err), "bad"); close(); });
+    })();
+    var off = CN.onLive("card", function () { close(); off(); });
+  };
+  O.scan = function () { scan(); };
 
   // Someone's card, opened from their QR code or link.
   O.cardView = function (el, token) {

@@ -100,10 +100,10 @@ test("answered, withdrawn or blocked reminders are dropped before sending", asyn
 test("each kind can be switched off in settings; the unsubscribe link switches it off without signing in", async () => {
   const hal = await register("hal"), ida = await register("ida"), jo = await register("jo");
   let me = (await call("hal", "GET", "/api/me")).json.user;
-  assert.deepEqual(me.email_prefs, { invite: true, friend: true, relation: true, photo: true, meet: true });
+  assert.deepEqual(me.email_prefs, { invite: true, friend: true, relation: true, photo: true, forum: true, meet: true });
   assert.equal(me.email_enabled, true);
   me = (await call("hal", "PUT", "/api/me", { email_prefs: { friend: false } })).json.user;
-  assert.deepEqual(me.email_prefs, { invite: true, friend: false, relation: true, photo: true, meet: true });
+  assert.deepEqual(me.email_prefs, { invite: true, friend: false, relation: true, photo: true, forum: true, meet: true });
   await call("ida", "POST", `/api/friends/${hal.id}`, {});
   await app.flushEmails(later(DELAY + 1000));
   assert.equal(mailsTo("hal").length, 0, "friend requests are off");

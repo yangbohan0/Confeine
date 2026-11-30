@@ -30,19 +30,23 @@ server/search.js       服务器端搜索、分页、筛选、热度和"附近"�
 server/tracker/        自有追踪器：抓官网（遵守 robots.txt）、抽取日期地点、发现新会议
 server/cityphoto.js    官网没有宣传图时，用举办城市照片（data/city_images.json）
 server/profilefill.js  注册/设置时按 ORCID 或学校主页自动填资料（ORCID 公开接口 + OpenAlex，主页只读公网地址、遵守 robots.txt）
+server/forum.js        会议讨论区（Discuss）：报告帖/综合帖、回复、点赞、@提及、讲稿上传、报告人确认、通知
+server/travel.js       出行准备：签证官网入口与时间线、预算估算、住宿搜索链接（数据在 data/travel.json，手工维护的粗略参考值）
 server/onsite.js       会中工具：会议日程（talks）、我的日程/提醒/变更通知、在场与约见（presence/meetings）、电子名片（card_contacts）
 server/similarity.js   研究方向相似度；server/moderation.js 内容过滤；server/mailer.js 邮件
 assets/core.js         公共：多语言 L()、API、SSE、封面图、领域两级菜单 CN.fieldPicker
 assets/home.js         首页会议墙；assets/pages.js 其他页面（会议、学者、主页、消息、好友、邀请…）
+assets/forum.js        讨论区前端：CN.forum(box, confId) 可嵌入任意页面；#/discuss/<confId>、#/topic/<id>
 assets/onsite.js       会议页"日程""约见"两栏、名片页 #/card（视图可单独挂载给 App 用）
 assets/app.js          路由、导航、角标；assets/mobile.js 仅 App 使用（推送、返回键）
+assets/trip.js         会议页“出行准备”：签证与邀请函申请邮件、预算、住宿与拼房
 assets/legal.js        用户协议、隐私政策、帮助页（草稿，方括号处待公司注册后补全）
 data/                  conferences.json（生成，勿手改）、curated/*.yml、manual.yml、images.json、
                        city_images.json、blocklist.json（掠夺性会议）、moderation.json
 scripts/               build_data.py、fetch_images.py、fetch_city_images.js、seed_demo.js（仅本地）、
                        build_app.js、store_shots.js、version.js
 deploy/                setup.sh（一键安装）、update.sh（更新）、backup.sh、refresh-data.sh（每周）
-tests/                 node --test：api / friends / extract / tracker / push / imgproxy / profilefill
+tests/                 node --test：api / friends / extract / tracker / push / imgproxy / profilefill / trip
 DEPLOY.md              服务器上线手册（中文）    APP.md  上架 App Store / Google Play 手册（中文）
 ```
 
@@ -68,7 +72,7 @@ npm run app:shots / app:version 1.0.1             # 商店截图 / 改版本号
 
 ## 已完成的主要功能
 
-会议墙（全学科 14 个领域 / 84 个细分方向，服务器端搜索、分页、热度、附近）、会议详情（报名"我会参加"自动包含"感兴趣"、结伴小组、讨论区、现场相册）、照片标记（本人确认）、好友与关系标注（名字旁的标签，对方确认后生效；拉黑即解除）、学术谱系 `#/tree/<id>`（导师/学生一层一层查看、学生按届（入学年份+学位）分组、同门、未注册导师/学生占位可认领（添加人确认）、会议页显示师门并可一键邀请；个人设置可隐藏导师或学生；注册时可选填导师和届次，注册后 `#/suggest` 推荐导师、同届同学和同门）、邀请参会（站内搜人、好友勾选、站外链接 `/j/<token>`，接受后自动成组）、私信与群聊、学者主页（OpenAlex 指标、相似度、共同参会、合照）、排行榜、举报/拉黑/内容过滤/注销账号、会议投稿与审核、自有追踪器与发现、后台数据中心、App 外壳与上架资料、会中工具（会议页 ?tab=schedule 日程与我的日程、开始前提醒、换会场/改时间推送；?tab=people 在场学者与约见；#/card 电子名片，现场二维码每 10 分钟更换、扫码互存并加好友，长期链接只保存+好友请求；日程在数据中心"会议日程"录入）。
+会议墙（全学科 14 个领域 / 84 个细分方向，服务器端搜索、分页、热度、附近）、会议详情（报名"我会参加"自动包含"感兴趣"、结伴小组、讨论区 Discuss（每个报告一个帖：报告人确认、讲稿、提问回答、@提及、点赞，新回复进“消息”和邮件提醒；实时聊天作为其中一个标签）、现场相册）、照片标记（本人确认）、好友与关系标注（名字旁的标签，对方确认后生效；拉黑即解除）、学术谱系 `#/tree/<id>`（导师/学生一层一层查看、学生按届（入学年份+学位）分组、同门、未注册导师/学生占位可认领（添加人确认）、会议页显示师门并可一键邀请；个人设置可隐藏导师或学生；注册时可选填导师和届次，注册后 `#/suggest` 推荐导师、同届同学和同门）、邀请参会（站内搜人、好友勾选、站外链接 `/j/<token>`，接受后自动成组）、私信与群聊、学者主页（OpenAlex 指标、相似度、共同参会、合照）、会前出行准备（签证官网入口和时间线、邀请函申请邮件草稿（我们不出具邀请函，护照号不上传）、可改的预算估算、住宿搜索链接、参会者自愿拼房：只对关注该会议的人可见，可选只限同性别且性别不公开，拉黑互不可见）、排行榜、举报/拉黑/内容过滤/注销账号、会议投稿与审核、自有追踪器与发现、后台数据中心、App 外壳与上架资料、会中工具（会议页 ?tab=schedule 日程与我的日程、开始前提醒、换会场/改时间推送；?tab=people 在场学者与约见；#/card 电子名片，现场二维码每 10 分钟更换、扫码互存并加好友，长期链接只保存+好友请求；日程在数据中心"会议日程"录入）。
 
 ## 还没做 / 待用户决定
 

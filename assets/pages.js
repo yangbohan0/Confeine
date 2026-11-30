@@ -271,6 +271,7 @@
       (CN.onsite ? CN.onsite.tabStrip(c, "overview") : "") +
       '<div class="wrap conf-grid"><div class="conf-main">' +
       '<section class="panel invite-panel" id="invite-panel" hidden></section>' +
+      (c._status !== "past" && c.mode !== "online" && CN.tripPanel ? '<section class="panel trip-panel" id="trip-panel"></section>' : "") +
       '<section class="panel" id="groups-panel"><div class="panel-head"><h2>' + esc(L("结伴同行", "Travel together")) + "</h2>" +
       '<button class="btn sun small" type="button" id="new-group-btn">' + esc(L("发起结伴", "Start a group")) + "</button></div>" +
       '<p class="muted small">' + esc(L("约上同城或同方向的学者一起出发：拼行程、合住、会场碰头。每个小组都有自己的群聊。", "Team up with scholars from your city or field: share travel, rooms and meetups. Every group gets its own chat.")) + "</p>" +
@@ -282,8 +283,10 @@
       '<label class="f wide"><span>' + esc(L("补充说明", "Notes")) + '</span><textarea name="note" rows="2" maxlength="400" placeholder="' + esc(L("行程、住宿、想认识的方向…", "Itinerary, lodging, who you'd like to meet…")) + '"></textarea></label>' +
       '<div class="row-actions"><button class="btn" type="submit">' + esc(L("创建小组", "Create group")) + '</button><button class="btn ghost" type="button" id="group-cancel">' + esc(L("取消", "Cancel")) + "</button></div></form>" +
       '<div id="groups"></div></section>' +
-      '<section class="panel"><div class="panel-head"><h2>' + esc(L("讨论区", "Discussion")) + '</h2><span class="muted small">' + esc(L("所有关注这场会议的学者", "Everyone following this conference")) + "</span></div>" +
-      '<div id="conf-chat"></div></section>' +
+      // Discuss: a thread per talk (slides, Q&A) and general topics, with the live chat as a tab.
+      '<section class="panel forum-panel" id="discuss"><div class="panel-head"><h2>' + esc(L("讨论", "Discuss")) + '</h2><span class="muted small">' +
+        esc(c._status === "upcoming" ? L("每个报告一个讨论：讲稿、提问、会后接着聊", "A thread per talk: slides, questions, and what comes after") : L("报告的讲稿、提问和回答都在这里", "Slides, questions and answers for every talk")) + "</span></div>" +
+      '<div id="conf-forum"></div></section>' +
       '<section class="panel"><div class="panel-head"><h2>' + esc(L("现场相册", "Photos & posters")) + '</h2><label class="btn ghost small upload-btn">' + esc(L("上传照片", "Upload photo")) +
       '<input type="file" id="photo-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label></div><div class="photo-grid" id="photos"></div></section>' +
       "</div>" +
@@ -397,8 +400,11 @@
       }).catch(function (e) { CN.toast(CN.errText(e), "bad"); });
     }
     load();
-    CN.cleanup.push(CN.chat($("#conf-chat"), "conf:" + id, { empty: L("聊聊这场会议：投稿、行程、想见的人。", "Talk about this conference: papers, travel, people to meet.") }));
-    CN.watchRooms(["conf:" + id]);
+    if ($("#trip-panel")) CN.tripPanel($("#trip-panel"), c);
+    CN.cleanup.push(CN.forum($("#conf-forum"), id));
+    // During and after the conference the discussion matters more than travel plans: put it first.
+    if (c._status === "live" || c._status === "past") { var dp = $("#discuss"), gp = $("#groups-panel"); gp.parentNode.insertBefore(dp, gp); }
+    if (view.dataset.tab === "discuss" || /[?&]tab=discuss/.test(location.hash)) setTimeout(function () { var d = $("#discuss"); if (d) d.scrollIntoView({ block: "start" }); }, 50);
 
     view.addEventListener("click", function (e) {
       var a = e.target.closest("[data-attend]");
@@ -415,7 +421,9 @@
           if (j.status) CN.myAttendance[id] = j.status; else delete CN.myAttendance[id];
           CN.toast(j.status === "going" ? L("已报名，并标记为感兴趣！参会学者列表里会显示你", "You're going (and interested)! You now appear in the attendee list.") :
             j.status ? (cur === "going" ? L("已取消参加，仍保留感兴趣", "No longer going; still interested") : L("已标记感兴趣", "Marked as interested")) : L("已取消", "Removed"));
-          CN.refreshStats(); CN.circleConfs(true); return load();
+          CN.refreshStats(); CN.circleConfs(true);
+          if ($("#trip-panel")) $("#trip-panel").dispatchEvent(new CustomEvent("cn:attend"));
+          return load();
         }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
         return;
       }
@@ -800,7 +808,8 @@
         "If someone invites you, adds you or asks you to confirm something and you haven't seen it on the site, we email your sign-in address. Reminders are combined, at most one email every 6 hours.")) +
         (u.email_enabled === false ? " " + esc(L("（网站的发信服务开通后才会发送。）", "(Emails start once the site's mail service is set up.)")) : "") + "</p>" +
       [["invite", L("参会邀请", "Conference invitations")], ["friend", L("好友请求", "Friend requests")],
-        ["relation", L("关系确认（导师、学生、同事等，以及学术谱系认领）", "Relationship confirmations (advisor, student, colleague…, and lineage claims)")], ["photo", L("照片标记", "Photo tags")], ["meet", L("会场约见请求", "Meeting requests at conferences")]].map(function (k) {
+        ["relation", L("关系确认（导师、学生、同事等，以及学术谱系认领）", "Relationship confirmations (advisor, student, colleague…, and lineage claims)")], ["photo", L("照片标记", "Photo tags")],
+        ["forum", L("讨论区：有人回复我、@我、报告人回答我的问题、请我确认报告人身份", "Discussions: replies to me, mentions, the speaker answering my question, being named as a speaker")], ["meet", L("会场约见请求", "Meeting requests at conferences")]].map(function (k) {
         return '<label class="f-check wide"><input type="checkbox" name="email_' + k[0] + '"' + (!u.email_prefs || u.email_prefs[k[0]] ? " checked" : "") + "><span>" + esc(k[1]) + "</span></label>";
       }).join("") +
       '<h2 class="wide">' + esc(L("学术谱系", "Academic Lineage")) + "</h2>" +
@@ -860,7 +869,7 @@
       body.show_email = f.show_email.checked;
       body.show_advisors = f.show_advisors.checked;
       body.show_students = f.show_students.checked;
-      body.email_prefs = { invite: f.email_invite.checked, friend: f.email_friend.checked, relation: f.email_relation.checked, photo: f.email_photo.checked, meet: f.email_meet.checked };
+      body.email_prefs = { invite: f.email_invite.checked, friend: f.email_friend.checked, relation: f.email_relation.checked, photo: f.email_photo.checked, forum: f.email_forum.checked, meet: f.email_meet.checked };
       body.cohort = Number(f.cohort.value) || null; body.degree = f.degree.value;
       CN.api("PUT", "/api/me", body).then(function (j) { CN.me = j.user; CN.toast(L("资料已保存", "Profile saved")); CN.renderNav(); CN.views.me(view, new URLSearchParams()); })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
@@ -959,7 +968,8 @@
               : L((p.tagged_by ? p.tagged_by.name : "") + " 上传了你们的合照", (p.tagged_by ? p.tagged_by.name : "Someone") + " shared a photo of you two")) + '</p><div class="row-actions">' +
             '<button class="btn sun small" data-approve="' + p.id + '">' + esc(L("是我", "That's me")) + '</button><button class="btn ghost small" data-reject="' + p.id + '">' + esc(L("不是我 / 不显示", "Not me / hide")) + "</button></div></div></div>";
         }).join("") + '<p class="muted small">' + esc(L("确认后，照片会出现在你的主页上，也会出现在你们的“合照”里。", "Once you confirm, the photo shows on your profile and in photos with the people you're with.")) + "</p></section>";
-        box.innerHTML = html;
+        box.innerHTML = html + '<div id="forum-notes"></div>';
+        CN.forumNotes($("#forum-notes"), function () { if (CN.renderBadge) CN.renderBadge(); });
       }).catch(function () {});
     }
     loadNotices();
@@ -1294,7 +1304,8 @@
     if (!CN.me) { location.hash = "#/login?next=" + encodeURIComponent("/friends"); return; }
     view.innerHTML = '<div class="wrap page narrow"><div class="page-head"><h1>' + esc(L("好友", "Friends")) + '</h1><p class="muted">' +
       esc(L("加好友，点名字旁边的标签写上你们的关系：同事、朋友、学生、伴侣……关系要对方确认后才生效，确认的导师和学生会显示在双方主页上。", "Add friends, then tap the label next to a name to say how you know each other: colleague, friend, student, partner… It counts once they confirm; confirmed advisors and students show on both profiles.")) +
-      '</p><p><a class="btn ghost small" href="#/suggest">' + esc(L("可能认识的人", "People you may know")) + '</a></p></div><div id="friends-body"><p class="muted">…</p></div></div>';
+      '</p><p class="row-actions"><button type="button" class="btn sun small" id="my-qr">' + esc(L("扫码加好友", "Add by QR code")) + '</button><a class="btn ghost small" href="#/suggest">' + esc(L("可能认识的人", "People you may know")) + '</a></p></div><div id="friends-body"><p class="muted">…</p></div></div>';
+    $("#my-qr").addEventListener("click", function () { if (CN.onsite) CN.onsite.qrDialog(); });
     // note: a line under the name saying what's being asked ("对方标注：…"), so buttons stay on their own.
     function row(f, actions, mine, note) {
       return '<li class="friend-row' + (mine ? " slim" : "") + '"><a href="#/u/' + f.user.id + '">' + CN.avatar(f.user, 44) + '</a><div><div class="friend-name"><b><a href="#/u/' + f.user.id + '">' + esc(f.user.name) + "</a></b>" +

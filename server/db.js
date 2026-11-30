@@ -186,6 +186,7 @@ const USER_COLUMNS = {
   email_friend: "INTEGER NOT NULL DEFAULT 1",
   email_relation: "INTEGER NOT NULL DEFAULT 1",
   email_photo: "INTEGER NOT NULL DEFAULT 1",
+  email_forum: "INTEGER NOT NULL DEFAULT 1",
   email_token: "TEXT NOT NULL DEFAULT ''",
   last_email_at: "INTEGER NOT NULL DEFAULT 0",
   email_meet: "INTEGER NOT NULL DEFAULT 1",
@@ -216,7 +217,7 @@ CREATE TABLE IF NOT EXISTS blocks (
 CREATE TABLE IF NOT EXISTS reports (
   id          INTEGER PRIMARY KEY,
   reporter_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  kind        TEXT NOT NULL CHECK (kind IN ('user','message','photo','group')),
+  kind        TEXT NOT NULL CHECK (kind IN ('user','message','photo','group','topic','post')),
   target      TEXT NOT NULL,
   reason      TEXT NOT NULL,
   details     TEXT NOT NULL DEFAULT '',
@@ -336,6 +337,98 @@ CREATE TABLE IF NOT EXISTS email_tokens (
   email      TEXT NOT NULL,
   expires_at INTEGER NOT NULL
 );
+
+-- Conference forum (server/forum.js). A topic is a talk or session (with its speaker and slides)
+-- or a general discussion. Posts are questions and comments; a reply points at its top-level post.
+CREATE TABLE IF NOT EXISTS forum_topics (
+  id           INTEGER PRIMARY KEY,
+  conf_id      TEXT NOT NULL,
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind         TEXT NOT NULL CHECK (kind IN ('talk','general')),
+  title        TEXT NOT NULL,
+  body         TEXT NOT NULL DEFAULT '',
+  session      TEXT NOT NULL DEFAULT '',
+  talk_date    TEXT NOT NULL DEFAULT '',
+  -- A speaker on Confeine counts (badge, slides) only after they confirm; speaker_name is free text.
+  speaker_id   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  speaker_ok   INTEGER NOT NULL DEFAULT 0,
+  speaker_name TEXT NOT NULL DEFAULT '',
+  paper_url    TEXT NOT NULL DEFAULT '',
+  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  edited_at    TEXT,
+  last_at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ftopic_conf ON forum_topics(conf_id, kind, last_at);
+CREATE TABLE IF NOT EXISTS forum_posts (
+  id         INTEGER PRIMARY KEY,
+  topic_id   INTEGER NOT NULL REFERENCES forum_topics(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  parent_id  INTEGER,
+  body       TEXT NOT NULL,
+  mentions   TEXT NOT NULL DEFAULT '[]',
+  deleted    INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  edited_at  TEXT
+);
+CREATE INDEX IF NOT EXISTS fpost_topic ON forum_posts(topic_id, id);
+CREATE TABLE IF NOT EXISTS forum_votes (
+  kind    TEXT NOT NULL CHECK (kind IN ('topic','post')),
+  target  INTEGER NOT NULL,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (kind, target, user_id)
+);
+CREATE TABLE IF NOT EXISTS forum_files (
+  id         INTEGER PRIMARY KEY,
+  topic_id   INTEGER NOT NULL REFERENCES forum_topics(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL CHECK (kind IN ('slides','paper','poster','other')),
+  name       TEXT NOT NULL,
+  file       TEXT NOT NULL,
+  size       INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX IF NOT EXISTS ffile_topic ON forum_files(topic_id);
+-- Following a topic brings its new posts to Messages. following = 0 remembers an unfollow, so posting again doesn't re-follow.
+CREATE TABLE IF NOT EXISTS forum_follows (
+  topic_id INTEGER NOT NULL REFERENCES forum_topics(id) ON DELETE CASCADE,
+  user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  following INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (topic_id, user_id)
+);
+-- What's new for me in the forum. Plain replies in a followed topic are merged into one unread note per topic (n counts them).
+CREATE TABLE IF NOT EXISTS forum_notes (
+  id         INTEGER PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  actor_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  topic_id   INTEGER NOT NULL REFERENCES forum_topics(id) ON DELETE CASCADE,
+  post_id    INTEGER,
+  kind       TEXT NOT NULL CHECK (kind IN ('reply','mention','speaker','answer','activity')),
+  n          INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  read_at    INTEGER
+);
+CREATE INDEX IF NOT EXISTS fnote_user ON forum_notes(user_id, read_at);
+-- Trip planner (server/travel.js): one saved budget and checklist per scholar and conference.
+CREATE TABLE IF NOT EXISTS trip_plans (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  conf_id    TEXT NOT NULL,
+  plan       TEXT NOT NULL DEFAULT '{}',
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  PRIMARY KEY (user_id, conf_id)
+);
+-- Room sharing: an opt-in listing per conference. Gender is optional and only used to filter matches.
+CREATE TABLE IF NOT EXISTS room_shares (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  conf_id     TEXT NOT NULL,
+  check_in    TEXT NOT NULL,
+  check_out   TEXT NOT NULL,
+  gender      TEXT NOT NULL DEFAULT '' CHECK (gender IN ('','woman','man','nonbinary')),
+  same_gender INTEGER NOT NULL DEFAULT 0,
+  budget_usd  INTEGER,
+  note        TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  PRIMARY KEY (conf_id, user_id)
+);
 `;
 
 // Advisor/student relations carry the student's cohort (year they started) and degree,
@@ -343,6 +436,8 @@ CREATE TABLE IF NOT EXISTS email_tokens (
 const TABLE_COLUMNS = {
   friends: { cohort: "INTEGER", degree: "TEXT NOT NULL DEFAULT ''" },
   placeholders: { cohort: "INTEGER", degree: "TEXT NOT NULL DEFAULT ''" },
+  // A forum topic can belong to a talk in the conference programme (talks table, server/onsite.js).
+  forum_topics: { talk_id: "INTEGER" },
 };
 
 function open(file) {
@@ -352,6 +447,17 @@ function open(file) {
   for (const [col, def] of Object.entries(USER_COLUMNS)) {
     if (!have.has(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
   }
+  // Reports of forum topics and posts: databases from before the forum have a narrower CHECK on reports.kind.
+  const rep = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'reports'").get();
+  if (rep && !rep.sql.includes("'post'")) {
+    db.exec("BEGIN");
+    try {
+      db.exec("ALTER TABLE reports RENAME TO reports_old");
+      db.exec(EXTRA.slice(EXTRA.indexOf("CREATE TABLE IF NOT EXISTS reports"), EXTRA.indexOf("CREATE INDEX IF NOT EXISTS report_status")));
+      db.exec("INSERT INTO reports SELECT * FROM reports_old; DROP TABLE reports_old;");
+      db.exec("COMMIT");
+    } catch (e) { db.exec("ROLLBACK"); throw e; }
+  }
   db.exec(EXTRA);
   // Columns added to other tables after their first release.
   for (const [table, cols] of Object.entries(TABLE_COLUMNS)) {
@@ -360,6 +466,7 @@ function open(file) {
       if (!got.has(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
     }
   }
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS ftopic_talk ON forum_topics(talk_id) WHERE talk_id IS NOT NULL");
   // Blocking ends a friendship (and the relation on it); clear any left from before that rule.
   db.exec(`DELETE FROM friends WHERE EXISTS (SELECT 1 FROM blocks k WHERE (k.user_id = friends.a AND k.blocked_id = friends.b)
                                                                   OR (k.user_id = friends.b AND k.blocked_id = friends.a))`);
