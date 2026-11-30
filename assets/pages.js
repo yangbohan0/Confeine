@@ -1027,11 +1027,28 @@
   };
 
   /* ============================================================== messages */
+  var UPD_BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>';
   CN.views.messages = function (view, query, room) {
     if (!CN.me) { location.hash = "#/login?next=" + encodeURIComponent("/messages"); return; }
-    view.innerHTML = '<div class="wrap page"><div class="inbox' + (room ? " has-room" : "") + '"><aside class="inbox-list"><div class="inbox-head"><h1>' + esc(L("消息", "Messages")) + '</h1><a class="btn ghost small" href="#/friends">' + esc(L("好友", "Friends")) + '</a></div><div id="tag-requests"></div><ul id="rooms"><li class="muted">…</li></ul></aside>' +
-      '<section class="inbox-room" id="room">' + (room ? "" : '<div class="empty"><h3>' + esc(L("选择一个对话", "Pick a conversation")) + "</h3><p>" +
+    // Things waiting for an answer (requests, invitations, tags, reminders, discussions) have their own pane, "Updates":
+    // it fills the right side when no conversation is open, and is the first row of the list otherwise.
+    var updates = room === "updates";
+    if (updates) room = null;
+    var wide = !(window.matchMedia && window.matchMedia("(max-width: 860px)").matches);
+    var showUpdates = updates || (!room && wide);
+    view.innerHTML = '<div class="wrap page"><div class="inbox' + (room || updates ? " has-room" : "") + '"><aside class="inbox-list"><div class="inbox-head"><h1>' + esc(L("消息", "Messages")) + '</h1><a class="btn ghost small" href="#/friends">' + esc(L("好友", "Friends")) + "</a></div>" +
+      '<a class="updates-row' + (showUpdates ? " on" : "") + '" href="#/messages/updates"><span class="room-ico upd">' + UPD_BELL + '</span><span class="room-txt"><b>' + esc(L("待处理", "Updates")) + "</b><small id=\"updates-sub\">" +
+      esc(L("请求、邀请、照片标记和讨论", "Requests, invitations, photo tags and discussions")) + '</small></span><span class="badge" id="updates-count" hidden></span></a>' +
+      '<ul id="rooms"><li class="muted">…</li></ul></aside>' +
+      '<section class="inbox-room" id="room">' + (showUpdates ? '<header class="room-head updates-head"><a class="back-mobile" href="#/messages">←</a><div><h2>' + esc(L("待处理", "Updates")) + "</h2><small>" +
+        esc(L("需要你回复或确认的事，以及讨论区的新动态。", "What's waiting for your answer, and what's new in discussions.")) + '</small></div></header><div class="updates-body" id="tag-requests"><p class="muted">…</p></div>' :
+        room ? "" : '<div class="empty"><h3>' + esc(L("选择一个对话", "Pick a conversation")) + "</h3><p>" +
         esc(L("去“学者”页找到方向相近的人，或在会议页加入结伴小组。", "Find similar scholars on the Scholars page, or join a travel group on a conference page.")) + '</p><div class="row-actions"><a class="btn" href="#/scholars?tab=similar">' + esc(L("找相似的学者", "Find similar scholars")) + "</a></div></div>") + "</section></div></div>";
+    function updatesCount() {
+      var p = CN.pending || {}, n = 0;
+      ["invites", "tags", "friends", "meetings", "deadlines", "forum"].forEach(function (k) { n += +p[k] || 0; });
+      var b = $("#updates-count"); if (b) { b.textContent = n; b.hidden = !n; }
+    }
     function loadRooms() {
       CN.api("GET", "/api/inbox").then(function (j) {
         $("#rooms").innerHTML = j.rooms.length ? j.rooms.map(function (r) {
@@ -1050,7 +1067,8 @@
       Promise.all([CN.api("GET", "/api/invites"), CN.api("GET", "/api/me/tags"), CN.dl.notices(), CN.onsite ? CN.onsite.meetingNotices() : ""]).then(function (r) {
         var invites = r[0].invites, tags = r[1].pending;
         CN.pending.invites = invites.length; CN.pending.tags = tags.length; if (CN.renderBadge) CN.renderBadge();
-        var box = $("#tag-requests"); if (!box) return;
+        updatesCount();
+        var box = $("#tag-requests"); if (!box) { CN.api("GET", "/api/forum/notes").then(function (j) { CN.pending.forum = j.unread; updatesCount(); }).catch(function () {}); return; }
         var html = (r[3] || "") + (r[2] || "");
         if (invites.length) html += '<section class="tag-requests"><h2>' + esc(L("会议邀请", "Conference invitations")) + "</h2>" + invites.map(function (v) {
           var c = v.conf ? CN.remember([v.conf])[0] : null;
@@ -1068,8 +1086,11 @@
               : L((p.tagged_by ? p.tagged_by.name : "") + " 上传了你们的合照", (p.tagged_by ? p.tagged_by.name : "Someone") + " shared a photo of you two")) + '</p><div class="row-actions">' +
             '<button class="btn sun small" data-approve="' + p.id + '">' + esc(L("是我", "That's me")) + '</button><button class="btn ghost small" data-reject="' + p.id + '">' + esc(L("不是我 / 不显示", "Not me / hide")) + "</button></div></div></div>";
         }).join("") + '<p class="muted small">' + esc(L("确认后，照片会出现在你的主页上，也会出现在你们的“合照”里。", "Once you confirm, the photo shows on your profile and in photos with the people you're with.")) + "</p></section>";
-        box.innerHTML = html + '<div id="forum-notes"></div>';
-        CN.forumNotes($("#forum-notes"), function () { if (CN.renderBadge) CN.renderBadge(); });
+        box.innerHTML = '<div class="updates-grid">' + html + '<div id="forum-notes"></div></div>';
+        CN.forumNotes($("#forum-notes"), function () { if (CN.renderBadge) CN.renderBadge(); updatesCount(); }).then(function () {
+          if (!box.querySelector(".tag-requests")) box.innerHTML = '<div class="empty updates-empty"><h3>' + esc(L("都处理完了", "You're all caught up")) + "</h3><p>" +
+            esc(L("新的好友请求、会议邀请、照片标记和讨论回复会出现在这里。", "New friend requests, invitations, photo tags and replies in discussions show up here.")) + "</p></div>";
+        });
       }).catch(function () {});
     }
     loadNotices();
