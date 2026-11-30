@@ -322,7 +322,7 @@
     // "Plan your trip" is its own tab on the web: the overview is about the conference itself.
     var canTrip = c._status !== "past" && c.mode !== "online" && !!CN.tripPanel;
     if (tab === "trip" && !canTrip) tab = "overview";
-    if (tab !== "overview" && tab !== "trip" && !(CN.APP && CN.confTabs)) { // the app shows these as sub-tabs of the full page
+    if (tab !== "overview" && tab !== "trip" && tab !== "discuss" && !(CN.APP && CN.confTabs)) { // the app shows these as sub-tabs of the full page
       view.innerHTML = '<section class="conf-hero slim">' + CN.coverHtml(c, "hero-cover") + '<div class="conf-hero-shade"></div><div class="wrap conf-hero-inner">' +
         '<a class="back" href="#/c/' + encodeURIComponent(id) + '">← ' + esc(c.acronym + " " + c.year) + "</a><h1>" + esc(c.acronym + " " + c.year) + '</h1><p class="conf-when">' +
         esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) + "</p></div></section>" +
@@ -360,7 +360,7 @@
       '<div class="row-actions"><button class="btn" type="submit">' + esc(L("创建小组", "Create group")) + '</button><button class="btn ghost" type="button" id="group-cancel">' + esc(L("取消", "Cancel")) + "</button></div></form>" +
       '<div id="groups"></div></section>' +
       // Discuss: a thread per talk (slides, Q&A) and general topics, with the live chat as a tab.
-      '<section class="panel forum-panel" id="discuss" data-sec="discuss" data-w="overview"><div class="panel-head"><h2>' + esc(L("讨论", "Discuss")) + '</h2><span class="muted small">' +
+      '<section class="panel forum-panel" id="discuss" data-sec="discuss" data-w="discuss"><div class="panel-head"><h2>' + esc(L("讨论", "Discuss")) + '</h2><span class="muted small">' +
         esc(c._status === "upcoming" ? L("每个报告一个讨论：讲稿、提问、会后接着聊", "A thread per talk: slides, questions, and what comes after") : L("报告的讲稿、提问和回答都在这里", "Slides, questions and answers for every talk")) + "</span></div>" +
       '<div id="conf-forum"></div></section>' +
       '<section class="panel" data-sec="photos" data-w="overview"><div class="panel-head"><h2>' + esc(L("现场相册", "Photos & posters")) + '</h2><label class="btn ghost small upload-btn">' + esc(L("上传照片", "Upload photo")) +
@@ -368,7 +368,7 @@
       "</div>" +
       '<aside class="conf-side">' +
       (canTrip ? tripTeaser(c) : "") +
-      '<section class="panel" data-sec="people" data-w="overview trip"><div class="panel-head"><h2>' + esc(L("参会学者", "Who's going")) + '</h2><span class="muted small" id="going-count"></span></div><div id="attendees"></div></section>' +
+      '<section class="panel" data-sec="people" data-w="overview trip discuss"><div class="panel-head"><h2>' + esc(L("参会学者", "Who's going")) + '</h2><span class="muted small" id="going-count"></span></div><div id="attendees"></div></section>' +
       '<section class="panel muted small" data-sec="about" data-w="overview">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已对照官网核实", "Dates checked on the official website")) + (c.verifiedOn ? esc(L("（" + c.verifiedOn.slice(0, 10) + "）", " (" + c.verifiedOn.slice(0, 10) + ")")) : "") +
         ' <a href="' + esc(c.verifiedAt) + '" target="_blank" rel="noopener">' + esc(L("来源", "source")) + "</a></p>" : "") +
       (c.imageCredit ? creditLine(c.imageCredit) : "") +
@@ -502,7 +502,6 @@
     if (c._status === "live" || c._status === "past") { var dp = $("#discuss"), gp = $("#groups-panel"); gp.parentNode.insertBefore(dp, gp); }
     // In the app the page is split into sub-tabs: Prepare · Schedule · People · Discuss · Photos (assets/today.js).
     if (CN.APP && CN.confTabs) CN.confTabs(view, c);
-    else if (view.dataset.tab === "discuss" || /[?&]tab=discuss/.test(location.hash)) setTimeout(function () { var d = $("#discuss"); if (d) d.scrollIntoView({ block: "start" }); }, 50);
 
     view.addEventListener("click", function (e) {
       var a = e.target.closest("[data-attend]");
