@@ -235,13 +235,14 @@ function saveEdition(db, seriesId, e, origin) {
   const id = e.id || uniqueEditionId(db, slug(s.acronym) + e.start.slice(0, 4));
   const exists = db.prepare("SELECT 1 FROM editions WHERE id = ?").get(id);
   const vals = [+e.start.slice(0, 4), e.start, e.end || e.start, e.date_text || "", [e.city, e.country].filter(Boolean).join(", "),
-    e.city || null, e.country || null, e.mode || "in-person", e.link || null, e.image || null, JSON.stringify(e.deadlines || []),
+    e.city || null, e.country || null, e.mode || "in-person", e.link || null, e.image || null, e.deadlines ? JSON.stringify(e.deadlines) : null,
     e.status || "confirmed", origin, e.verified_source ? now() : null, e.verified_source || null];
   if (exists) {
     db.prepare(`UPDATE editions SET year = ?, start = ?, end = ?, date_text = ?, place_text = ?, city = ?, country = ?, mode = ?, link = ?,
-                image = COALESCE(?, image), deadlines = ?, status = ?, origin = ?, verified_at = COALESCE(?, verified_at),
+                image = COALESCE(?, image), deadlines = COALESCE(?, deadlines), status = ?, origin = ?, verified_at = COALESCE(?, verified_at),
                 verified_source = COALESCE(?, verified_source), locked = 1, updated_at = ? WHERE id = ?`).run(...vals, now(), id);
   } else {
+    vals[10] = vals[10] || "[]";
     db.prepare(`INSERT INTO editions (year, start, end, date_text, place_text, city, country, mode, link, image, deadlines, status, origin,
                 verified_at, verified_source, locked, id, series_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`).run(...vals, id, seriesId);
   }

@@ -65,11 +65,22 @@ sudo bash setup.sh confeine.com 你的邮箱@example.com
 | 修改设置（管理员邮箱、后台地址等） | `sudo nano /etc/confeine.env`，改完重启 |
 | 立即备份一次 | `sudo confeine-backup` |
 | 查看备份 | `ls -lh /var/backups/confeine` |
+| 批量导入会议（先看会加多少：加 `--dry-run`） | `sudo bash /opt/confeine/deploy/import-conferences.sh` |
+
+### 批量导入会议
+
+`import-conferences.sh` 从公开来源补充会议，**不会直接上线**：
+
+- **INSPIRE-HEP**（CC0 公开数据）：全球即将举办的物理会议，进入数据中心“审核队列”，来源标为 INSPIRE-HEP。
+- **学会旗舰会议清单**（`data/import/series.json`，约 200 个，13 个领域）：加为“会议系列”交给追踪器。追踪器读官网找到日期和投稿截止后，作为“发现新届次”进入审核队列。
+- **人工核对过的届次清单**（`data/import/editions-*.json`，可选）：进入审核队列。
+
+审核队列上方可以按来源筛选，选中一个来源后可“全部通过”。没有简称的条目要逐条补上再通过。已拒绝的条目以后不会再导入。
 
 ## 自动运行的任务
 
 - **会议追踪**：每小时检查一批会议官网；每 6 小时读取一批学会会议日历，发现新会议
-- **数据更新**：每周一更新开放数据中的会议
+- **数据更新**：每周一更新开放数据中的会议，并把 INSPIRE-HEP 新出现的物理会议放进审核队列
 - **备份**：每天凌晨 3 点做一次加密备份，保留 14 天。建议定期把 `/var/backups/confeine` 下载到你自己的电脑或阿里云 OSS
 
 ## 恢复备份
