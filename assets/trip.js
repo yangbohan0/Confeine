@@ -26,6 +26,20 @@
     var p = d.split("-"), m = +p[1], day = +p[2];
     return CN.lang === "zh" ? m + "月" + day + "日" : CN.MON[m - 1] + " " + day;
   }
+  // The trip to-do list, in order (also used by the app's Today screen).
+  function tripSteps(conf, v) {
+    function offset(days) { return new Date(Date.parse(conf.start + "T00:00:00Z") + days * 864e5).toISOString().slice(0, 10); }
+    var needVisa = v.kind === "check" || v.kind === "unknown";
+    return [
+      needVisa && { k: "letter", t: L("向主办方申请邀请函", "Request an invitation letter"), by: v.letterBy },
+      needVisa && { k: "visa", t: L("递交签证申请", "Apply for your visa"), by: v.applyBy },
+      { k: "register", t: L("完成会议注册（留意早鸟截止）", "Register (watch the early-bird deadline)"), by: null },
+      { k: "flight", t: L("订机票", "Book flights"), by: offset(-56) },
+      { k: "hotel", t: L("订住宿或找室友", "Book a room or find a roommate"), by: offset(-42) },
+      { k: "insurance", t: L("买旅行保险", "Get travel insurance"), by: offset(-14) },
+    ].filter(Boolean);
+  }
+  CN.tripSteps = tripSteps;
   function daysFrom(d) { return Math.round((Date.parse(d + "T00:00:00Z") - CN.nowMs) / 864e5); }
   var SYMBOL = { USD: "US$", EUR: "€", GBP: "£", JPY: "¥", CNY: "CN¥", HKD: "HK$", TWD: "NT$", KRW: "₩", SGD: "S$", MYR: "RM", INR: "₹", AUD: "A$", NZD: "NZ$", CAD: "C$", BRL: "R$", THB: "฿", PHP: "₱", VND: "₫" };
   function money(n, cur) {
@@ -103,15 +117,7 @@
       if (v.conferenceVisa && v.kind === "check") facts.push('<span>' + esc(L("去印度参加国际会议通常需要会议签证（e-Conference visa），主办方要提供政府批文。", "International conferences in India usually need an e-Conference visa, backed by the organizer's government clearance.")) + "</span>");
       if (v.policy && v.kind === "check") facts.push(ext(v.policy, L("各国护照免签一览（维基百科，仅供参考）", "Visa policy by nationality (Wikipedia, for reference)")));
 
-      var needVisa = v.kind === "check" || v.kind === "unknown";
-      var steps = [
-        needVisa && { k: "letter", t: L("向主办方申请邀请函", "Request an invitation letter"), by: v.letterBy },
-        needVisa && { k: "visa", t: L("递交签证申请", "Apply for your visa"), by: v.applyBy },
-        { k: "register", t: L("完成会议注册（留意早鸟截止）", "Register (watch the early-bird deadline)"), by: null },
-        { k: "flight", t: L("订机票", "Book flights"), by: offset(-56) },
-        { k: "hotel", t: L("订住宿或找室友", "Book a room or find a roommate"), by: offset(-42) },
-        { k: "insurance", t: L("买旅行保险", "Get travel insurance"), by: offset(-14) },
-      ].filter(Boolean);
+      var needVisa = v.kind === "check" || v.kind === "unknown", steps = tripSteps(conf, v);
       var checks = plan.checks || {};
       var timeline = '<ol class="trip-steps">' + steps.map(function (s) {
         var left = s.by ? daysFrom(s.by) : null, late = left !== null && left < 0 && !checks[s.k];
@@ -128,7 +134,6 @@
         (needVisa ? letterHtml() : "") +
         '<p class="trip-fine">' + esc(L("签证信息仅供参考，以目的地政府官网为准。", "Visa information is for guidance only; the destination government's website is the authority.")) + "</p>";
     }
-    function offset(days) { return new Date(Date.parse(conf.start + "T00:00:00Z") + days * 864e5).toISOString().slice(0, 10); }
 
     function letterHtml() {
       var me = CN.me || {};
