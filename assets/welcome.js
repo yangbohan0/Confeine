@@ -95,10 +95,42 @@
             return '<button type="button" class="wl-chip' + (subs[s.id] ? " on" : "") + '" data-wl-sub="' + esc(f.id + ":" + s.id) + '">' + esc(CN.name(s)) + "</button>";
           }).join("") + "</div></div>";
       }).join("");
-      $("#wl-body").innerHTML = '<div class="wl-fields">' + tiles + "</div>" + narrow;
+      $("#wl-body").innerHTML = orcidBox() + '<div class="wl-fields">' + tiles + "</div>" + narrow;
       $("#wl-note").textContent = n ? L("已选择 " + n + " 个方向", n + (n === 1 ? " field selected" : " fields selected")) : L("尚未选择", "None selected");
     }
     function total() { return list().length; }
+    // No ORCID iD yet: one line to add it. It fills in empty profile details, imports publications and suggests fields.
+    var orcidState = CN.me.orcid ? "has" : "";
+    function orcidBox() {
+      if (orcidState === "has") return "";
+      if (orcidState === "done") return '<div class="wl-orcid ok"><b>' + esc(L("已关联 ORCID", "ORCID linked")) + "</b><span>" + esc(L("您的论文与引用数据正在导入，已根据您的发表记录预选研究方向，请核对。", "Your publications and citations are being imported. Fields have been preselected from your publication record; please review them.")) + "</span></div>";
+      return '<form class="wl-orcid" id="wl-orcid"><div><b>' + esc(L("添加您的 ORCID", "Add your ORCID iD")) + "</b><span>" +
+        esc(L("自动完善资料并导入论文与引用数据，用于学者主页、排行榜和同行推荐。", "Completes your profile and imports your publications and citations, for your profile, the leaderboard and colleague suggestions.")) + "</span></div>" +
+        '<input name="orcid" placeholder="0000-0000-0000-0000" autocomplete="off" spellcheck="false" aria-label="ORCID iD"><button class="btn small" type="submit">' + esc(L("添加", "Add")) + "</button></form>";
+    }
+    view.addEventListener("submit", function (e) {
+      if (e.target.id !== "wl-orcid") return;
+      e.preventDefault();
+      var input = e.target.orcid, btn = e.target.querySelector("button");
+      if (!input.value.trim()) { input.focus(); return; }
+      btn.disabled = true;
+      CN.lookupProfile(input.value).then(function (j) {
+        var f = j.found || {};
+        if (!f.orcid) throw { code: "invalid_orcid" };
+        // Only fill what the scholar has not filled in.
+        var patch = { orcid: f.orcid };
+        ["institution", "title", "country", "interests", "homepage"].forEach(function (k) { if (f[k] && !CN.me[k]) patch[k] = f[k]; });
+        return CN.api("PUT", "/api/me", patch).then(function (r) {
+          if (r && r.user) Object.assign(CN.me, r.user);
+          CN.api("POST", "/api/me/openalex", { orcid: f.orcid }).then(function (r2) { if (r2 && r2.user) Object.assign(CN.me, r2.user); }).catch(function () {});
+          if (f.field && !picked[f.field] && total() < MAX_FIELDS) {
+            picked[f.field] = {};
+            if (f.sub) { picked[f.field].subs = {}; picked[f.field].subs[f.sub] = true; }
+          }
+          orcidState = "done"; render();
+        });
+      }).catch(function (err) { btn.disabled = false; CN.toast(CN.errText(err), "bad"); });
+    });
     Promise.all([
       CN.api("GET", "/api/me/cfp").catch(function () { return { fields: [] }; }),
       CN.api("GET", "/api/search?status=active").catch(function () { return { facets: { field: {} } }; }),

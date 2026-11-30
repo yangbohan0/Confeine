@@ -2058,6 +2058,20 @@ body.sheet-open { overflow: hidden; }
 .wl-adv-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; margin-top: 10px; }
 .wl-adv-form input { height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
 
+.wl-orcid { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; background: var(--tint); border: 1px solid var(--line); }
+.wl-orcid > div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.wl-orcid span { color: var(--muted); font-size: var(--s-1); }
+.wl-orcid input { width: 210px; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; font-family: var(--mono); font-size: var(--s-1); }
+.wl-orcid.ok { display: block; background: var(--live-soft); border-color: #bfe6d3; }
+.wl-orcid.ok b { display: block; color: var(--live); }
+.autofill.signup { border-color: #f6dc95; background: var(--sun-soft); }
+.af-rec { display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 999px; background: var(--sun); color: #2b1d00; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+@media (max-width: 640px) {
+  .wl-orcid { flex-wrap: wrap; }
+  .wl-orcid > div { flex-basis: 100%; }
+  .wl-orcid input { flex: 1; width: auto; min-width: 0; }
+}
+
 /* step 4: what Confeine does */
 .wl-tour-note { margin: -4px 0 14px; }
 .wl-tour + .wl-tour { margin-top: 22px; }
