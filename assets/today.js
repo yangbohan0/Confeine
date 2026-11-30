@@ -6,7 +6,7 @@
  *   after   a recap row that leads to the talk discussions and photos
  * Phone screens stay sparse: one row per conference, one action per row, no names in summary lines.
  *
- * CN.confTabs splits a conference page into Prepare · Schedule · People · Discuss · Photos in the app.
+ * CN.confTabs splits a conference page into Overview · Prepare · Schedule · People · Discuss · Photos in the app.
  * Tools from other modules are mounted when they are loaded: CN.onsite (schedule, people, card), CN.forum.
  */
 (function () {
@@ -216,10 +216,10 @@
   /* ============================================================ conference sub-tabs (app) */
   CN.confTabs = function (view, c) {
     var q = new URLSearchParams((location.hash.split("?")[1] || ""));
-    var names = ["prepare", "schedule", "people", "discuss", "photos"];
+    var names = ["about", "prepare", "schedule", "people", "discuss", "photos"];
     var sec = names.indexOf(q.get("sec")) >= 0 ? q.get("sec") : names.indexOf(q.get("tab")) >= 0 ? q.get("tab") :
-      c._status === "live" ? "schedule" : c._status === "past" ? "discuss" : "prepare";
-    var labels = { prepare: L("准备", "Prepare"), schedule: L("日程", "Schedule"), people: L("同行", "People"), discuss: L("讨论", "Discuss"), photos: L("相册", "Photos") };
+      c._status === "live" ? "schedule" : c._status === "past" ? "discuss" : "about";
+    var labels = { about: L("概览", "Overview"), prepare: L("准备", "Prepare"), schedule: L("日程", "Schedule"), people: L("同行", "People"), discuss: L("讨论", "Discuss"), photos: L("相册", "Photos") };
     var strip = document.createElement("nav");
     strip.className = "ctabs";
     strip.setAttribute("role", "tablist");

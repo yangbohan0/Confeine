@@ -240,6 +240,76 @@
       link(cr.page, cr.city) + (cr.author ? " · " + esc(cr.author) : "") + (cr.license ? " · " + link(cr.licenseUrl, cr.license) : "") + " · Wikimedia Commons</p>";
   }
 
+  /* ---------------- conference overview: what the conference is ---------------- */
+  var MODE = function (m) { return m === "online" ? L("线上", "Online") : m === "hybrid" ? L("线上 + 线下", "Hybrid (in person and online)") : m === "tbd" ? L("待定", "To be announced") : L("线下", "In person"); };
+  function rankText(c) {
+    var r = c.rank || {}, out = [];
+    if (r.core) out.push(L("CORE " + r.core + " 类", "CORE " + r.core));
+    if (r.ccf) out.push(L("CCF " + r.ccf + " 类", "CCF " + r.ccf));
+    if (r.thcpl) out.push(L("清华 " + r.thcpl + " 类", "TH-CPL " + r.thcpl));
+    return out;
+  }
+  function aboutHtml(c, link) {
+    var days = Math.round((Date.parse(c.end || c.start) - Date.parse(c.start)) / 864e5) + 1;
+    var field = CN.fieldName(c.field, c.sub), ranks = rankText(c), where = CN.placeText(c);
+    var host = ""; try { host = link ? new URL(link).hostname.replace(/^www\./, "") : ""; } catch (e) { host = ""; }
+    var lead = L(
+      c.name + "（" + c.acronym + "）是" + field + "方向的学术会议" + (ranks.length ? "，评级为 " + ranks.join("、") : "") + "。" + c.year + " 年这一届于 " + CN.fmtRange(c) + (c.mode === "online" ? "在线上举行" : "在" + [CN.countryName(c.country), c.city && c.city !== CN.countryName(c.country) ? c.city : ""].filter(Boolean).join(" ") + " 举行") + (c.organizer ? "，由 " + c.organizer + " 主办" : "") + "。",
+      c.name + " (" + c.acronym + ") is a conference in " + field + (ranks.length ? ", rated " + ranks.join(", ").replace(/, ([^,]*)$/, " and $1") : "") + ". The " + c.year + " edition " + (c._status === "past" ? "ran" : "runs") + " " + CN.fmtRange(c) + ", " + c.start.slice(0, 4) + (c.mode === "online" ? " online" : " in " + where.replace(" · ", ", ")) + (c.organizer ? ", organized by " + c.organizer : "") + ".");
+    var map = c.mode !== "online" && (c.city || c.country) ? "https://www.google.com/maps/search/" + encodeURIComponent(c.placeText || where) : null;
+    var fact = function (k, v) { return v ? "<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>" : ""; };
+    return '<section class="panel about-panel" data-sec="about" data-w="overview"><div class="panel-head"><h2>' + esc(L("关于这场会议", "About this conference")) + "</h2></div>" +
+      '<p class="about-lead">' + esc(lead) + "</p>" +
+      '<dl class="about-facts">' +
+      fact(L("日期", "Dates"), esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + ' <span class="muted">' + esc(L("共 " + days + " 天", days + (days === 1 ? " day" : " days"))) + "</span>") +
+      fact(L("地点", "Location"), esc(where) + (map ? ' <a class="muted" href="' + esc(map) + '" target="_blank" rel="noopener">' + esc(L("地图 ↗", "Map ↗")) + "</a>" : "")) +
+      fact(L("形式", "Format"), esc(MODE(c.mode))) +
+      fact(L("领域", "Field"), esc(field)) +
+      fact(L("评级", "Ranking"), ranks.length ? CN.rankChips(c) : "") +
+      fact(L("主办方", "Organizer"), c.organizer ? esc(c.organizer) : "") +
+      fact(L("官网", "Website"), host ? '<a href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(host) + " ↗</a>" : "") +
+      "</dl></section>";
+  }
+  function tripTeaser(c) {
+    var href = "#/c/" + encodeURIComponent(c.id) + (CN.APP ? "?sec=prepare" : "?tab=trip");
+    return '<a class="panel trip-teaser" data-sec="about" data-w="overview" href="' + href + '"><span class="eyebrow">' + esc(L("准备出发", "Getting there")) + "</span><b>" +
+      esc(L("出行准备", "Plan your trip")) + "</b><small>" + esc(L("签证与邀请函、预算、住宿与拼房、结伴同行", "Visa & invitation letter, budget, lodging & roommates, travel groups")) + '</small><span class="trip-teaser-go">' + esc(L("开始准备 →", "Start planning →")) + "</span></a>";
+  }
+  // A glimpse of the programme on the overview; the full schedule lives on its own tab.
+  function programmePeek(box, c, link) {
+    if (!box) return;
+    var empty = function () {
+      box.innerHTML = '<p class="muted">' + esc(c._status === "past" ? L("这场会议没有在 Confeine 上发布日程。", "The programme wasn't published on Confeine.") :
+        L("主办方还没有公布日程。公布后会出现在这里，你可以收藏想听的报告，改时间或换会场时会提醒你。", "The organizers haven't published the programme yet. Once they do, it appears here: save the talks you want and get alerts if they move.")) + "</p>" +
+        (link ? '<a class="linkbtn small" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(L("去官网看最新安排 ↗", "Check the official website ↗")) + "</a>" : "");
+    };
+    CN.api("GET", "/api/conferences/" + encodeURIComponent(c.id) + "/programme").then(function (p) {
+      var talks = (p.talks || []).filter(function (t) { return t.kind !== "break"; });
+      if (!talks.length) return empty();
+      var tz = p.tz || undefined;
+      var dayOf = function (iso) { try { return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)); } catch (e) { return iso.slice(0, 10); } };
+      var time = function (iso, o) { try { return new Intl.DateTimeFormat(CN.lang === "zh" ? "zh-CN" : "en-GB", Object.assign({ timeZone: tz }, o)).format(new Date(iso)); } catch (e) { return iso.slice(11, 16); } };
+      var byDay = {}; talks.forEach(function (t) { (byDay[dayOf(t.start)] = byDay[dayOf(t.start)] || []).push(t); });
+      var dayKeys = Object.keys(byDay).sort();
+      var keynotes = talks.filter(function (t) { return t.kind === "keynote"; });
+      var picks = (keynotes.length ? keynotes : talks).slice(0, 4);
+      var href = "#/c/" + encodeURIComponent(c.id) + (CN.APP ? "?sec=schedule" : "?tab=schedule");
+      box.innerHTML = '<p class="prog-stats">' + esc(L(dayKeys.length + " 天 · " + talks.length + " 个报告" + (p.rooms.length ? " · " + p.rooms.length + " 个会场" : ""),
+          dayKeys.length + (dayKeys.length === 1 ? " day" : " days") + " · " + talks.length + " talks" + (p.rooms.length ? " · " + p.rooms.length + " rooms" : ""))) + "</p>" +
+        '<div class="prog-days">' + dayKeys.map(function (k, i) {
+          var list = byDay[k], first = list[0].start, last = list[list.length - 1].end || list[list.length - 1].start;
+          return '<div class="prog-day"><b>' + esc(L("第 " + (i + 1) + " 天", "Day " + (i + 1))) + "</b><span>" + esc(time(first, { weekday: "short", day: "numeric", month: "short" })) + "</span><small>" +
+            esc(time(first, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) + "–" + time(last, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) + " · " + L(list.length + " 个报告", list.length + " talks")) + "</small></div>";
+        }).join("") + "</div>" +
+        '<h3 class="sub-h">' + esc(keynotes.length ? L("主旨报告", "Keynotes") : L("开场报告", "Opening talks")) + "</h3>" +
+        '<ul class="prog-picks">' + picks.map(function (t) {
+          return '<li><span class="prog-when">' + esc(time(t.start, { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })) + "</span><span><b>" + esc(t.title) + "</b>" +
+            (t.speakers ? "<small>" + esc(t.speakers) + "</small>" : "") + "</span></li>";
+        }).join("") + "</ul>" +
+        '<a class="btn ghost small" href="' + href + '">' + esc(L("查看完整日程并收藏报告 →", "See the full programme and save talks →")) + "</a>";
+    }).catch(empty);
+  }
+
   CN.views.conf = function (view, query, id) {
     view.innerHTML = '<div class="boot"><span class="boot-sun"></span></div>';
     CN.getConf(id).then(function (c) { if (view.isConnected) confPage(view, c, id, query); })
@@ -249,7 +319,10 @@
     var link = CN.safeUrl(c.link);
     // At the conference: the programme / my schedule and who's here / meetups have their own tabs (assets/onsite.js).
     var tab = query && CN.onsite && CN.onsite.TABS.indexOf(query.get("tab")) > 0 ? query.get("tab") : "overview";
-    if (tab !== "overview" && !(CN.APP && CN.confTabs)) { // the app shows these as sub-tabs of the full page
+    // "Plan your trip" is its own tab on the web: the overview is about the conference itself.
+    var canTrip = c._status !== "past" && c.mode !== "online" && !!CN.tripPanel;
+    if (tab === "trip" && !canTrip) tab = "overview";
+    if (tab !== "overview" && tab !== "trip" && !(CN.APP && CN.confTabs)) { // the app shows these as sub-tabs of the full page
       view.innerHTML = '<section class="conf-hero slim">' + CN.coverHtml(c, "hero-cover") + '<div class="conf-hero-shade"></div><div class="wrap conf-hero-inner">' +
         '<a class="back" href="#/c/' + encodeURIComponent(id) + '">← ' + esc(c.acronym + " " + c.year) + "</a><h1>" + esc(c.acronym + " " + c.year) + '</h1><p class="conf-when">' +
         esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) + "</p></div></section>" +
@@ -268,11 +341,14 @@
       '<p class="conf-when">' + esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) +
       (c.mode === "hybrid" ? '<span class="sep">·</span>' + esc(L("线上线下", "Hybrid")) : "") + "</p>" +
       '<div class="conf-actions" id="att-actions"></div></div></section>' +
-      (CN.onsite ? CN.onsite.tabStrip(c, "overview") : "") +
+      (CN.onsite ? CN.onsite.tabStrip(c, tab, canTrip) : "") +
       '<div class="wrap conf-grid"><div class="conf-main">' +
       '<section class="panel invite-panel" id="invite-panel" hidden></section>' +
-      (c._status !== "past" && c.mode !== "online" && CN.tripPanel ? '<section class="panel trip-panel" id="trip-panel" data-sec="prepare"></section>' : "") +
-      '<section class="panel" id="groups-panel" data-sec="prepare"><div class="panel-head"><h2>' + esc(L("结伴同行", "Travel together")) + "</h2>" +
+      aboutHtml(c, link) +
+      '<section class="panel" data-sec="about prepare" data-w="overview"><div class="panel-head"><h2>' + esc(L("重要日期", "Key dates")) + '</h2></div><ul class="deadlines key-dates" id="deadlines"></ul><div id="cfp-follow"></div></section>' +
+      '<section class="panel" id="programme-panel" data-sec="about" data-w="overview"><div class="panel-head"><h2>' + esc(L("会议日程", "Programme")) + '</h2></div><div id="programme-peek"><div class="boot small"><span class="boot-sun"></span></div></div></section>' +
+      (canTrip ? '<section class="panel trip-panel" id="trip-panel" data-sec="prepare" data-w="trip"></section>' : "") +
+      '<section class="panel" id="groups-panel" data-sec="prepare" data-w="trip"><div class="panel-head"><h2>' + esc(L("结伴同行", "Travel together")) + "</h2>" +
       '<button class="btn sun small" type="button" id="new-group-btn">' + esc(L("发起结伴", "Start a group")) + "</button></div>" +
       '<p class="muted small">' + esc(L("约上同城或同方向的学者一起出发：拼行程、合住、会场碰头。每个小组都有自己的群聊。", "Team up with scholars from your city or field: share travel, rooms and meetups. Every group gets its own chat.")) + "</p>" +
       '<form id="group-form" class="group-form" hidden>' +
@@ -284,17 +360,16 @@
       '<div class="row-actions"><button class="btn" type="submit">' + esc(L("创建小组", "Create group")) + '</button><button class="btn ghost" type="button" id="group-cancel">' + esc(L("取消", "Cancel")) + "</button></div></form>" +
       '<div id="groups"></div></section>' +
       // Discuss: a thread per talk (slides, Q&A) and general topics, with the live chat as a tab.
-      '<section class="panel forum-panel" id="discuss" data-sec="discuss"><div class="panel-head"><h2>' + esc(L("讨论", "Discuss")) + '</h2><span class="muted small">' +
+      '<section class="panel forum-panel" id="discuss" data-sec="discuss" data-w="overview"><div class="panel-head"><h2>' + esc(L("讨论", "Discuss")) + '</h2><span class="muted small">' +
         esc(c._status === "upcoming" ? L("每个报告一个讨论：讲稿、提问、会后接着聊", "A thread per talk: slides, questions, and what comes after") : L("报告的讲稿、提问和回答都在这里", "Slides, questions and answers for every talk")) + "</span></div>" +
       '<div id="conf-forum"></div></section>' +
-      '<section class="panel" data-sec="photos"><div class="panel-head"><h2>' + esc(L("现场相册", "Photos & posters")) + '</h2><label class="btn ghost small upload-btn">' + esc(L("上传照片", "Upload photo")) +
+      '<section class="panel" data-sec="photos" data-w="overview"><div class="panel-head"><h2>' + esc(L("现场相册", "Photos & posters")) + '</h2><label class="btn ghost small upload-btn">' + esc(L("上传照片", "Upload photo")) +
       '<input type="file" id="photo-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label></div><div class="photo-grid" id="photos"></div></section>' +
       "</div>" +
       '<aside class="conf-side">' +
-      '<section class="panel" data-sec="prepare"><h2>' + esc(L("投稿截止", "Deadlines")) + '</h2><ul class="deadlines" id="deadlines"></ul><div id="cfp-follow"></div>' +
-      (link ? '<a class="btn block" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(L("会议官网 ↗", "Official website ↗")) + "</a>" : "") + "</section>" +
-      '<section class="panel" data-sec="people"><div class="panel-head"><h2>' + esc(L("参会学者", "Who's going")) + '</h2><span class="muted small" id="going-count"></span></div><div id="attendees"></div></section>' +
-      '<section class="panel muted small" data-sec="prepare">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已对照官网核实", "Dates checked on the official website")) + (c.verifiedOn ? esc(L("（" + c.verifiedOn.slice(0, 10) + "）", " (" + c.verifiedOn.slice(0, 10) + ")")) : "") +
+      (canTrip ? tripTeaser(c) : "") +
+      '<section class="panel" data-sec="people" data-w="overview trip"><div class="panel-head"><h2>' + esc(L("参会学者", "Who's going")) + '</h2><span class="muted small" id="going-count"></span></div><div id="attendees"></div></section>' +
+      '<section class="panel muted small" data-sec="about" data-w="overview">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已对照官网核实", "Dates checked on the official website")) + (c.verifiedOn ? esc(L("（" + c.verifiedOn.slice(0, 10) + "）", " (" + c.verifiedOn.slice(0, 10) + ")")) : "") +
         ' <a href="' + esc(c.verifiedAt) + '" target="_blank" rel="noopener">' + esc(L("来源", "source")) + "</a></p>" : "") +
       (c.imageCredit ? creditLine(c.imageCredit) : "") +
       (c.source === "submission" ? "<p>" + esc(L("由学者或主办方提交，经 Confeine 审核。", "Submitted by a scholar or organizer and reviewed by Confeine.")) + "</p>" : "") +
@@ -304,12 +379,15 @@
 
     // deadlines
     var now = CN.nowMs;
-    $("#deadlines").innerHTML = (c.deadlines || []).length ? c.deadlines.map(function (d) {
+    var startMs = Date.parse(c.start + "T00:00:00"), toGo = Math.ceil((startMs - now) / 864e5);
+    $("#deadlines").innerHTML = (c.deadlines || []).map(function (d) {
       var ms = Date.parse(d.utc), left = Math.floor((ms - now) / 864e5), past = ms < now;
       return '<li class="' + (past ? "past" : left < 14 ? "soon" : "") + '"><span>' + esc(CN.dl.label(d.type)) +
         (d.note ? " · " + esc(d.note) : "") + "</span><b>" + esc(CN.fmtDateTime(ms)) + "</b><small>" +
         esc(past ? L("已截止", "Closed") : left <= 0 ? L("今天截止", "Closes today") : L("还剩 " + left + " 天", left + " days left")) + "</small></li>";
-    }).join("") : '<li class="muted">' + esc(L("暂无截止信息", "No deadlines listed")) + "</li>";
+    }).join("") + (c.deadlines && c.deadlines.length ? "" : '<li class="muted">' + esc(L("官网还没有公布截止时间", "No deadlines listed yet")) + "</li>") +
+      '<li class="kd-conf' + (c._status === "past" ? " past" : "") + '"><span>' + esc(L("会议举行", "Conference")) + "</span><b>" + esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + "</b><small>" +
+      esc(c._status === "live" ? L("正在进行", "Happening now") : c._status === "past" ? L("已结束", "Ended") : L("还有 " + toGo + " 天", "in " + toGo + " days")) + "</small></li>";
     if ($("#ics")) $("#ics").addEventListener("click", function () { icsDownload(c); });
     // Follow this conference series: reminders before each deadline, this year and next (assets/deadlines.js).
     var following = false;
@@ -415,6 +493,10 @@
     }
     load();
     if ($("#trip-panel")) CN.tripPanel($("#trip-panel"), c);
+    programmePeek($("#programme-peek"), c, link);
+    // Web: show only the sections of the current tab (the app splits the page with its own sub-tabs).
+    if (!CN.APP) Array.prototype.forEach.call(view.querySelectorAll("[data-w]"), function (el) { el.hidden = el.dataset.w.split(" ").indexOf(tab) < 0; });
+    if (!CN.APP && tab === "trip") view.querySelector(".conf-grid").classList.add("trip-grid");
     CN.cleanup.push(CN.forum($("#conf-forum"), id));
     // During and after the conference the discussion matters more than travel plans: put it first.
     if (c._status === "live" || c._status === "past") { var dp = $("#discuss"), gp = $("#groups-panel"); gp.parentNode.insertBefore(dp, gp); }
