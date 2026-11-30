@@ -42,10 +42,11 @@ assets/onsite.js       会议页"日程""约见"两栏、名片页 #/card（视�
 assets/app.js          路由、导航、角标；assets/mobile.js 仅 App 使用（推送、返回键）
 assets/deadlines.js    截稿日历页 #/deadlines（列表 + 月历、我的提醒、同步到 Google/Apple/Outlook 日历）
 assets/trip.js         会议页“出行准备”：签证与邀请函申请邮件、预算、住宿与拼房
+assets/coaching.js     会议概览底部“投稿辅导”板块和咨询表单（存 coaching_requests，数据中心“投稿咨询”处理，邮件发 COACHING_EMAIL / ADMIN_EMAILS）
 assets/legal.js        用户协议、隐私政策、帮助页（草稿，方括号处待公司注册后补全）
 data/                  conferences.json（生成，勿手改）、curated/*.yml、manual.yml、images.json、
                        city_images.json、blocklist.json（掠夺性会议）、moderation.json
-scripts/               build_data.py、fetch_images.py、fetch_city_images.js、seed_demo.js（仅本地）、
+scripts/               build_data.py、fetch_images.py、fetch_city_images.js、demo_data.js（测试数据：add/remove/status）、demo/（示例照片和讲稿）、
                        build_app.js、store_shots.js、version.js
 deploy/                setup.sh（一键安装）、update.sh（更新）、backup.sh、refresh-data.sh（每周）
 tests/                 node --test：api / friends / extract / tracker / push / imgproxy / profilefill / trip
@@ -56,7 +57,8 @@ DEPLOY.md              服务器上线手册（中文）    APP.md  上架 App S
 
 ```bash
 npm test                         # 全部测试（不需要联网）
-npm run demo                     # 本地带示例数据启动（示例学者，密码 demo12345；绝不能在正式服务器运行）
+npm run demo                     # 本地带测试数据启动（38 位虚构学者，主账号 aina@confeine-demo.invalid，密码 demo12345）
+node --no-warnings scripts/demo_data.js remove   # 删除全部测试数据（正式服务器用 deploy/demo-data.sh add|remove|status）
 npm start                        # 启动（PORT、DATA_DIR、ADMIN_EMAILS、ADMIN_PATH 等见 README）
 python3 scripts/build_data.py    # 重新生成 data/conferences.json
 node --no-warnings scripts/fetch_city_images.js   # 补城市照片
@@ -70,11 +72,14 @@ npm run app:shots / app:version 1.0.1             # 商店截图 / 改版本号
 - 正式网站已上线：阿里云吉隆坡服务器，Ubuntu + Caddy + systemd，代码在 `/opt/confeine`，数据在 `/var/lib/confeine`，每晚加密备份。
 - 服务器跟踪的分支是 `claude/laughing-hamilton-dx2cld`（目前仓库唯一的分支，也是默认分支）。
 - 更新正式网站：在服务器上运行 `sudo bash /opt/confeine/deploy/update.sh`（会跟随服务器当前所在的分支）。开发环境连不上服务器，更新要用户或 Codex 在服务器上执行。
+- 测试数据：`scripts/demo_data.js` 围绕今天前后的真实会议生成全功能数据（账号都是 @confeine-demo.invalid、is_demo=1、不发邮件），有真实用户的库必须加 --live；update.sh 不会运行它。
 - 推送通知、工作邮箱验证的邮件服务都还没配置（缺 Firebase / APNs 密钥和邮件服务）。
 
 ## 已完成的主要功能
 
 会议墙（全学科 14 个领域 / 84 个细分方向，服务器端搜索、分页、热度、附近）、会议详情（概览讲会议本身：简介、关键信息、重要日期、日程预览；出行准备是单独的标签 ?tab=trip；报名"我会参加"自动包含"感兴趣"、结伴小组、讨论区 Discuss（每个报告一个帖：报告人确认、讲稿、提问回答、@提及、点赞，新回复进“消息”和邮件提醒；实时聊天作为其中一个标签）、现场相册）、照片标记（本人确认）、好友与关系标注（名字旁的标签，对方确认后生效；拉黑即解除）、学术谱系 `#/tree/<id>`（导师/学生一层一层查看、学生按届（入学年份+学位）分组、同门、未注册导师/学生占位可认领（添加人确认）、会议页显示师门并可一键邀请；个人设置可隐藏导师或学生；注册时可选填导师和届次，注册后 `#/suggest` 推荐导师、同届同学和同门）、邀请参会（站内搜人、好友勾选、站外链接 `/j/<token>`，接受后自动成组）、私信与群聊、学者主页（OpenAlex 指标、相似度、共同参会、合照）、会前出行准备（签证官网入口和时间线、邀请函申请邮件草稿（我们不出具邀请函，护照号不上传）、可改的预算估算、住宿搜索链接、参会者自愿拼房：只对关注该会议的人可见，可选只限同性别且性别不公开，拉黑互不可见）、截稿日历（"我关注的"只含点了铃铛关注、要参加或感兴趣的会议；订阅的方向只发每周汇总，不进日历；默认提前 7 天和 1 天提醒；后台每届可填摘要/论文/录用通知/终稿/注册截止；正式服务器需设置 PUBLIC_URL 才能生成正确的日历链接）、排行榜、举报/拉黑/内容过滤/注销账号、会议投稿与审核、自有追踪器与发现、后台数据中心、App 外壳与上架资料、会中工具（会议页 ?tab=schedule 日程与我的日程、开始前提醒、换会场/改时间推送；?tab=people 在场学者与约见；#/card 电子名片，现场二维码每 10 分钟更换、扫码互存并加好友，长期链接只保存+好友请求；日程在数据中心"会议日程"录入）。
+
+- 访客转化：未登录时官网链接、加入日历、下载讲稿用 `CN.gate(reason)` 显示为带锁的灰色，点开是注册卡片（core.js）；未登录访客只看到参会人数，看不到名单（服务器只返回 counts）。`CN.guest.banner` 控制会议页底部注册条（默认关）。
 
 ## 还没做 / 待用户决定
 

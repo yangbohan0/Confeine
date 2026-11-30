@@ -106,6 +106,7 @@ docker run -d -p 3000:3000 -v confeine-data:/data \
 | `MAIL_WEBHOOK_URL` / `MAIL_WEBHOOK_TOKEN` | 不用 SMTP 时的另一种发信方式：一个接收 JSON 的接口 |
 | `EMAIL_DELAY_MINUTES` / `EMAIL_GAP_HOURS` | 邮件提醒先等多久再发（默认 15 分钟，期间在网站上处理了就不发），以及同一个人两封提醒之间至少隔多久（默认 6 小时，期间的提醒合并成一封） |
 | `ADMIN_EMAILS` | 管理员的登录邮箱（逗号分隔），这些账号可以进入数据中心 |
+| `COACHING_EMAIL` | 会议页“预约投稿咨询”发到哪个邮箱（逗号分隔）；不设置时发给 `ADMIN_EMAILS`。需要先配置邮件服务 |
 | `ADMIN_PATH` | 数据中心（后台）的网址，默认 `/admin`。建议改成只有你知道的地址，比如 `/ops-7f3k` |
 | `TRACKER` | `1` 开启、`0` 关闭自动追踪；正式环境（`NODE_ENV=production`）默认开启，每小时检查一批 |
 | `TRACKER_BROWSER=1` | 追踪时对“能打开但内容靠脚本显示”的官网用模拟浏览器再读一次（需要 `npm install playwright && npx playwright install chromium`，或用 `BROWSER_PATH` 指向已有的 Chromium）。只用于正常可访问的页面，不会绕过拦截程序访问的网站 |

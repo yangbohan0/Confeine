@@ -114,7 +114,7 @@
     var loc = CN.location ? CN.location() : "";
     var defs = [
       { key: "dl", t: L("截止临近", "Deadlines soon"), p: { open: true, sort: "deadline", field: field }, all: { open: "1", sort: "deadline" } },
-      loc ? { key: "near", t: L("你附近", "Near you"), more: CN.countryName(loc), p: { sort: "nearby", loc: loc, field: field }, all: { sort: "nearby" } } : null,
+      loc ? { key: "near", t: L("您附近", "Near you"), more: CN.countryName(loc), p: { sort: "nearby", loc: loc, field: field }, all: { sort: "nearby" } } : null,
       { key: "live", t: L("本周召开", "This week"), p: { status: "week", field: field }, all: { status: "week" } },
       { key: "pop", t: field ? L("这个领域热门", "Popular in this field") : L("热门会议", "Popular"), p: { sort: "popular", field: field }, all: { sort: "popular" } },
     ].filter(Boolean);
@@ -135,7 +135,7 @@
             var going = c.stats && c.stats.going;
             return confRow(c, CHEV, cityOf(c) + " · " + CN.fmtRange(c) + (going ? " · " + L(going + " 人参加", going + " going") : ""));
           }).join("") + "</div>";
-      }).join("") || '<div class="a-empty"><p>' + esc(L("这个领域暂时没有会议。", "No conferences in this field yet.")) + "</p></div>";
+      }).join("") || '<div class="a-empty"><p>' + esc(L("该领域暂无会议。", "No conferences in this field yet.")) + "</p></div>";
     });
   }
 
@@ -167,9 +167,9 @@
         items = items.concat(j.items);
         $("#a-total").textContent = L("共 " + j.total + " 场", j.total + (j.total === 1 ? " conference" : " conferences"));
         $("#a-results").innerHTML = items.length ? items.map(function (c) { return confRow(c, rankChip(c)); }).join("") :
-          '<div class="a-empty"><p>' + esc(L("没有符合条件的会议，换个关键词或放宽筛选试试。", "Nothing matches. Try other words or fewer filters.")) + "</p></div>";
+          '<div class="a-empty"><p>' + esc(L("暂无符合条件的会议，请更换关键词或放宽筛选条件。", "No conferences match. Please try other keywords or fewer filters.")) + "</p></div>";
         $("#a-more").innerHTML = page < j.pages && !j.locked ? '<button type="button" class="btn ghost block" id="a-more-btn">' + esc(L("加载更多", "Load more")) + "</button>" :
-          j.locked ? '<p class="muted small center">' + esc(L("登录后可以查看全部结果。", "Sign in to see all results.")) + ' <a href="#/login">' + esc(L("登录", "Sign in")) + "</a></p>" : "";
+          j.locked ? '<p class="muted small center">' + esc(L("请登录后查看全部结果。", "Please sign in to view all results.")) + ' <a href="#/login">' + esc(L("登录", "Sign in")) + "</a></p>" : "";
         var mb = $("#a-more-btn"); if (mb) mb.addEventListener("click", function () { page++; load(); });
       }).catch(function (e) { CN.toast(CN.errText(e), "bad"); });
     }
@@ -245,8 +245,8 @@
         '<div class="a-card a-stats"><div><b>' + went.length + "</b><small>" + esc(L("参加过", "Attended")) + "</small></div><div><b>" + Object.keys(countries).length + "</b><small>" + esc(L("国家和地区", "Countries")) + "</small></div><div><b>" + photos + "</b><small>" + esc(L("合照", "Photos")) + "</small></div></div>" +
         (went.length ? Object.keys(byYear).sort().reverse().map(function (y) {
           return '<h2 class="a-label"><span>' + esc(y) + '</span></h2><div class="a-card a-list">' + byYear[y].map(function (c) { return confRow(c, CHEV, cityOf(c) + " · " + CN.fmtRange(c)); }).join("") + "</div>";
-        }).join("") : '<div class="a-empty"><p>' + esc(L("会议结束后，你点过“我要参加”的会议会出现在这里，成为你的学术履历。", "After a conference ends, the ones you marked “I'm going” appear here as your record.")) + "</p></div>") +
-        '<p class="a-fine">' + esc(L("你的主页上也会显示这份记录。", "This record also shows on your profile.")) + "</p>";
+        }).join("") : '<div class="a-empty"><p>' + esc(L("会议结束后，您“报名参加”的会议将显示在此处，成为您的参会履历。", "After a conference ends, the conferences you marked \u201cI will attend\u201d appear here as your record.")) + "</p></div>") +
+        '<p class="a-fine">' + esc(L("此记录也将显示在您的主页上。", "This record also appears on your profile.")) + "</p>";
     });
   };
 
@@ -284,7 +284,7 @@
     if (tr) {
       var empty = document.createElement("p");
       empty.className = "a-empty a-activity-empty";
-      empty.textContent = L("没有需要你处理的事。好友请求、邀请、照片标记和提醒会出现在这里。", "Nothing to answer. Friend requests, invitations, photo tags and reminders show up here.");
+      empty.textContent = L("暂无待处理事项。好友请求、邀请、照片标记和提醒将显示在此处。", "Nothing requires your attention. Friend requests, invitations, photo tags and reminders appear here.");
       tr.parentNode.insertBefore(empty, tr.nextSibling);
       new MutationObserver(function () { draw(); }).observe(tr, { childList: true, subtree: true });
     }
