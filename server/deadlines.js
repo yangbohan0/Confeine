@@ -185,7 +185,7 @@ CREATE INDEX IF NOT EXISTS cfp_alerts_user ON cfp_alerts(user_id, seen);`);
         const r = insertAlert.run(uid, "digest", "", "", new Date(nowMs).toISOString().slice(0, 10), soon.length, JSON.stringify(items), nowMs);
         if (!r.changes) continue;
         const names = [...new Set(soon.map((d) => d.c.acronym))].slice(0, 6).join(", ") + (soon.length > 6 ? " …" : "");
-        const zh = `你订阅的方向未来两周有 ${soon.length} 个投稿截止：${names}`;
+        const zh = `您订阅的方向未来两周有 ${soon.length} 个投稿截止：${names}`;
         const en = `${soon.length} deadline${soon.length > 1 ? "s" : ""} in your fields in the next two weeks: ${names}`;
         nudge(uid, { title: "Confeine", body: en, data: { link: "#/deadlines" },
           email: it.settings.email ? { kind: "deadline", actor: uid, ref: "digest:" + r.lastInsertRowid, zh, en, link: "#/deadlines" } : null });

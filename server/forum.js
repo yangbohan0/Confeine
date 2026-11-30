@@ -82,11 +82,11 @@ function registerForum(d) {
     const c = confCard(t.conf_id), where = c ? c.acronym + " " + c.year : "";
     const title = t.title.length > 60 ? t.title.slice(0, 57) + "…" : t.title;
     const text = {
-      mention: [`${actor.name} 在「${title}」里提到了你`, `${actor.name} mentioned you in “${title}”`],
-      reply: [`${actor.name} 回复了你在「${title}」里的帖子`, `${actor.name} replied to you in “${title}”`],
-      answer: [`报告人 ${actor.name} 回答了你在「${title}」里的问题`, `The speaker, ${actor.name}, answered your question in “${title}”`],
-      speaker: [`${actor.name} 说你是 ${where} 报告「${title}」的报告人，请确认`, `${actor.name} listed you as the speaker of “${title}” at ${where}. Please confirm.`],
-      question: [`${actor.name} 在你的报告「${title}」下提了问题`, `${actor.name} asked a question on your talk “${title}”`],
+      mention: [`${actor.name} 在「${title}」中提及了您`, `${actor.name} mentioned you in “${title}”`],
+      reply: [`${actor.name} 回复了您在「${title}」中的帖子`, `${actor.name} replied to you in “${title}”`],
+      answer: [`报告人 ${actor.name} 回答了您在「${title}」中的提问`, `The speaker, ${actor.name}, answered your question in “${title}”`],
+      speaker: [`${actor.name} 将您列为 ${where} 报告「${title}」的报告人，请确认`, `${actor.name} listed you as the speaker of “${title}” at ${where}. Please confirm.`],
+      question: [`${actor.name} 在您的报告「${title}」下提出了问题`, `${actor.name} asked a question on your talk “${title}”`],
     }[kind === "reply" && !postId ? "question" : kind];
     const link = "#/topic/" + t.id;
     nudge(userId, { title: actor.name, body: text[1], data: { link },

@@ -426,7 +426,7 @@ function install(h) {
       .run(c.id, ctx.user.id, to, start, minutes, place, note, iso(nowMs())).lastInsertRowid);
     nudge(to, { title: ctx.user.name, body: `would like to meet at ${label(c)}, ${fmtTime(start, w.tz)}${place ? " · " + place : ""}`, data: { link: "#/c/" + c.id + "?tab=people" },
       email: { kind: "meet", actor: ctx.user.id, ref: "meet:" + id, link: "#/c/" + c.id + "?tab=people",
-        zh: `${ctx.user.name} 想在 ${label(c)} 和你见面`, en: `${ctx.user.name} would like to meet you at ${label(c)}` } });
+        zh: `${ctx.user.name} 想在 ${label(c)} 与您会面`, en: `${ctx.user.name} would like to meet you at ${label(c)}` } });
     return { meeting: meetingOut(q("SELECT * FROM meetings WHERE id = ?").get(id), ctx.user.id) };
   }, true);
 
@@ -558,7 +558,7 @@ function install(h) {
       const [a, bb] = ctx.user.id < row.id ? [ctx.user.id, row.id] : [row.id, ctx.user.id];
       q("INSERT INTO friends (a, b, requested_by, status) VALUES (?, ?, ?, 'pending')").run(a, bb, ctx.user.id);
       nudge(row.id, { title: ctx.user.name, body: "wants to be your friend on Confeine", data: { link: "#/friends" },
-        email: { kind: "friend", actor: ctx.user.id, ref: "friend:" + ctx.user.id, link: "#/friends", zh: `${ctx.user.name} 想加你为好友`, en: `${ctx.user.name} wants to be your friend` } });
+        email: { kind: "friend", actor: ctx.user.id, ref: "friend:" + ctx.user.id, link: "#/friends", zh: `${ctx.user.name} 请求添加您为好友`, en: `${ctx.user.name} sent you a friend request` } });
     }
     return { saved: true, live, friendship: friendView(friendRow(ctx.user.id, row.id), ctx.user.id), conf: confId ? confCard(confId) : null };
   }, true);

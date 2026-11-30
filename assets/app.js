@@ -68,7 +68,7 @@
       '<div class="nav-right"><button type="button" class="lang" id="lang">' + (CN.lang === "zh" ? "EN" : "中文") + "</button>" +
       (CN.me ? '<a class="me-link" href="#/u/' + CN.me.id + '" title="' + esc(L("我的主页", "My profile")) + '">' + CN.avatar(CN.me, 34) + "</a>" +
         '<button type="button" class="linkbtn small" id="logout">' + esc(L("退出", "Sign out")) + "</button>" :
-        '<a class="btn ghost small" href="#/login">' + esc(L("登录", "Sign in")) + '</a><a class="btn sun small" href="#/register">' + esc(L("注册", "Join")) + "</a>") +
+        '<a class="btn ghost small" href="#/login">' + esc(L("登录", "Sign in")) + '</a><a class="btn sun small" href="#/register">' + esc(L("注册", "Register")) + "</a>") +
       "</div></div>";
     document.body.classList.toggle("is-guest", !CN.me); // members-only actions look locked (CN.gate)
     if (CN.APP) renderTabbar(r);
@@ -89,11 +89,11 @@
 
   function renderFoot() {
     var gen = CN.data && CN.data.generated ? CN.data.generated.slice(0, 10) : "";
-    $("#foot").innerHTML = '<div class="wrap foot-row"><p><b>Confeine</b> · ' + esc(L("每天一剂学术连接。查会议、找同行、结伴出发。", "Your daily dose of academic connection. Find conferences, meet peers, travel together.")) + "</p>" +
+    $("#foot").innerHTML = '<div class="wrap foot-row"><p><b>Confeine</b> · ' + esc(L("连接全球学术会议与参会学者。查询会议、结识同行、结伴出行。", "Academic conferences and the scholars attending them. Find conferences, meet colleagues and travel together.")) + "</p>" +
       "<p>" + esc(L("会议数据：", "Conference data: ")) + '<a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener">CCF Deadlines</a> (MIT)' +
       esc(L("，每周更新" + (gen ? "，最近 " + gen : ""), ", updated weekly" + (gen ? ", last " + gen : ""))) + " · " + esc(L("学术指标：", "Metrics: ")) +
       '<a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> · <a href="' + CN.SUBMIT_URL + '">' + esc(L("提交会议", "Submit a conference")) + "</a></p>" +
-      '<p><a href="#/terms">' + esc(L("用户协议", "Terms of Use")) + '</a> · <a href="#/privacy">' + esc(L("隐私政策", "Privacy Policy")) + '</a> · <a href="#/support">' + esc(L("帮助与支持", "Help & support")) + "</a></p></div>";
+      '<p><a href="#/terms">' + esc(L("用户协议", "Terms of Use")) + '</a> · <a href="#/privacy">' + esc(L("隐私政策", "Privacy Policy")) + '</a> · <a href="#/support">' + esc(L("帮助与支持", "Help and support")) + "</a></p></div>";
   }
 
   function currentRoute() {
@@ -119,7 +119,7 @@
     CN.prepare();
     var fn = CN.views[r.name];
     if (fn) fn(view, r.query, r.arg);
-    else view.innerHTML = '<div class="wrap page"><div class="empty"><h3>' + esc(L("页面不存在", "Page not found")) + '</h3><div class="row-actions"><a class="btn" href="#/">' + esc(L("回到会议墙", "Back to the wall")) + "</a></div></div></div>";
+    else view.innerHTML = '<div class="wrap page"><div class="empty"><h3>' + esc(L("页面不存在", "Page not found")) + '</h3><div class="row-actions"><a class="btn" href="#/">' + esc(L("返回会议列表", "Back to conferences")) + "</a></div></div></div>";
     if (lastPath !== r.path || r.name !== "home") window.scrollTo(0, 0);
     lastPath = r.name === "home" ? "home" : r.path;
   }
@@ -155,6 +155,6 @@
     window.addEventListener("hashchange", function () { route(); });
     setInterval(function () { var t = CN.today; CN.prepare(); if (t !== CN.today) route(); }, 60000);
   }).catch(function () {
-    $("#view").innerHTML = '<div class="wrap page"><div class="empty"><h3>' + esc(L("加载失败，请刷新页面重试。", "Couldn't load. Refresh the page to try again.")) + "</h3></div></div>";
+    $("#view").innerHTML = '<div class="wrap page"><div class="empty"><h3>' + esc(L("加载失败，请刷新页面后重试。", "Unable to load. Please refresh the page and try again.")) + "</h3></div></div>";
   });
 })();

@@ -157,74 +157,74 @@
   };
 
   var ERRORS = {
-    email_taken: ["这个邮箱已经注册过了，直接登录吧", "That email is already registered. Try signing in."],
-    wrong_credentials: ["邮箱或密码不对", "Wrong email or password"],
-    weak_password: ["密码至少 8 位", "Use at least 8 characters for the password"],
-    invalid_email: ["邮箱格式不对", "That doesn't look like an email address"],
+    email_taken: ["该邮箱已注册，请直接登录", "This email address is already registered. Please sign in."],
+    wrong_credentials: ["邮箱或密码错误", "Incorrect email or password"],
+    weak_password: ["密码至少需要 8 位", "Passwords must contain at least 8 characters"],
+    invalid_email: ["邮箱格式不正确", "Please enter a valid email address"],
     missing_name: ["请填写姓名", "Please enter your name"],
     missing_consent: ["请勾选同意通过邮件联系", "Please confirm that we may contact you by email"],
     missing_message: ["请至少选择一项服务，或填写补充说明", "Please select at least one service or add a short description"],
     login_required: ["请先登录", "Please sign in first"],
     group_full: ["这个小组已经满员了", "This group is full"],
-    not_an_image: ["只支持 JPG、PNG、WebP 或 GIF 图片", "Only JPG, PNG, WebP or GIF images are supported"],
-    too_large: ["图片不能超过 6 MB", "Images must be under 6 MB"],
-    invalid_scholar_url: ["请粘贴 Google Scholar 个人主页链接（scholar.google.com/citations?user=…）", "Paste your Google Scholar profile link (scholar.google.com/citations?user=…)"],
-    invalid_orcid: ["ORCID 格式应为 0000-0000-0000-0000", "ORCID should look like 0000-0000-0000-0000"],
-    invalid_homepage: ["主页链接需以 http:// 或 https:// 开头", "Homepage must start with http:// or https://"],
-    orcid_not_found: ["ORCID 上没有这个编号，请检查一下", "ORCID has no record with that iD. Check the number."],
-    lookup_unavailable: ["暂时读不到这些资料，可以先手动填写", "We couldn't read those details right now. You can fill them in by hand."],
-    invalid_url: ["链接需以 http:// 或 https:// 开头", "The link must start with http:// or https://"],
-    openalex_not_found: ["没有找到这位作者", "Author not found"],
-    openalex_unavailable: ["学术数据库暂时连不上，请稍后再试", "The publication database is unreachable. Try again later."],
-    too_many_requests: ["操作太频繁，请稍后再试", "Too many requests. Wait a moment and try again."],
-    forbidden: ["你没有权限查看这里", "You don't have access to this"],
-    unsupported_file: ["只支持 PDF、PowerPoint、Word 或图片文件", "Only PDF, PowerPoint, Word or image files are supported"],
-    too_many_files: ["每个话题最多 10 个文件", "A topic can have up to 10 files"],
-    own_post: ["不能给自己的帖子点赞", "You can't upvote your own post"],
-    missing_title: ["请填写标题（至少 3 个字）", "Add a title (at least 3 characters)"],
-    invalid_paper_url: ["论文链接需以 http:// 或 https:// 开头", "The paper link must start with http:// or https://"],
-    topic_not_found: ["这个话题不存在或已被删除", "This topic doesn't exist or was removed"],
-    post_not_found: ["这条帖子已不在了", "That post is no longer there"],
-    not_yours: ["只有发起人或报告人可以这样做", "Only the thread starter or the speaker can do this"],
-    empty_message: ["内容不能为空", "Write something first"],
-    terms_required: ["请先阅读并同意用户协议和隐私政策", "Please read and accept the Terms and Privacy Policy"],
-    inappropriate: ["内容含有不当用语，请修改后再发", "That text contains language we don't allow. Please edit it."],
-    account_suspended: ["这个账号因违反社区规范已被停用", "This account has been suspended for breaking the community rules"],
-    cannot_ban_admin: ["不能停用管理员账号", "Admin accounts can't be suspended"],
-    blocked: ["你们之间有拉黑，无法接受这个邀请", "One of you has blocked the other, so this invitation can't be accepted"],
-    invite_not_found: ["这个邀请已失效", "This invitation is no longer valid"],
-    invite_answered: ["这个邀请已经回复过了", "You've already answered this invitation"],
-    blocked_organizer: ["这个主办方在掠夺性会议名单上，不能收录", "This organizer is on our predatory-conference list and can't be listed"],
-    already_listed: ["这场会议已经收录了", "This conference is already listed"],
-    already_submitted: ["这场会议已经有人提交，正在审核", "Someone already submitted this conference; it's under review"],
-    invalid_dates: ["日期不对：请填写今天以后、三年以内的日期，结束不早于开始", "Check the dates: they must be in the next three years and end on or after the start"],
-    missing_link: ["请填写会议官网", "Please add the official website"],
-    invalid_link: ["官网链接需以 http:// 或 https:// 开头", "The website must start with http:// or https://"],
-    invalid_website: ["官网链接需以 http:// 或 https:// 开头", "The website must start with http:// or https://"],
+    not_an_image: ["只支持 JPG、PNG、WebP 或 GIF 图片", "Only JPG, PNG, WebP and GIF images are supported"],
+    too_large: ["图片大小不能超过 6 MB", "Images must not exceed 6 MB"],
+    invalid_scholar_url: ["请粘贴 Google Scholar 个人主页链接（scholar.google.com/citations?user=…）", "Please paste your Google Scholar profile link (scholar.google.com/citations?user=…)"],
+    invalid_orcid: ["ORCID 格式应为 0000-0000-0000-0000", "ORCID iDs use the format 0000-0000-0000-0000"],
+    invalid_homepage: ["主页链接须以 http:// 或 https:// 开头", "Homepage links must begin with http:// or https://"],
+    orcid_not_found: ["ORCID 中未找到该编号，请核对后重试", "No ORCID record matches this iD. Please check the number."],
+    lookup_unavailable: ["暂时无法读取相关资料，请手动填写", "These details cannot be retrieved at the moment. Please enter them manually."],
+    invalid_url: ["链接须以 http:// 或 https:// 开头", "Links must begin with http:// or https://"],
+    openalex_not_found: ["未找到该作者", "Author not found"],
+    openalex_unavailable: ["学术数据库暂时无法连接，请稍后重试", "The publication database is currently unavailable. Please try again later."],
+    too_many_requests: ["操作过于频繁，请稍后重试", "Too many requests. Please try again shortly."],
+    forbidden: ["您没有访问权限", "You do not have permission to view this page"],
+    unsupported_file: ["只支持 PDF、PowerPoint、Word 或图片文件", "Only PDF, PowerPoint, Word and image files are supported"],
+    too_many_files: ["每个话题最多上传 10 个文件", "Each topic may include up to 10 files"],
+    own_post: ["不能为自己的帖子点赞", "You cannot upvote your own post"],
+    missing_title: ["请填写标题（至少 3 个字）", "Please enter a title (at least 3 characters)"],
+    invalid_paper_url: ["论文链接须以 http:// 或 https:// 开头", "Paper links must begin with http:// or https://"],
+    topic_not_found: ["该话题不存在或已被删除", "This topic does not exist or has been removed"],
+    post_not_found: ["该帖子已被删除", "This post has been removed"],
+    not_yours: ["仅发起人或报告人可执行此操作", "Only the topic author or the speaker can do this"],
+    empty_message: ["内容不能为空", "Please enter some content"],
+    terms_required: ["请阅读并同意用户协议和隐私政策", "Please read and accept the Terms of Use and Privacy Policy"],
+    inappropriate: ["内容包含不当用语，请修改后提交", "This text contains language that is not permitted. Please revise it."],
+    account_suspended: ["该账号因违反社区规范已被停用", "This account has been suspended for violating the community guidelines"],
+    cannot_ban_admin: ["不能停用管理员账号", "Administrator accounts cannot be suspended"],
+    blocked: ["由于存在拉黑关系，无法接受该邀请", "This invitation cannot be accepted because one of you has blocked the other"],
+    invite_not_found: ["该邀请已失效", "This invitation has expired"],
+    invite_answered: ["该邀请已回复", "This invitation has already been answered"],
+    blocked_organizer: ["该主办方被列入掠夺性会议名单，无法收录", "This organizer appears on our predatory conference list and cannot be listed"],
+    already_listed: ["该会议已收录", "This conference is already listed"],
+    already_submitted: ["该会议已有人提交，正在审核中", "This conference has already been submitted and is under review"],
+    invalid_dates: ["日期有误：请填写今天之后、三年以内的日期，且结束日期不早于开始日期", "Invalid dates: they must fall within the next three years, and the end date may not precede the start date"],
+    missing_link: ["请填写会议官网", "Please enter the official website"],
+    invalid_link: ["官网链接须以 http:// 或 https:// 开头", "Website links must begin with http:// or https://"],
+    invalid_website: ["官网链接须以 http:// 或 https:// 开头", "Website links must begin with http:// or https://"],
     invalid_field: ["请选择研究领域", "Please choose a field"],
-    blocked: ["你们之间有拉黑，不能进行这个操作", "One of you has blocked the other, so this isn't possible"],
-    nothing_to_confirm: ["这条请求已经不在了", "That request is no longer there"],
-    already_claimed: ["这位已经有人认领了，正在等待确认", "Someone has already claimed this person; it's waiting for confirmation"],
-    too_many_placeholders: ["最多添加 30 位未注册的导师和学生", "You can add up to 30 people who aren't on Confeine yet"],
-    not_during_conference: ["会议开始前 3 天才能使用", "This opens 3 days before the conference"],
-    not_here: ["对方已不在会场", "They're no longer marked as here"],
-    not_open_to_meet: ["对方暂时不接受约见", "They aren't taking meeting requests right now"],
-    already_asked: ["你已经约过对方了，请等待回复", "You've already asked them. Wait for their reply."],
-    invalid_start: ["请选择会议期间、现在以后的时间", "Pick a time during the conference, later than now"],
-    meeting_answered: ["这个约见已经处理过了", "This meeting request was already answered"],
-    meeting_not_found: ["这个约见已不存在", "This meeting no longer exists"],
-    card_expired: ["二维码已过期，请让对方刷新名片", "This code has expired. Ask them to refresh their card."],
-    card_not_found: ["没有找到这张名片", "Card not found"],
-    own_card: ["这是你自己的名片", "This is your own card"],
-    talk_not_found: ["这个报告已被删除", "This talk was removed"],
-    invalid_tz: ["时区不对，例如 Asia/Kuala_Lumpur", "Invalid time zone, e.g. Asia/Kuala_Lumpur"],
-    invalid_start_time: ["开始时间格式不对", "Invalid start time"],
-    invalid_end: ["结束时间要晚于开始时间", "The end must be after the start"],
+    blocked: ["由于存在拉黑关系，无法执行此操作", "This action is unavailable because one of you has blocked the other"],
+    nothing_to_confirm: ["该请求已失效", "This request is no longer available"],
+    already_claimed: ["该学者已被认领，正在等待确认", "This person has already been claimed and is awaiting confirmation"],
+    too_many_placeholders: ["最多可添加 30 位未注册的导师或学生", "You can add up to 30 advisors or students who have not yet registered"],
+    not_during_conference: ["该功能在会议开始前 3 天开放", "This feature becomes available 3 days before the conference"],
+    not_here: ["对方已离开会场", "This person is no longer at the venue"],
+    not_open_to_meet: ["对方暂不接受约见", "This person is not accepting meeting requests at the moment"],
+    already_asked: ["您已发出约见请求，请等待对方回复", "You have already sent a request. Please wait for a reply."],
+    invalid_start: ["请选择会议期间且晚于当前的时间", "Please choose a time during the conference and later than now"],
+    meeting_answered: ["该约见已处理", "This meeting request has already been answered"],
+    meeting_not_found: ["该约见已不存在", "This meeting no longer exists"],
+    card_expired: ["二维码已过期，请对方刷新名片", "This code has expired. Please ask the card owner to refresh it."],
+    card_not_found: ["未找到该名片", "Card not found"],
+    own_card: ["这是您本人的名片", "This is your own card"],
+    talk_not_found: ["该报告已被删除", "This talk has been removed"],
+    invalid_tz: ["时区格式有误，例如 Asia/Kuala_Lumpur", "Invalid time zone, e.g. Asia/Kuala_Lumpur"],
+    invalid_start_time: ["开始时间格式有误", "Invalid start time"],
+    invalid_end: ["结束时间须晚于开始时间", "The end time must be later than the start time"],
   };
   CN.errText = function (e) {
     var m = e && ERRORS[e.code];
     if (m) return L(m[0], m[1]);
-    return L("出了点问题，请稍后再试", "Something went wrong. Try again in a moment.");
+    return L("系统出现错误，请稍后重试", "An error occurred. Please try again later.");
   };
 
   CN.toast = function (msg, kind) {
@@ -390,16 +390,16 @@
     var d = document.createElement("dialog");
     d.className = "report-dialog";
     d.innerHTML = '<form method="dialog" class="report-form"><h2>' + esc(L("举报", "Report")) + (label ? " · " + esc(label) : "") + '</h2><p class="muted small">' +
-      esc(L("我们会在 24 小时内处理。对方不会知道是谁举报的。", "We review reports within 24 hours. The person won't know who reported them.")) + "</p>" +
+      esc(L("我们将在 24 小时内处理，被举报人不会得知举报人身份。", "Reports are reviewed within 24 hours. Your identity will not be disclosed to the person reported.")) + "</p>" +
       REASONS.map(function (r, i) { return '<label class="f-check"><input type="radio" name="reason" value="' + r[0] + '"' + (i === 0 ? " checked" : "") + "><span>" + esc(r[1]) + "</span></label>"; }).join("") +
-      '<label class="f"><span>' + esc(L("补充说明（可选）", "Details (optional)")) + '</span><textarea name="details" rows="3" maxlength="500"></textarea></label>' +
-      '<div class="row-actions"><button class="btn" value="send">' + esc(L("提交举报", "Send report")) + '</button><button class="btn ghost" value="cancel" formnovalidate>' + esc(L("取消", "Cancel")) + "</button></div></form>";
+      '<label class="f"><span>' + esc(L("补充说明（选填）", "Details (optional)")) + '</span><textarea name="details" rows="3" maxlength="500"></textarea></label>' +
+      '<div class="row-actions"><button class="btn" value="send">' + esc(L("提交举报", "Submit report")) + '</button><button class="btn ghost" value="cancel" formnovalidate>' + esc(L("取消", "Cancel")) + "</button></div></form>";
     document.body.appendChild(d);
     d.addEventListener("close", function () {
       if (d.returnValue === "send") {
         var f = d.querySelector("form");
         CN.api("POST", "/api/reports", { kind: kind, target: String(target), reason: f.reason.value, details: f.details.value })
-          .then(function () { CN.toast(L("已收到举报，谢谢你", "Report received. Thank you.")); }).catch(function (e) { CN.toast(CN.errText(e), "bad"); });
+          .then(function () { CN.toast(L("举报已提交，感谢您的反馈", "Your report has been submitted. Thank you.")); }).catch(function (e) { CN.toast(CN.errText(e), "bad"); });
       }
       d.remove();
     });
@@ -408,7 +408,7 @@
 
   CN.requireLogin = function () {
     if (CN.me) return true;
-    CN.toast(L("登录后就可以参与了", "Sign in to join in"));
+    CN.toast(L("请先登录", "Please sign in to continue"));
     location.hash = "#/login?next=" + encodeURIComponent(location.hash.slice(1) || "/");
     return false;
   };
@@ -436,14 +436,14 @@
     var perks = [
       [L("会议官网与征稿通知", "Official websites and calls for papers"), L("直接访问会议官方网站及征稿信息", "Direct access to official conference information")],
       [L("截稿提醒", "Deadline reminders"), L("摘要及论文截止日期前，通过邮件发送提醒", "Email notifications ahead of abstract and paper deadlines")],
-      [L("参会学者", "Attendees"), L("查看同行、导师及同门的参会安排", "See which colleagues, supervisors and lab members plan to attend")],
+      [L("参会学者", "Attendees"), L("查看同行、导师及同门的参会安排", "See which colleagues, advisors and lab-mates plan to attend")],
       [L("结伴出行与会面", "Travel and meetings"), L("组织结伴出行、合住及会场会面", "Arrange shared travel, accommodation and on-site meetings")],
     ];
     var d = document.createElement("dialog");
     d.className = "join-dialog";
     d.innerHTML = '<form method="dialog" class="join-box"><button class="join-x" value="close" aria-label="' + esc(L("关闭", "Close")) + '">×</button>' +
       '<span class="join-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>' +
-      "<h2>" + esc(L(head[0], head[1])) + '</h2><p class="muted">' + esc(L("Confeine 面向学者免费开放。注册约需一分钟，并可通过 ORCID 自动导入个人资料。", "Confeine is free for researchers. Registration takes about a minute, and your profile can be imported from ORCID.")) + "</p>" +
+      "<h2>" + esc(L(head[0], head[1])) + '</h2><p class="muted">' + esc(L("Confeine 面向学者免费开放。注册约需一分钟，并可通过 ORCID 自动导入个人资料。", "Confeine is free for scholars. Registration takes about a minute, and your profile can be imported from ORCID.")) + "</p>" +
       '<ul class="join-perks">' + perks.map(function (p) { return "<li><b>" + esc(p[0]) + "</b><small>" + esc(p[1]) + "</small></li>"; }).join("") + "</ul>" +
       '<a class="btn sun block" href="#/register?next=' + next + '" data-join-go>' + esc(L("免费注册", "Create a free account")) + "</a>" +
       '<p class="muted small center">' + esc(L("已有账号？", "Already registered? ")) + '<a href="#/login?next=' + next + '" data-join-go>' + esc(L("登录", "Sign in")) + "</a></p></form>";

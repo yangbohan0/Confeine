@@ -46,7 +46,7 @@
     var d = new Date(), wd = CN.lang === "zh" ? ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][d.getDay()] : ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getDay()];
     var dateLine = CN.lang === "zh" ? (d.getMonth() + 1) + "月" + d.getDate() + "日 " + wd : wd + ", " + d.getDate() + " " + CN.MON[d.getMonth()];
     view.innerHTML = '<div class="wrap today"><header class="t-head"><div><p class="t-kicker" id="t-kicker">' + esc(dateLine) + "</p><h1>" + esc(L("今天", "Today")) + "</h1></div>" +
-      '<div class="t-head-actions">' + (CN.me ? '<button type="button" class="t-icon" id="t-card" aria-label="' + esc(L("我的名片和扫码加好友", "My card and scan to add a friend")) + '">' + svg("qr") + "</button>" +
+      '<div class="t-head-actions">' + (CN.me ? '<button type="button" class="t-icon" id="t-card" aria-label="' + esc(L("我的名片与扫码加好友", "My card and QR code")) + '">' + svg("qr") + "</button>" +
         '<a class="t-me" href="#/u/' + CN.me.id + '" aria-label="' + esc(L("我的主页", "My profile")) + '">' + CN.avatar(CN.me, 38) + "</a>" : "") + "</div></header>" +
       '<div id="t-body"><div class="boot small"><span class="boot-sun"></span></div></div></div>';
     if ($("#t-card")) $("#t-card").addEventListener("click", openCard);
@@ -66,10 +66,10 @@
 
   function guest(view) {
     $("#t-body").innerHTML =
-      '<section class="t-card t-welcome"><h2>' + esc(L("你的学术会议，从准备到回顾", "Your conferences, from planning to recap")) + "</h2>" +
-      "<p>" + esc(L("投稿截止提醒、出行准备、现场日程和名片、会后讨论，都在这里。", "Deadline reminders, trip planning, your schedule and card at the venue, and the discussion afterwards.")) + "</p>" +
-      '<div class="row-actions"><a class="btn sun" href="#/register">' + esc(L("免费注册", "Join free")) + '</a><a class="btn ghost" href="#/login">' + esc(L("登录", "Sign in")) + "</a></div></section>" +
-      '<a class="t-card t-row t-link" href="#/">' + svg("explore") + '<span class="t-grow"><b>' + esc(L("浏览全球学术会议", "Browse conferences worldwide")) + "</b><small>" + esc(L("按领域、国家和月份查找", "By field, country and month")) + '</small></span><span class="t-chev">›</span></a>';
+      '<section class="t-card t-welcome"><h2>' + esc(L("您的学术会议，从准备到回顾", "Your conferences, from preparation to review")) + "</h2>" +
+      "<p>" + esc(L("投稿截止提醒、出行准备、会场日程与名片、会后讨论，一站式管理。", "Deadline reminders, travel planning, on-site schedule and card, and post-conference discussion in one place.")) + "</p>" +
+      '<div class="row-actions"><a class="btn sun" href="#/register">' + esc(L("免费注册", "Create a free account")) + '</a><a class="btn ghost" href="#/login">' + esc(L("登录", "Sign in")) + "</a></div></section>" +
+      '<a class="t-card t-row t-link" href="#/">' + svg("explore") + '<span class="t-grow"><b>' + esc(L("浏览全球学术会议", "Browse conferences worldwide")) + "</b><small>" + esc(L("按领域、国家和月份查询", "By field, country and month")) + '</small></span><span class="t-chev">›</span></a>';
   }
 
   function render(view, mine, dl) {
@@ -95,7 +95,7 @@
     if (CN.pendingTotal() - (CN.pending.deadlines || 0) > 0) {
       var n = CN.pendingTotal() - (CN.pending.deadlines || 0);
       html += '<a class="t-card t-row t-link t-pending" href="#/messages"><span class="t-count">' + n + '</span><span class="t-grow"><b>' +
-        esc(L(n + " 件事等你回复", n === 1 ? "1 request is waiting for you" : n + " requests are waiting for you")) + "</b><small>" +
+        esc(L(n + " 项事务待您回复", n === 1 ? "1 request is waiting for you" : n + " requests are waiting for you")) + "</b><small>" +
         esc(L("好友、邀请、照片标记", "Friends, invitations, photo tags")) + '</small></span><span class="t-chev">›</span></a>';
     }
     var rest = upcoming.filter(function (x) { return !at || x.c.id !== at.id; });
@@ -106,14 +106,14 @@
       html += '<div class="t-card t-list">' + rest.slice(0, 5).map(function (x) {
         var c = x.c, n = daysUntil(c.start);
         return rowHtml(c, city(c) + " · " + (x.status === "going" ? L(n + " 天后", "in " + n + " days") : L("感兴趣", "Interested")),
-          x.status === "going" ? '<span class="t-pill sun">' + esc(L("参加", "Going")) + "</span>" : '<span class="t-pill grey">' + esc(L("待定", "Deciding")) + "</span>", confHref(c));
+          x.status === "going" ? '<span class="t-pill sun">' + esc(L("参加", "Going")) + "</span>" : '<span class="t-pill grey">' + esc(L("待定", "Undecided")) + "</span>", confHref(c));
       }).join("") + recap.slice(0, 3).map(function (x) {
-        return rowHtml(x.c, city(x.c) + " · " + L("讨论和照片", "Talks and photos"), '<span class="t-pill blue">' + esc(L("回顾", "Recap")) + "</span>", confHref(x.c, "discuss"));
+        return rowHtml(x.c, city(x.c) + " · " + L("讨论与照片", "Talks and photos"), '<span class="t-pill blue">' + esc(L("会后回顾", "Review")) + "</span>", confHref(x.c, "discuss"));
       }).join("") + "</div>";
     }
     if (!mine.length) {
-      html += '<section class="t-card t-empty"><h2>' + esc(L("还没有要去的会议", "No conferences yet")) + "</h2><p>" +
-        esc(L("在会议页点“我要参加”或“感兴趣”，它就会出现在这里，并一路提醒你准备。", "Tap “I'm going” or “Interested” on a conference and it shows up here, with what to prepare next.")) +
+      html += '<section class="t-card t-empty"><h2>' + esc(L("暂无计划参加的会议", "No conferences yet")) + "</h2><p>" +
+        esc(L("在会议页选择“报名参加”或“感兴趣”，会议将显示在此处，并逐步提示您所需的准备事项。", "Select “I will attend” or “Interested” on a conference page and it will appear here, with the preparations that follow.")) +
         '</p><a class="btn" href="#/">' + esc(L("发现会议", "Explore conferences")) + "</a></section>";
     }
     $("#t-body").innerHTML = html;
@@ -126,7 +126,7 @@
     if (!it) return "";
     var c = (dl.conferences && dl.conferences[it.conf_id]) || CN.byId[it.conf_id] || { acronym: it.conf_id, year: "" };
     var ms = Date.parse(it.utc), left = ms - CN.nowMs, n = Math.max(0, Math.ceil(left / DAY));
-    var big = left < DAY ? Math.max(1, Math.round(left / 3600e3)) : n, unit = left < DAY ? L("小时", "hours left") : L("天", n === 1 ? "day left" : "days left");
+    var big = left < DAY ? Math.max(1, Math.round(left / 3600e3)) : n, unit = left < DAY ? L("小时", "hours remaining") : L("天", n === 1 ? "day left" : "days left");
     return '<a class="t-card t-deadline" href="#/deadlines"><span class="t-grow"><small class="t-tag">' + esc(L("下一个截止", "Next deadline") + " · " + CN.dl.label(it.type, it.cat)) + "</small>" +
       "<b>" + esc(title(c)) + "</b><small>" + esc(CN.fmtDateTime(ms)) + '</small></span><span class="t-left' + (n <= 7 ? " soon" : "") + '"><b>' + big + "</b><small>" + esc(unit) + "</small></span></a>";
   }
@@ -138,10 +138,10 @@
   function featuredHtml(c) {
     var n = daysUntil(c.start);
     return '<section class="t-card t-feature"><a class="t-cover" href="' + confHref(c) + '">' + CN.coverHtml(c, "t-cover-img") + '<span class="t-shade"></span>' +
-      '<span class="t-chip">' + esc(n === 0 ? L("今天开始", "Starts today") : L(n + " 天后出发", "Going · in " + n + " days")) + "</span>" +
+      '<span class="t-chip">' + esc(n === 0 ? L("今日开始", "Starts today") : L(n + " 天后出发", "Going · in " + n + " days")) + "</span>" +
       '<span class="t-cover-text"><small>' + esc(CN.fmtRange(c) + " " + c.start.slice(0, 4) + " · " + place(c)) + "</small><b>" + esc(title(c)) + "</b></span></a>" +
-      '<div class="t-next" id="t-next"><div class="t-progress"><span>' + esc(L("出行准备", "Getting ready")) + '</span><small></small></div><div class="t-bar"><i style="width:0"></i></div>' +
-      '<a class="t-step" href="' + confHref(c, "prepare") + '"><span class="t-grow"><b>' + esc(L("签证、预算、住宿和拼房", "Visa, budget, where to stay")) + "</b></span><span class=\"btn small\">" + esc(L("开始", "Start")) + "</span></a></div></section>";
+      '<div class="t-next" id="t-next"><div class="t-progress"><span>' + esc(L("出行准备", "Travel planning")) + '</span><small></small></div><div class="t-bar"><i style="width:0"></i></div>' +
+      '<a class="t-step" href="' + confHref(c, "prepare") + '"><span class="t-grow"><b>' + esc(L("签证、预算、住宿与合住", "Visa, budget, accommodation")) + "</b></span><span class=\"btn small\">" + esc(L("开始", "Start")) + "</span></a></div></section>";
   }
 
   // The first unticked step of the trip plan, from the same list as the Prepare tab (assets/trip.js).
@@ -154,21 +154,21 @@
       var done = steps.filter(function (s) { return checks[s.k]; }).length, next = steps.filter(function (s) { return !checks[s.k]; })[0];
       box.querySelector(".t-progress small").textContent = L("已完成 " + done + " / " + steps.length, done + " of " + steps.length + " done");
       box.querySelector(".t-bar i").style.width = Math.round(100 * done / steps.length) + "%";
-      if (!next) { box.querySelector(".t-step b").textContent = L("都准备好了", "All set"); return; }
+      if (!next) { box.querySelector(".t-step b").textContent = L("已全部完成", "All complete"); return; }
       var by = next.by ? daysUntil(next.by) : null;
-      box.querySelector(".t-step .t-grow").innerHTML = "<b>" + esc(L("下一步：", "Next: ") + next.t) + "</b>" +
-        (by !== null ? "<small" + (by < 0 ? ' class="late"' : "") + ">" + esc(by < 0 ? L("建议尽快", "Overdue, do it now") : L("建议 " + by + " 天内", "Aim to do it within " + by + " days")) + "</small>" : "");
+      box.querySelector(".t-step .t-grow").innerHTML = "<b>" + esc(L("下一步：", "Next step: ") + next.t) + "</b>" +
+        (by !== null ? "<small" + (by < 0 ? ' class="late"' : "") + ">" + esc(by < 0 ? L("建议尽快办理", "Recommended as soon as possible") : L("建议 " + by + " 天内", "Aim to do it within " + by + " days")) + "</small>" : "");
     }).catch(function () {});
   }
 
   function liveHtml(c) {
     var tiles = [
-      [confHref(c, "schedule"), "schedule", L("我的日程", "My schedule"), L("报告和约见", "Talks and meetings")],
-      [confHref(c, "people"), "people", L("谁在现场", "Who's here"), L("约见同行", "Meet peers")],
-      CN.onsite && CN.onsite.qrDialog ? ["card", "card", L("我的名片", "My card"), L("扫码交换", "Scan to swap")] : [confHref(c, "photos"), "card", L("现场相册", "Photos"), L("上传和标记", "Share and tag")],
-      [confHref(c, "discuss"), "discuss", L("讨论", "Discuss"), L("报告问答", "Talk Q&A")],
+      [confHref(c, "schedule"), "schedule", L("我的日程", "My schedule"), L("报告与约见", "Talks and meetings")],
+      [confHref(c, "people"), "people", L("在场学者", "At the venue"), L("约见同行", "Meet colleagues")],
+      CN.onsite && CN.onsite.qrDialog ? ["card", "card", L("我的名片", "My card"), L("扫码交换名片", "Exchange cards")] : [confHref(c, "photos"), "card", L("现场相册", "Photos"), L("上传与标记", "Upload and tag")],
+      [confHref(c, "discuss"), "discuss", L("讨论", "Discussion"), L("报告问答", "Talk Q&A")],
     ];
-    return '<a class="t-live" href="' + confHref(c, "schedule") + '"><small>' + esc(L("正在参会", "You're at")) + "</small><b>" + esc(title(c)) + "</b><span>" + esc(place(c)) + "</span></a>" +
+    return '<a class="t-live" href="' + confHref(c, "schedule") + '"><small>' + esc(L("正在参加", "Attending")) + "</small><b>" + esc(title(c)) + "</b><span>" + esc(place(c)) + "</span></a>" +
       '<div class="t-tiles">' + tiles.map(function (t) {
         return t[0] === "card" ? '<button type="button" class="t-tile" data-card>' + svg(t[1]) + "<b>" + esc(t[2]) + "</b><small>" + esc(t[3]) + "</small></button>"
           : '<a class="t-tile" href="' + t[0] + '">' + svg(t[1]) + "<b>" + esc(t[2]) + "</b><small>" + esc(t[3]) + "</small></a>";
@@ -189,7 +189,7 @@
       var cur = items.filter(function (i) { return Date.parse(i.start) <= now; })[0];
       var next = items.filter(function (i) { return i !== cur; }).slice(0, 3);
       function what(i) { return i.talk ? i.talk.title : L("约见", "Meeting") + (i.meeting.place ? " · " + i.meeting.place : ""); }
-      function where(i) { return i.talk ? (i.talk.room || "") : i.meeting.status === "pending" ? L("等待对方确认", "Waiting for a reply") : L("已确认", "Confirmed"); }
+      function where(i) { return i.talk ? (i.talk.room || "") : i.meeting.status === "pending" ? L("等待对方回复", "Awaiting reply") : L("已确认", "Confirmed"); }
       var html = "";
       if (cur) {
         html += '<a class="t-now" href="' + confHref(c, "schedule") + '"><small>' + esc(L("正在进行 · " + hm(cur.end) + " 结束", "Happening now · ends " + hm(cur.end))) + "</small><b>" + esc(what(cur)) + "</b><span>" + esc(where(cur)) + "</span></a>";
@@ -197,14 +197,14 @@
       var changed = items.filter(function (i) { return i.talk && i.talk.unseen && i.talk.changed; })[0];
       if (changed) {
         var ch = changed.talk.changed;
-        html += '<a class="t-alert" href="' + confHref(c, "schedule") + '"><b>' + esc(ch.status ? L("报告取消", "Cancelled.") : ch.room ? L("换会场", "Room change.") : L("时间调整", "Time change.")) + "</b> " +
+        html += '<a class="t-alert" href="' + confHref(c, "schedule") + '"><b>' + esc(ch.status ? L("报告取消", "Cancelled.") : ch.room ? L("更换会场", "Room change.") : L("时间调整", "Time change.")) + "</b> " +
           esc(ch.room ? L(hm(changed.start) + " 的报告改到 " + changed.talk.room, "Your " + hm(changed.start) + " talk moved to " + changed.talk.room + ".") : L("“" + changed.talk.title + "”改到 " + hm(changed.start), "\u201c" + changed.talk.title + "\u201d now starts at " + hm(changed.start) + ".")) + "</a>";
       }
       html += '<h2 class="t-label t-label-row"><span>' + esc(L("接下来", "Up next")) + '</span><a href="' + confHref(c, "schedule") + '">' + esc(L("完整日程", "Full schedule")) + "</a></h2>";
       html += next.length ? '<div class="t-card t-list">' + next.map(function (i) {
         return '<a class="t-row t-slot" href="' + confHref(c, "schedule") + '"><span class="t-time">' + esc(hm(i.start)) + '</span><span class="t-grow"><b>' + esc(what(i)) + "</b><small>" + esc(where(i)) + "</small></span></a>";
-      }).join("") + "</div>" : '<a class="t-card t-row t-link" href="' + confHref(c, "schedule") + '">' + svg("schedule") + '<span class="t-grow"><b>' + esc(L("收藏想听的报告", "Save the talks you want to hear")) + "</b><small>" +
-        esc(L("开始前会提醒你，换会场也会通知", "We'll remind you before each one and tell you if it moves")) + '</small></span><span class="t-chev">›</span></a>';
+      }).join("") + "</div>" : '<a class="t-card t-row t-link" href="' + confHref(c, "schedule") + '">' + svg("schedule") + '<span class="t-grow"><b>' + esc(L("收藏感兴趣的报告", "Save the talks you plan to attend")) + "</b><small>" +
+        esc(L("开始前将提醒您，会场变更时也将通知您", "You will be reminded before each talk and notified of any room change")) + '</small></span><span class="t-chev">›</span></a>';
       box.innerHTML = html;
     }).catch(function () {});
   }
@@ -220,7 +220,7 @@
     var webTab = { overview: "about", trip: "prepare" }[q.get("tab")] || q.get("tab"); // the website's tab names
     var sec = names.indexOf(q.get("sec")) >= 0 ? q.get("sec") : names.indexOf(webTab) >= 0 ? webTab :
       c._status === "live" ? "schedule" : c._status === "past" ? "discuss" : "about";
-    var labels = { about: L("概览", "Overview"), prepare: L("准备", "Prepare"), schedule: L("日程", "Schedule"), people: L("同行", "People"), discuss: L("讨论", "Discuss"), photos: L("相册", "Photos") };
+    var labels = { about: L("概览", "Overview"), prepare: L("准备", "Prepare"), schedule: L("日程", "Schedule"), people: L("同行", "Attendees"), discuss: L("讨论", "Discussion"), photos: L("相册", "Photos") };
     var strip = document.createElement("nav");
     strip.className = "ctabs";
     strip.setAttribute("role", "tablist");
@@ -242,8 +242,8 @@
       mounted[k] = true;
       if (k === "schedule") {
         if (CN.onsite && CN.onsite.schedule) CN.onsite.schedule(sched, c, { mine: q.get("view") === "mine" });
-        else sched.innerHTML = '<div class="ctab-empty">' + svg("schedule") + "<h2>" + esc(L("日程还没有发布", "The programme isn't out yet")) + "</h2><p>" +
-          esc(L("主办方公布日程后，你可以在这里收藏报告，生成自己的日程，并在报告改时间或换房间时收到提醒。", "Once the organisers publish it, save talks here to build your own schedule, and get alerts when a talk moves.")) + "</p></div>";
+        else sched.innerHTML = '<div class="ctab-empty">' + svg("schedule") + "<h2>" + esc(L("日程尚未公布", "The programme has not been published yet")) + "</h2><p>" +
+          esc(L("主办方公布日程后，您可在此收藏报告、生成个人日程，并在报告时间或会场变更时收到提醒。", "Once the organizers publish the programme, you can save talks here to build your schedule and receive alerts about changes of time or room.")) + "</p></div>";
       }
       if (k === "people") {
         if (CN.onsite && CN.onsite.people) CN.onsite.people(people, c);

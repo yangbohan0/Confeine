@@ -640,8 +640,8 @@ function createApp(opts = {}) {
     const link = `${origin}/api/verify-email?token=${tok}`;
     const sent = await sendMail({
       to: ctx.user.work_email,
-      subject: "Confeine: confirm your work email / 确认你的工作邮箱",
-      text: `${ctx.user.name}，你好：\n\n点击下面的链接确认这是你的工作邮箱（48 小时内有效）：\n${link}\n\nHi ${ctx.user.name}, confirm your work email within 48 hours:\n${link}\n`,
+      subject: "Confeine: confirm your work email / 确认您的工作邮箱",
+      text: `${ctx.user.name}，您好：\n\n请点击以下链接确认您的工作邮箱（48 小时内有效）：\n${link}\n\nDear ${ctx.user.name},\n\nPlease confirm your work email address within 48 hours:\n${link}\n`,
     });
     if (sent) return { sent: true };
     // Local development without a mail service: hand the link back so it can be opened directly.
@@ -666,7 +666,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   route("GET", "/api/email/unsubscribe", (req, res, ctx, m, query) => {
     const { u, t, k } = unsubParams(query), [zh, en] = UNSUB_KIND[k];
     const action = "/api/email/unsubscribe?" + new URLSearchParams({ u, t, k });
-    unsubPage(res, 200, `<h1>退订邮件提醒</h1><p>不再给你发送 Confeine 的${escHtml(zh)}邮件？<br><small>Stop Confeine emails about ${escHtml(en)}?</small></p>
+    unsubPage(res, 200, `<h1>退订邮件提醒</h1><p>不再向您发送 Confeine 的${escHtml(zh)}邮件？<br><small>Stop Confeine emails about ${escHtml(en)}?</small></p>
 <form method="post" action="${escHtml(action)}"><button type="submit">退订 / Unsubscribe</button></form><p><small>以后可以在 <a href="/#/me">个人设置</a> 里重新打开。You can turn them back on in settings.</small></p>`);
     return undefined;
   });
@@ -1014,7 +1014,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     q("UPDATE placeholders SET claimed_by = ? WHERE id = ?").run(ctx.user.id, p.id);
     nudge(p.created_by, { title: ctx.user.name, body: "says they are " + p.name + " in your academic lineage", data: { link: "#/friends" },
       email: { kind: "relation", actor: ctx.user.id, ref: "claim:" + p.id, link: "#/friends",
-        zh: `${ctx.user.name} 说自己就是你学术谱系里的“${p.name}”，请确认`, en: `${ctx.user.name} says they are ${p.name} in your academic lineage` } });
+        zh: `${ctx.user.name} 表示其为您学术谱系中的“${p.name}”，请确认`, en: `${ctx.user.name} says they are ${p.name} in your academic lineage` } });
     return placeholderOut(q("SELECT * FROM placeholders WHERE id = ?").get(p.id), ctx.user);
   }, true);
   // The creator turns down a claim, or the claimer withdraws it.
@@ -1103,7 +1103,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   }
   const RELATIONS = new Set(["colleague", "friend", "partner", "coauthor", "classmate", "advisor"]);
   // How a proposed relation reads to the person asked to confirm it (advisor = "you are my advisor").
-  const RELATION_ZH = { colleague: "同事", friend: "朋友", partner: "伴侣", coauthor: "合作者", classmate: "同学", advisor: "你是 TA 的导师", student: "你是 TA 的学生" };
+  const RELATION_ZH = { colleague: "同事", friend: "朋友", partner: "伴侣", coauthor: "合作者", classmate: "同学", advisor: "您是其导师", student: "您是其学生" };
   const RELATION_EN = { colleague: "colleagues", friend: "friends", partner: "partners", coauthor: "co-authors", classmate: "classmates", advisor: "you are their advisor", student: "you are their student" };
   const pair = (x, y) => (x < y ? [x, y] : [y, x]);
   // The cohort of an advisor/student link: what the link says, else the student's own from their profile.
@@ -1194,7 +1194,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       q("INSERT INTO friends (a, b, requested_by, status) VALUES (?, ?, ?, 'pending')").run(a, bb, ctx.user.id);
       nudge(other.id, { title: ctx.user.name, body: "wants to be your friend on Confeine", data: { link: "#/friends" },
         email: { kind: "friend", actor: ctx.user.id, ref: "friend:" + ctx.user.id, link: "#/friends",
-          zh: `${ctx.user.name} 想加你为好友`, en: `${ctx.user.name} wants to be your friend` } });
+          zh: `${ctx.user.name} 请求添加您为好友`, en: `${ctx.user.name} sent you a friend request` } });
     }
     if (b.relation) setRelation(ctx.user, other.id, str(b.relation, 20, "relation"), b);
     return friendView(friendRow(ctx.user.id, other.id), ctx.user.id);
@@ -1218,9 +1218,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const advisor = relation === "advisor" ? otherId : relation === "student" ? me.id : null;
     const { cohort, degree } = kind === "advisor" ? cohortDegree(extra || {}) : { cohort: null, degree: "" };
     q("UPDATE friends SET relation = ?, advisor = ?, relation_by = ?, relation_ok = 0, cohort = ?, degree = ? WHERE a = ? AND b = ?").run(kind, advisor, me.id, cohort, degree, row.a, row.b);
-    if (row.status === "accepted") nudge(otherId, { title: me.name, body: "asked you to confirm how you know each other", data: { link: "#/friends" },
+    if (row.status === "accepted") nudge(otherId, { title: me.name, body: "asked you to confirm your relationship", data: { link: "#/friends" },
       email: { kind: "relation", actor: me.id, ref: "relation:" + me.id, link: "#/friends",
-        zh: `${me.name} 请你确认你们的关系（${RELATION_ZH[relation] || relation}）`, en: `${me.name} asked you to confirm how you know each other (${RELATION_EN[relation] || relation})` } });
+        zh: `${me.name} 请您确认双方的关系（${RELATION_ZH[relation] || relation}）`, en: `${me.name} asked you to confirm your relationship (${RELATION_EN[relation] || relation})` } });
   }
   route("PUT", "/api/friends/(\\d+)/relation", async (req, res, ctx, m) => {
     const other = otherUser(m[1], ctx.user);
@@ -1253,7 +1253,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     q("INSERT INTO photo_tags (photo_id, user_id, tagged_by, status) VALUES (?, ?, ?, 'pending')").run(id, other.id, ctx.user.id);
     nudge(other.id, { title: ctx.user.name, body: "shared a photo of you two", data: { link: "#/messages" },
       email: { kind: "photo", actor: ctx.user.id, ref: "tag:" + id, link: "#/messages",
-        zh: `${ctx.user.name} 分享了你们的合照，请确认是否显示`, en: `${ctx.user.name} shared a photo of you two: confirm to show it` } });
+        zh: `${ctx.user.name} 分享了与您的合影，请确认是否显示`, en: `${ctx.user.name} shared a photo of you together. Please confirm whether to show it.` } });
     return { id, file };
   }, true);
 
@@ -1316,7 +1316,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       const invId = Number(q("SELECT last_insert_rowid() id").get().id);
       nudge(uid, { title: ctx.user.name, body: `invites you to ${c.acronym} ${c.year}`, data: { link: "#/messages" },
         email: { kind: "invite", actor: ctx.user.id, ref: "invite:" + invId, link: "#/messages",
-          zh: `${ctx.user.name} 邀请你一起参加 ${c.acronym} ${c.year}`, en: `${ctx.user.name} invites you to ${c.acronym} ${c.year}` } });
+          zh: `${ctx.user.name} 邀请您参加 ${c.acronym} ${c.year}`, en: `${ctx.user.name} invites you to ${c.acronym} ${c.year}` } });
       sent++;
     }
     return { sent, group_id: groupId };
@@ -2088,7 +2088,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     else if (self && had.status === "pending") q("UPDATE photo_tags SET status = 'approved' WHERE photo_id = ? AND user_id = ?").run(photo.id, who.id);
     if (!self && !had) nudge(who.id, { title: ctx.user.name, body: "tagged you in a conference photo", data: { link: "#/messages" },
       email: { kind: "photo", actor: ctx.user.id, ref: "tag:" + photo.id, link: "#/messages",
-        zh: `${ctx.user.name} 在一张会议照片里标记了你，请确认`, en: `${ctx.user.name} tagged you in a conference photo` } });
+        zh: `${ctx.user.name} 在一张会议照片中标记了您，请确认`, en: `${ctx.user.name} tagged you in a conference photo` } });
     return { tags: photoTags([photo.id], ctx.user)[photo.id] || [] };
   }, true);
 
