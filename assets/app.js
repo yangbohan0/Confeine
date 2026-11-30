@@ -28,10 +28,10 @@
   var phoneMq = window.matchMedia ? window.matchMedia("(max-width: 640px)") : null;
   CN.phoneWeb = function () { return !CN.APP && !!(phoneMq && phoneMq.matches); };
   var WEB_TAB_OF = { home: "conferences", conf: "conferences", discuss: "conferences", topic: "conferences", rank: "scholars", deadlines: "deadlines",
-    scholars: "scholars", tree: "scholars", suggest: "scholars", messages: "messages", friends: "me", card: "me", me: "me", login: "me", register: "me" };
+    scholars: "scholars", tree: "scholars", suggest: "scholars", messages: "messages", friends: "me", card: "me", me: "me", login: "me", register: "me", welcome: "me" };
   // Which tab a page belongs to.
   var TAB_OF = { today: "today", deadlines: "deadlines", home: "home", conf: "home", scholars: "home", rank: "home", discuss: "home", topic: "home",
-    messages: "messages", friends: "me", card: "me", me: "me", tree: "me", suggest: "me", record: "me", login: "me", register: "me" };
+    messages: "messages", friends: "me", card: "me", me: "me", tree: "me", suggest: "me", record: "me", login: "me", register: "me", welcome: "me" };
   function renderTabbar(current) {
     document.body.classList.add("in-app");
     var bar = $("#tabbar");
@@ -128,7 +128,7 @@
     var query = new URLSearchParams(qs.split("#")[0]);
     var parts = path.split("/").filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
     var name = parts[0] || "home", arg = parts.slice(1).join("/");
-    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", deadlines: "deadlines", discuss: "discuss", topic: "topic", card: "card", today: "today", record: "record" };
+    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", deadlines: "deadlines", discuss: "discuss", topic: "topic", card: "card", today: "today", record: "record", welcome: "welcome" };
     return { name: map[name] || "missing", arg: arg, query: query, path: path };
   }
 

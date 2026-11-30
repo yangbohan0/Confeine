@@ -198,6 +198,8 @@ const USER_COLUMNS = {
   cal_token: "TEXT NOT NULL DEFAULT ''",
   cfp_digest_at: "INTEGER NOT NULL DEFAULT 0",
   email_meet: "INTEGER NOT NULL DEFAULT 1",
+  // 1 from sign-up until the scholar finishes or skips the short welcome steps (#/welcome).
+  onboarding: "INTEGER NOT NULL DEFAULT 0",
   // At the conference (server/onsite.js): minutes before a saved talk or meeting to remind me (0 = off),
   // and the permanent link to my business card.
   remind_minutes: "INTEGER NOT NULL DEFAULT 10",

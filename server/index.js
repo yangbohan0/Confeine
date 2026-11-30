@@ -257,7 +257,8 @@ function createApp(opts = {}) {
   }
   // Which email reminders I get (only shown to myself), and whether the server can send email at all.
   function withEmailPrefs(u) {
-    const prefs = q(`SELECT ${Object.values(EMAIL_COLUMN).join(", ")} FROM users WHERE id = ?`).get(u.id);
+    const prefs = q(`SELECT ${Object.values(EMAIL_COLUMN).join(", ")}, onboarding FROM users WHERE id = ?`).get(u.id);
+    u.onboarding = !!prefs.onboarding; // the welcome steps after sign-up are not finished yet
     u.email_prefs = Object.fromEntries(EMAIL_KINDS.map((k) => [k, !!prefs[EMAIL_COLUMN[k]]]));
     u.email_enabled = notifier.enabled();
     return u;
@@ -450,6 +451,7 @@ function createApp(opts = {}) {
       .run(email, hashPassword(password), name, str(b.institution, 120, "institution"), str(b.field, 20, "field"),
         str(b.sub, 20, "sub"), str(b.country, 2, "country").toUpperCase(), now(), mine.cohort, mine.degree);
     const newId = Number(r.lastInsertRowid);
+    q("UPDATE users SET onboarding = 1 WHERE id = ?").run(newId); // the welcome steps come next (#/welcome)
     deadlines.seedField(newId, str(b.field, 20, "field"), str(b.sub, 20, "sub")); // new conferences in my field, by default
     q("UPDATE users SET orcid = ?, title = ?, interests = ?, bio = ?, homepage = ? WHERE id = ?")
       .run(extra.orcid, extra.title, extra.interests, extra.bio, extra.homepage, newId);
@@ -935,6 +937,57 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   // "People you may know", mainly right after sign-up: my advisor if they're already here, whoever put me
   // in their tree by name, and my advisor's other students (同门), same cohort first. Nothing here is
   // public: it only points people to each other, and any link still needs both sides to confirm.
+  /* ---------- welcome steps after sign-up (#/welcome) ----------
+     1. research fields (the cfp_fields subscriptions, PUT /api/me/cfp), 2. a few conferences to follow
+     (POST /api/conferences/:id/attend), 3. colleagues. Every step can be skipped. */
+  function parseFieldList(text) {
+    const out = [];
+    for (const part of String(text || "").split(",").slice(0, 20)) {
+      const [field, sub] = part.split(":");
+      if (FIELD_SUBS[field] && (!sub || FIELD_SUBS[field].has(sub))) out.push({ field, sub: sub || "" });
+    }
+    return out;
+  }
+  // Conferences to suggest: for the fields given, or else the fields I subscribe to (or my own field).
+  route("GET", "/api/me/recommended", (req, res, ctx, m, query) => {
+    const me = q("SELECT field, sub, country FROM users WHERE id = ?").get(ctx.user.id);
+    let fields = parseFieldList(query.get("fields"));
+    if (!fields.length) fields = q("SELECT field, sub FROM cfp_fields WHERE user_id = ?").all(ctx.user.id);
+    if (!fields.length && me.field) fields = [{ field: me.field, sub: me.sub || "" }];
+    const c = conferences();
+    const loc = c.meta.countries[query.get("loc")] ? query.get("loc") : me.country;
+    const items = search.recommend(c.index, { stats: computeStats(), countries: c.meta.countries }, { fields, loc, limit: parseInt(query.get("limit"), 10) || 12 });
+    return { items, fields };
+  }, true);
+  // Scholars to connect with: in my fields first, then people following the conferences I follow.
+  route("GET", "/api/me/colleagues", (req, res, ctx) => {
+    const me = ctx.user, block = blockedSet(me.id);
+    const linked = new Set(q("SELECT CASE WHEN a = ? THEN b ELSE a END o FROM friends WHERE a = ? OR b = ?").all(me.id, me.id, me.id).map((r) => r.o));
+    const fields = q("SELECT DISTINCT field FROM cfp_fields WHERE user_id = ?").all(me.id).map((r) => r.field);
+    const mine = q("SELECT field FROM users WHERE id = ?").get(me.id).field;
+    if (mine && !fields.includes(mine)) fields.push(mine);
+    const seen = new Set(), people = [];
+    const add = (row, why, conf) => {
+      if (!row || row.id === me.id || block.has(row.id) || linked.has(row.id) || seen.has(row.id)) return;
+      seen.add(row.id); people.push({ user: publicUser(row), why, conf: conf ? confCard(conf) : null });
+    };
+    // Shared conferences first: the most concrete reason to meet.
+    for (const r of q(`SELECT a.user_id, MIN(a.conf_id) conf, COUNT(*) n FROM attendance a JOIN attendance b ON b.conf_id = a.conf_id AND b.user_id = ?
+                       WHERE a.user_id != ? GROUP BY a.user_id ORDER BY n DESC LIMIT 40`).all(me.id, me.id)) {
+      add(q(`SELECT ${USER_COLS} FROM users u WHERE u.id = ? AND u.banned = 0`).get(r.user_id), "conference", r.conf);
+    }
+    if (fields.length) {
+      for (const row of q(`SELECT ${USER_COLS} FROM users u WHERE u.banned = 0 AND u.field IN (${fields.map(() => "?").join(",")})
+                           ORDER BY (u.country = ?) DESC, u.citations DESC, u.id DESC LIMIT 60`).all(...fields, me.country || "")) add(row, "field");
+    }
+    return { people: people.slice(0, 12) };
+  }, true);
+  // Finished or skipped: the welcome steps are not offered again.
+  route("POST", "/api/me/onboarding", (req, res, ctx) => {
+    q("UPDATE users SET onboarding = 0 WHERE id = ?").run(ctx.user.id);
+    return { onboarding: false };
+  }, true);
+
   route("GET", "/api/me/suggestions", (req, res, ctx) => {
     const me = ctx.user;
     const block = blockedSet(me.id);

@@ -1369,9 +1369,12 @@
         invite: query.get("invite") || undefined,
         advisor: f.adv_name.value.trim() ? { name: f.adv_name.value, institution: f.adv_inst.value } : undefined })
         .then(function (j) {
-          CN.toast(j.joined ? L("欢迎加入。您已报名该会议，并与邀请人成为好友。", "Welcome. You are registered for the conference and are now connected with the person who invited you.")
-            : L("欢迎加入。以下是您可能认识的学者。", "Welcome. Here are some scholars you may know."));
-          afterAuth(query, j, "/suggest?welcome=1");
+          if (j.joined) CN.toast(L("欢迎加入。您已报名该会议，并与邀请人成为好友。", "Welcome. You are registered for the conference and are now connected with the person who invited you."));
+          // A few short welcome steps first (fields, conferences, colleagues); then wherever they were heading.
+          var to = query.get("next"), q2 = new URLSearchParams();
+          if (to && to !== "/") q2.set("next", to);
+          query.delete("next");
+          afterAuth(query, j, "/welcome" + (q2.toString() ? "?" + q2.toString() : ""));
         })
         .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
     });
