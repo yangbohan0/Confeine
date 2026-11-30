@@ -1697,3 +1697,25 @@ body.sheet-open { overflow: hidden; }
 .m-web .scholar .scholar-metrics, .m-web .scholar .tags, .m-web .scholar .row-actions { display: none; }
 .m-web .scholar-top .avatar { width: 44px !important; height: 44px !important; font-size: 18px !important; }
 .m-web .scholar-sim, .m-web .scholar-going { margin: 0 0 0 56px; font-size: 12.5px; }
+
+/* ---------- phone browsers: conference header ----------
+   The picture becomes a short band; title, dates and actions sit on white below it, with the
+   two attendance buttons side by side and the website / invite links as a second, quieter row. */
+.conf-phone .conf-hero { display: block; min-height: 0; color: var(--ink); background: #fff; }
+.conf-phone .conf-hero .hero-cover { position: relative; height: 132px; }
+.conf-phone .conf-hero-shade { bottom: auto; height: 132px; background: linear-gradient(180deg, rgba(10, 20, 45, 0.35), rgba(10, 20, 45, 0.05) 60%); }
+.conf-phone .conf-hero-inner { position: static; padding: 14px 16px 16px; }
+.conf-phone .conf-hero .back { position: absolute; top: 12px; left: 16px; z-index: 2; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92); color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; }
+.conf-phone .conf-hero .chips { gap: 4px; }
+.conf-phone .conf-hero .chips .chip { font-size: 10.5px; padding: 1px 6px; }
+.conf-phone .conf-hero h1 { margin: 8px 0 4px; font-size: 1.75rem; line-height: 1.15; color: var(--ink); text-shadow: none; overflow-wrap: anywhere; }
+.conf-phone .conf-hero .conf-when { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.conf-phone .conf-hero .conf-when .pin { fill: var(--muted); }
+.conf-phone .conf-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; overflow: visible; }
+.conf-phone .conf-actions .btn { width: 100%; height: 44px; padding: 0 8px; font-size: 15px; justify-content: center; }
+.conf-phone .conf-actions .btn.glass { background: #fff; color: var(--ink); border: 1px solid var(--line); backdrop-filter: none; }
+.conf-phone .conf-actions .btn.glass.on { background: var(--blue-soft); border-color: var(--blue-soft); color: var(--blue); }
+.conf-phone .conf-hero .gen-cover text { display: none; }
+.conf-phone .conf-actions a.btn.glass, .conf-phone .conf-actions .btn.glass[data-invite-open] { height: 38px; font-size: 14px; color: var(--blue); border-color: transparent; background: var(--tint); }
+.conf-phone .ctabs { border-top: 1px solid var(--line); }
