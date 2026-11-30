@@ -501,12 +501,12 @@
     function renderGroups() {
       var gs = detail.groups;
       $("#groups").innerHTML = gs.length ? gs.map(function (g) {
-        var full = g.members.length >= g.capacity;
+        var count = g.member_count != null ? g.member_count : g.members.length, full = count >= g.capacity;
         var btn = g.joined ? '<a class="btn small" href="#/messages/' + encodeURIComponent("group:" + g.id) + '">' + esc(L("进入群聊", "Open group chat")) + '</a><button class="btn ghost small" data-leave="' + g.id + '">' + esc(L("退出", "Leave group")) + "</button>"
           : full ? '<span class="chip">' + esc(L("已满员", "Full")) + "</span>" : '<button class="btn sun small" data-join="' + g.id + '">' + esc(L("加入小组", "Join group")) + "</button>";
         var mine = g.members.filter(function (u) { return circleRole(u.id); })[0];
         var tag = mine ? '<span class="group-circle r-' + ((near.people[mine.id] || {}).role || "sibling") + '">' + esc(L(circleRole(mine.id) + "在这个组", circleRole(mine.id) + " is in this group")) + "</span>" : "";
-        return '<article class="group' + (mine ? " has-circle" : "") + '"><div class="group-top"><h3>' + esc(g.title) + tag + "</h3><span class=\"group-cap\">" + g.members.length + "/" + g.capacity + "</span></div>" +
+        return '<article class="group' + (mine ? " has-circle" : "") + '"><div class="group-top"><h3>' + esc(g.title) + tag + "</h3><span class=\"group-cap\">" + count + "/" + g.capacity + "</span></div>" +
           '<p class="group-meta">' + (g.from_city ? esc(L("出发地：", "From ") + g.from_city) : "") + (g.from_city && g.depart_date ? " · " : "") +
           (g.depart_date ? esc(L(g.depart_date + " 出发", "leaves " + g.depart_date)) : "") + "</p>" +
           (g.note ? '<p class="group-note">' + esc(g.note) + "</p>" : "") +

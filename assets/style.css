@@ -388,7 +388,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .profile-band { background: radial-gradient(50% 140% at 100% 0%, rgba(255, 214, 110, 0.55), transparent 60%), linear-gradient(170deg, var(--dawn), var(--sky)); border-bottom: 1px solid var(--line); }
 .profile-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 24px; align-items: center; padding-block: 32px; }
 .profile-head > .avatar { border-width: 4px; }
-.profile-id h1 { margin: 0; font: 700 var(--s3)/1.15 var(--serif); }
+.profile-id { min-width: 0; }
+.profile-id h1 { margin: 0; overflow-wrap: anywhere; font: 700 var(--s3)/1.15 var(--serif); }
 .profile-line { margin: 4px 0 0; font-size: 1.02rem; }
 .verified-line { margin: 8px 0 0; color: var(--blue); font-weight: 600; font-size: var(--s-1); }
 .socials { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }

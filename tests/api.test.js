@@ -91,7 +91,8 @@ test("attendance, travel groups and group chat access", async () => {
   assert.equal((await call("ann", "POST", `/api/groups/${gid}/join`)).status, 409, "group is full");
   assert.equal((await call("dan", "POST", `/api/rooms/group:${gid}/messages`, { body: "hi all" })).status, 200);
   r = await call("anon", "GET", `/api/conferences/${CONF.id}`);
-  assert.equal(r.json.groups[0].members.length, 2);
+  assert.equal(r.json.groups[0].member_count, 2); // signed-out visitors get how many, not who
+  assert.deepEqual(r.json.groups[0].members, []);
   assert.equal((await call("anon", "GET", "/api/stats")).json.conferences[CONF.id].groups, 1);
 });
 
