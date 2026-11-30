@@ -239,7 +239,7 @@
         if (gi) y += 26;
         var degs = g.people.map(function (p) { return p.degree; }), same = degs.every(function (d) { return d === degs[0]; });
         if (groups.length > 1 || g.cohort) {
-          var head = g.cohort ? L(g.cohort + " 级", "Class of " + g.cohort) + (same && degs[0] ? "  ·  " + degreeName(degs[0]) : "") : L("未填届次", "Year not given");
+          var head = g.cohort ? L(g.cohort + " 级", "Class of " + g.cohort) + (same && degs[0] ? "  ·  " + degreeName(degs[0]) : "") : L("未填写届次", "Cohort not specified");
           var yy = y + 8;
           op(function (c) { c.fillStyle = t.muted; c.font = F(t, "500", 17); c.textBaseline = "alphabetic"; spaced(c, caps(head), CX, yy, 3, "center"); });
           y += 38;
@@ -252,7 +252,7 @@
 
     if (!ns.a && !ns.st && !sibs.length) {
       var ey = y + 40;
-      op(function (c) { c.textAlign = "center"; c.fillStyle = t.muted; c.font = F(t, "italic 400", 30, true); c.fillText(L("每一条学术谱系，都从这里开始。", "Every lineage starts somewhere."), CX, ey); });
+      op(function (c) { c.textAlign = "center"; c.fillStyle = t.muted; c.font = F(t, "italic 400", 30, true); c.fillText(L("每一条学术谱系，皆源于此。", "Every lineage begins somewhere."), CX, ey); });
       y += 80;
     }
 
@@ -266,9 +266,9 @@
       drawQr(c, qr, qx, qy, qs, t.qrBox ? "#0d1424" : t.ink);
       var tw = qx - M - 60;
       c.textAlign = "left"; c.textBaseline = "alphabetic";
-      c.fillStyle = t.ink; c.font = F(t, "400", 38, true); c.fillText(fit(c, L("扫码查看完整谱系", "Explore the full lineage"), tw), M, qy + 44);
+      c.fillStyle = t.ink; c.font = F(t, "400", 38, true); c.fillText(fit(c, L("扫码查看完整谱系", "Scan to view the full lineage"), tw), M, qy + 44);
       c.fillStyle = t.muted; c.font = F(t, "400", 22);
-      wrap(c, L("看看谁和你同出一门，他们要去哪些学术会议。", "See who shares your academic roots, and which conferences they're heading to."), M, qy + 92, tw, 32, 2);
+      wrap(c, L("了解同门学者，以及他们即将参加的学术会议。", "Discover the scholars who share your academic lineage and the conferences they will attend."), M, qy + 92, tw, 32, 2);
       c.fillStyle = t.accent; c.font = F(t, "600", 20); spaced(c, qr.text.replace(/^https?:\/\//, ""), M, qy + 190, 1);
     });
     y += 56 + qs + 72;
@@ -340,13 +340,12 @@
     if (!THEMES[theme]) theme = "ivory";
     var d = document.createElement("dialog");
     d.className = "share-dialog";
-    d.innerHTML = '<div class="share-box"><div class="share-top"><h2>' + esc(L("分享学术谱系", "Share your lineage")) + '</h2><button class="linkbtn" data-close aria-label="' + esc(L("关闭", "Close")) + '">✕</button></div>' +
+    d.innerHTML = '<div class="share-box"><div class="share-top"><h2>' + esc(L("分享学术谱系", "Share your academic lineage")) + '</h2><button class="linkbtn" data-close aria-label="' + esc(L("关闭", "Close")) + '">✕</button></div>' +
       '<div class="share-themes" role="radiogroup">' + Object.keys(THEMES).map(function (k) {
         return '<button type="button" role="radio" data-theme="' + k + '" aria-checked="' + (k === theme) + '"><i style="background:' + THEMES[k].bg + ";border-color:" + THEMES[k].accent + '"></i>' + esc(L(THEMES[k].label[0], THEMES[k].label[1])) + "</button>";
       }).join("") + "</div>" +
-      '<div class="share-preview"><p class="muted">' + esc(L("正在生成…", "Drawing…")) + "</p></div>" +
-      '<p class="muted small share-hint">' + esc(L("长按图片可以保存或发给朋友（微信里也一样）。图上只有已经公开的导师、同门和学生。",
-        "Press and hold the image to save or send it. It only shows advisors, siblings and students who are already public.")) + "</p>" +
+      '<div class="share-preview"><p class="muted">' + esc(L("正在生成…", "Generating…")) + "</p></div>" +
+      '<p class="muted small share-hint">' + esc(L("长按图片即可保存或发送（微信中同样适用）。图片仅包含已公开的导师、同门及学生。", "Press and hold the image to save or send it. Only advisors, lab-mates and students who are publicly visible are shown.")) + "</p>" +
       '<div class="row-actions"><button class="btn sun" data-act="share" hidden>' + esc(L("分享", "Share")) + '</button><a class="btn" data-act="save" download="confeine-lineage.jpg">' + esc(L("保存图片", "Save image")) + "</a>" +
       '<button class="btn ghost" data-act="copy">' + esc(L("复制链接", "Copy link")) + "</button></div></div>";
     document.body.appendChild(d);
@@ -390,8 +389,8 @@
     });
     d.querySelector('[data-act="copy"]').addEventListener("click", function () {
       var done = function () { CN.toast(L("链接已复制", "Link copied")); };
-      if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, function () { prompt(L("复制这个链接", "Copy this link"), link); });
-      else prompt(L("复制这个链接", "Copy this link"), link);
+      if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, function () { prompt(L("复制链接", "Copy link"), link); });
+      else prompt(L("复制链接", "Copy link"), link);
     });
   };
   CN.shareTree.render = render; // for previews and tests

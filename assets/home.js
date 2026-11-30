@@ -49,11 +49,11 @@
     function stat(k, n, label, cls) {
       return '<button type="button" class="hstat ' + (cls || "") + '" data-hstat="' + k + '"><b>' + n + "</b><span>" + esc(label) + "</span></button>";
     }
-    return stat("live", h.live, L("场正在召开", "happening now"), "live") +
+    return stat("live", h.live, L("场正在召开", "in session"), "live") +
       stat("month", h.next30, L("场 30 天内开幕", "opening within 30 days")) +
       stat("deadline", h.deadlines30, L("个投稿即将截止", "deadlines within 30 days"), "warn") +
       stat("countries", h.countries, L("个国家和地区", "countries & regions")) +
-      stat("scholars", CN.stats.scholars || CN.data.scholars || 0, L("位学者已加入", "scholars joined"), "sun");
+      stat("scholars", CN.stats.scholars || CN.data.scholars || 0, L("位学者已加入", "scholars registered"), "sun");
   }
 
   /* ---------- filters (counts come from the server) ---------- */
@@ -75,18 +75,18 @@
     h = opt("", L("全部领域", "All fields"), sum(fc, function (k) { return k.indexOf(":") < 0; }), !state.field);
     CN.data.fields.forEach(function (fd) {
       if (fd.subs.length) {
-        h += '<optgroup label="' + esc(CN.name(fd)) + '">' + opt(fd.id, L("全部", "All of ") + CN.name(fd), fc[fd.id] || 0, state.field === fd.id) +
+        h += '<optgroup label="' + esc(CN.name(fd)) + '">' + opt(fd.id, L("全部", "All ") + CN.name(fd), fc[fd.id] || 0, state.field === fd.id) +
           fd.subs.map(function (s) { var k = fd.id + ":" + s.id; return opt(k, CN.name(s), fc[k] || 0, state.field === k); }).join("") + "</optgroup>";
       } else h += opt(fd.id, CN.name(fd), fc[fd.id] || 0, state.field === fd.id);
     });
     $("#f-field").innerHTML = h;
 
-    $("#f-status").innerHTML = [["active", L("正在召开和即将召开", "Now & upcoming")], ["live", L("正在召开", "Happening now")],
-      ["week", L("未来 7 天", "Next 7 days")], ["upcoming", L("即将召开", "Upcoming")], ["popular", L("有学者报名", "Scholars signed up")], ["all", L("全部（含已结束）", "All, including past")]]
+    $("#f-status").innerHTML = [["active", L("正在召开及即将召开", "In session and upcoming")], ["live", L("正在召开", "In session")],
+      ["week", L("未来 7 天", "Next 7 days")], ["upcoming", L("即将召开", "Upcoming")], ["popular", L("已有学者报名", "With registered attendees")], ["all", L("全部（包括已结束）", "All, including past")]]
       .map(function (s) { return opt(s[0], s[1], null, state.status === s[0]); }).join("");
     $("#f-rank").innerHTML = opt("", L("全部评级", "Any ranking"), null, !state.rank) + RANKS.map(function (r) { return opt(r[0], r[1], f.rank[r[0]] || 0, state.rank === r[0]); }).join("");
-    $("#f-sort").innerHTML = [["date", L("按开幕日期", "By date")], ["hot", L("最热门", "Most popular")], ["nearby", L("离我最近", "Nearest to me")],
-      ["deadline", L("按投稿截止", "By deadline")], ["popular", L("按参会学者影响力", "By attendee prestige")]]
+    $("#f-sort").innerHTML = [["date", L("按开幕日期", "By date")], ["hot", L("最受关注", "Most followed")], ["nearby", L("距离最近", "Nearest")],
+      ["deadline", L("按投稿截止", "By deadline")], ["popular", L("按参会学者学术影响力", "By attendee academic impact")]]
       .map(function (s) { return opt(s[0], s[1], null, state.sort === s[0]); }).join("");
     $("#f-open").checked = state.open;
     if (document.activeElement !== $("#f-q")) $("#f-q").value = state.q;
@@ -130,7 +130,7 @@
   /* ---------- wall ---------- */
   function avatarsStack(c) {
     var st = CN.stats.conferences[c.id] || {};
-    if (!st.going && !st.interested) return '<span class="be-first">' + esc(L("成为第一个关注的学者", "Be the first scholar to follow")) + "</span>";
+    if (!st.going && !st.interested) return '<span class="be-first">' + esc(L("成为第一位关注的学者", "Be the first scholar to follow")) + "</span>";
     var heat = (st.going || 0) + (st.interested || 0);
     var parts = [];
     if (st.going) parts.push(L(st.going + " 人参加", st.going + " going"));
@@ -142,7 +142,7 @@
     var st = CN.stats.conferences[c.id] || {};
     var s = CN.parseDay(c.start);
     var badge = '<span class="datebadge"><small>' + esc(CN.lang === "zh" ? (s.getMonth() + 1) + "月" : CN.MON[s.getMonth()]) + "</small><b>" + s.getDate() + "</b></span>";
-    var status = c._status === "live" ? '<span class="live-pill">' + esc(L("正在召开", "Live now")) + "</span>" : "";
+    var status = c._status === "live" ? '<span class="live-pill">' + esc(L("正在召开", "In session")) + "</span>" : "";
     var mine = CN.myAttendance[c.id];
     var followBtn = c._status !== "past" ? '<button type="button" class="follow' + (mine ? " on" : "") + '" data-follow="' + esc(c.id) + '" aria-pressed="' + !!mine + '">' +
       esc(mine === "going" ? L("✓ 会参加", "✓ Going") : mine ? L("★ 已关注", "★ Following") : L("☆ 感兴趣", "☆ Interested")) + "</button>" : "";
@@ -196,8 +196,8 @@
     if (!results.total) {
       var fid = state.field && state.field.split(":")[0];
       var fieldEmpty = fid && !results.facets.field[fid];
-      wall.innerHTML = '<div class="empty"><h3>' + esc(fieldEmpty ? L("这个领域的会议正在收录中", "Conferences in this field are being added") : L("没有符合条件的会议", "No conferences match")) +
-        "</h3><p>" + esc(L("放宽筛选条件试试；如果你知道这个领域的会议，欢迎提交。", "Try loosening the filters, or submit a conference you know.")) +
+      wall.innerHTML = '<div class="empty"><h3>' + esc(fieldEmpty ? L("该领域的会议正在收录中", "Conferences in this field are being added") : L("没有符合条件的会议", "No matching conferences")) +
+        "</h3><p>" + esc(L("请尝试放宽筛选条件；如您了解该领域的会议，欢迎提交。", "Try broadening the filters, or submit a conference in this field.")) +
         '</p><div class="row-actions"><button type="button" class="btn ghost" data-reset="1">' + esc(L("清除筛选", "Clear filters")) +
         '</button><a class="btn" href="' + CN.SUBMIT_URL + '">' + esc(L("提交会议", "Submit a conference")) + "</a></div></div>";
       return;
@@ -205,7 +205,7 @@
     var rest = results.total - list.length, more = "";
     if (results.locked) {
       more = '<div class="more-wrap locked-more"><p>' + esc(L("还有 " + rest + " 场会议，注册后即可查看全部，并关注、结伴、和学者交流。", rest + " more conferences. Join free to see them all, follow conferences and meet scholars.")) +
-        '</p><a class="btn sun" href="#/register?next=' + encodeURIComponent(location.hash.slice(1) || "/") + '">' + esc(L("免费注册", "Join free")) + '</a><a class="btn ghost" href="#/login">' + esc(L("登录", "Sign in")) + "</a></div>";
+        '</p><a class="btn sun" href="#/register?next=' + encodeURIComponent(location.hash.slice(1) || "/") + '">' + esc(L("免费注册", "Create a free account")) + '</a><a class="btn ghost" href="#/login">' + esc(L("登录", "Sign in")) + "</a></div>";
     } else if (results.page < results.pages) {
       more = '<div class="more-wrap"><button type="button" class="btn ghost" data-more="1">' + esc(L("再看 " + Math.min(PAGE, rest) + " 场", "Show " + Math.min(PAGE, rest) + " more")) + "</button></div>";
     }
@@ -224,7 +224,7 @@
   function loadExtras() {
     CN.api("GET", "/api/leaderboard?metric=citations").then(function (j) {
       var box = $("#fame"); if (!box) return;
-      if (!j.users.length) { box.innerHTML = '<p class="muted">' + esc(L("还没有学者导入学术成果。登录后在个人资料里一键导入，即可上榜。", "No one has imported their publications yet. Import yours from your profile to appear here.")) + "</p>"; return; }
+      if (!j.users.length) { box.innerHTML = '<p class="muted">' + esc(L("暂无学者导入学术成果。登录后可在个人资料中导入，即可进入排行榜。", "No scholars have imported their publications yet. Import yours from your profile to be listed.")) + "</p>"; return; }
       box.innerHTML = '<ol class="fame-list">' + j.users.slice(0, 6).map(function (u) {
         return '<li><a href="#/u/' + u.id + '"><span class="fame-rank">' + u.rank + "</span>" + CN.avatar(u, 40) +
           '<span class="fame-who"><b>' + esc(u.name) + "</b><small>" + esc(CN.userLine(u) || CN.fieldName(u.field, u.sub)) + "</small></span>" +
@@ -253,10 +253,10 @@
     var box = $("#strips"); if (!box) return;
     var hot = CN.highlights.hot || [], near = CN.highlights.near || [], here = CN.location();
     var html = "";
-    if (hot.length) html += '<div class="strip"><div class="strip-head"><h2>' + CN.FLAME + esc(L("热门会议", "Popular right now")) + '</h2><span class="muted small">' +
-      esc(L("按学者的关注和报名人数，最近的关注权重更高", "By scholars following and going, recent interest counts more")) + '</span><button type="button" class="linkbtn small" data-hotall="1">' + esc(L("查看全部", "See all")) + '</button></div><div class="strip-row">' + hot.map(mini).join("") + "</div></div>";
-    if (near.length && here) html += '<div class="strip"><div class="strip-head"><h2>' + esc(L("你附近的会议 · ", "Near you · ") + CN.countryName(here)) + '</h2><button type="button" class="linkbtn small" data-nearall="1">' +
-      esc(L("查看全部", "See all")) + '</button></div><div class="strip-row">' + near.map(mini).join("") + "</div></div>";
+    if (hot.length) html += '<div class="strip"><div class="strip-head"><h2>' + CN.FLAME + esc(L("热门会议", "Most followed conferences")) + '</h2><span class="muted small">' +
+      esc(L("按学者关注和报名人数排序，近期关注权重更高", "Ranked by followers and registered attendees, with recent interest weighted higher")) + '</span><button type="button" class="linkbtn small" data-hotall="1">' + esc(L("查看全部", "View all")) + '</button></div><div class="strip-row">' + hot.map(mini).join("") + "</div></div>";
+    if (near.length && here) html += '<div class="strip"><div class="strip-head"><h2>' + esc(L("您附近的会议 · ", "Near you · ") + CN.countryName(here)) + '</h2><button type="button" class="linkbtn small" data-nearall="1">' +
+      esc(L("查看全部", "View all")) + '</button></div><div class="strip-row">' + near.map(mini).join("") + "</div></div>";
     box.innerHTML = html;
     box.hidden = !html;
   }
@@ -308,12 +308,11 @@
     if (phone) return phoneHome(view);
     view.innerHTML =
       '<section class="hero"><div class="sunrays" aria-hidden="true"></div><div class="wrap hero-grid">' +
-      '<div class="hero-copy"><p class="eyebrow">' + esc(L("此时此刻 · ", "Right now · ") + (CN.lang === "zh" ? d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日" : CN.MON[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear())) + "</p>" +
-      "<h1>" + L("让每一场学术会议，<br>都遇见同行的人", "Every conference,<br>better with your peers") + "</h1>" +
-      '<p class="lede">' + esc(L("全球学术会议一站查看。找到值得去的会议，看看哪些学者也会去，再约上研究方向相近的人一起出发。",
-        "Every academic conference in one place. Find the ones worth attending, see which scholars are going, and travel with people who share your research.")) + "</p>" +
-      '<form class="hero-search" id="hero-search" role="search"><input id="f-q" type="search" autocomplete="off" placeholder="' + esc(L("搜索会议、城市或领域，如 CVPR、东京、安全", "Search conferences, cities or fields, e.g. CVPR, Tokyo, security")) + '">' +
-      '<button class="btn sun" type="submit">' + esc(L("找会议", "Search")) + "</button></form>" +
+      '<div class="hero-copy"><p class="eyebrow">' + esc(L("正在进行 · ", "In session · ") + (CN.lang === "zh" ? d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日" : CN.MON[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear())) + "</p>" +
+      "<h1>" + L("汇聚全球学术会议，<br>连接每一位同行", "The world's academic conferences,<br>and the people attending them") + "</h1>" +
+      '<p class="lede">' + esc(L("一站式查询全球学术会议。了解值得参加的会议及参会学者，并与研究方向相近的同行结伴前往。", "Academic conferences worldwide in one place. Identify the meetings worth attending, see which scholars will be there, and travel with colleagues in your field.")) + "</p>" +
+      '<form class="hero-search" id="hero-search" role="search"><input id="f-q" type="search" autocomplete="off" placeholder="' + esc(L("搜索会议、城市或领域，如 CVPR、东京、网络安全", "Search by conference, city or field, e.g. CVPR, Tokyo, security")) + '">' +
+      '<button class="btn sun" type="submit">' + esc(L("搜索", "Search")) + "</button></form>" +
       '<div class="hero-stats">' + heroStats() + "</div></div>" +
       '<div class="postcards" aria-label="' + esc(L("近期会议", "Upcoming conferences")) + '">' + heroCards() + "</div>" +
       "</div></section>" +
@@ -324,26 +323,26 @@
       '<label class="f"><span>' + esc(L("研究领域", "Field")) + '</span><select id="f-field"></select></label>' +
       '<label class="f"><span>' + esc(L("状态", "Status")) + '</span><select id="f-status"></select></label>' +
       '<label class="f"><span>' + esc(L("评级", "Ranking")) + '</span><select id="f-rank"></select></label>' +
-      '<label class="f f-check"><input id="f-open" type="checkbox"><span>' + esc(L("仍可投稿", "Still open for papers")) + "</span></label></div>" +
-      '<div class="loc-row"><span class="label">' + esc(L("我在", "I'm in")) + '</span><select id="f-loc" aria-label="' + esc(L("所在地", "Location")) + '"></select>' +
-      '<span class="muted small">' + esc(L("用来推荐你附近的会议", "Used to show conferences near you")) + "</span></div>" +
+      '<label class="f f-check"><input id="f-open" type="checkbox"><span>' + esc(L("征稿中", "Accepting submissions")) + "</span></label></div>" +
+      '<div class="loc-row"><span class="label">' + esc(L("所在地", "My location")) + '</span><select id="f-loc" aria-label="' + esc(L("所在地", "Location")) + '"></select>' +
+      '<span class="muted small">' + esc(L("用于推荐您附近的会议", "Used to recommend conferences near you")) + "</span></div>" +
       '<div class="months-head"><span class="label">' + esc(L("按月份查看", "Browse by month")) + '</span><button type="button" class="linkbtn" id="month-clear" hidden>' + esc(L("全部月份", "All months")) + "</button></div>" +
       '<div class="months-scroll"><div class="months" id="months"></div></div>' +
       "</div></section>" +
 
       '<section class="wrap strips" id="strips"></section>' +
       '<div class="wrap home-grid">' +
-      '<section class="wall-section"><div class="section-head"><h2>' + esc(L("会议墙", "Conference wall")) + '</h2><p id="wall-summary" class="muted"></p>' +
+      '<section class="wall-section"><div class="section-head"><h2>' + esc(L("全部会议", "All conferences")) + '</h2><p id="wall-summary" class="muted"></p>' +
       '<label class="sort"><span>' + esc(L("排序", "Sort")) + '</span><select id="f-sort"></select></label></div><div class="wall" id="wall"></div></section>' +
       '<aside class="home-side">' +
-      '<section class="panel fame"><div class="panel-head"><h2>' + esc(L("学术名人堂", "Hall of fame")) + '</h2><a href="#/rank">' + esc(L("完整排行榜", "Full leaderboard")) + "</a></div>" +
-      '<p class="muted small">' + esc(L("按总被引次数排名，数据来自 OpenAlex 开放学术数据库", "Ranked by total citations from the OpenAlex open database")) + '</p><div id="fame"><p class="muted">…</p></div></section>' +
-      '<section class="panel invite"><h2>' + esc(L("你的学术名片", "Your academic card")) + "</h2><p>" +
-      esc(L("导入论文和引用，标记要去的会议。名气越大，越多同行会因为你而来。", "Import your papers and citations, and mark the conferences you'll attend. The more known you are, the more peers will follow.")) + "</p>" +
-      (CN.me ? '<a class="btn sun block" href="#/me">' + esc(L("完善我的资料", "Complete my profile")) + "</a>" : '<a class="btn sun block" href="#/register">' + esc(L("免费注册", "Join free")) + "</a>") + "</section>" +
+      '<section class="panel fame"><div class="panel-head"><h2>' + esc(L("学者排行", "Leading scholars")) + '</h2><a href="#/rank">' + esc(L("完整排行榜", "Full leaderboard")) + "</a></div>" +
+      '<p class="muted small">' + esc(L("按总被引次数排名，数据来源于 OpenAlex 开放学术数据库", "Ranked by total citations, based on the OpenAlex open database")) + '</p><div id="fame"><p class="muted">…</p></div></section>' +
+      '<section class="panel invite"><h2>' + esc(L("您的学术名片", "Your academic profile")) + "</h2><p>" +
+      esc(L("导入论文与引用数据，并标注计划参加的会议，便于同行了解您的研究与行程。", "Import your publications and citations, and mark the conferences you plan to attend, so that colleagues can follow your work.")) + "</p>" +
+      (CN.me ? '<a class="btn sun block" href="#/me">' + esc(L("完善我的资料", "Complete my profile")) + "</a>" : '<a class="btn sun block" href="#/register">' + esc(L("免费注册", "Create a free account")) + "</a>") + "</section>" +
       "</aside></div>" +
 
-      '<section class="wrap moments" id="moments" hidden><div class="section-head"><h2>' + esc(L("学术现场", "From the venues")) + '</h2><p class="muted">' + esc(L("学者们上传的会场照片和海报", "Photos and posters shared by scholars")) + '</p></div><div class="moments-grid" id="moments-grid"></div></section>';
+      '<section class="wrap moments" id="moments" hidden><div class="section-head"><h2>' + esc(L("会议现场", "At the venue")) + '</h2><p class="muted">' + esc(L("学者上传的会场照片与海报", "Venue photos and posters shared by scholars")) + '</p></div><div class="moments-grid" id="moments-grid"></div></section>';
 
     renderFilters(); runSearch(false); loadExtras(); renderStrips(); renderLoc();
     wire(view);
@@ -374,10 +373,10 @@
         e.preventDefault();
         if (!CN.requireLogin()) return;
         var id = fb.dataset.follow, cur = CN.myAttendance[id];
-        if (cur === "going" && !confirm(L("你已报名参加这场会议。取消关注会同时取消参加，确定吗？", "You're going to this conference. Unfollowing also removes \u201cI'm going\u201d. Continue?"))) return;
+        if (cur === "going" && !confirm(L("您已报名参加该会议。取消关注将同时取消报名，是否继续？", "You are registered as attending this conference. Unfollowing will also remove your attendance. Continue?"))) return;
         CN.api("POST", "/api/conferences/" + encodeURIComponent(id) + "/attend", { status: cur ? null : "interested" }).then(function (j) {
           if (j.status) CN.myAttendance[id] = j.status; else delete CN.myAttendance[id];
-          CN.toast(j.status ? L("已关注，这场会议的热度 +1", "Following. This conference just got hotter.") : L("已取消关注", "Unfollowed"));
+          CN.toast(j.status ? L("已关注该会议", "You are now following this conference") : L("已取消关注", "Unfollowed"));
           return CN.refreshStats();
         }).then(function () { renderWall(); renderStrips(); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
         return;
