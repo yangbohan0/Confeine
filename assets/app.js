@@ -146,6 +146,7 @@
     if (fn) fn(view, r.query, r.arg);
     else view.innerHTML = '<div class="wrap page"><div class="empty"><h3>' + esc(L("页面不存在", "Page not found")) + '</h3><div class="row-actions"><a class="btn" href="#/">' + esc(L("返回会议列表", "Back to conferences")) + "</a></div></div></div>";
     if (lastPath !== r.path || r.name !== "home") window.scrollTo(0, 0);
+    if (lastPath !== (r.name === "home" ? "home" : r.path)) CN.track("view", { page: r.name });
     lastPath = r.name === "home" ? "home" : r.path;
   }
 

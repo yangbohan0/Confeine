@@ -429,6 +429,29 @@
     people: ["注册后即可查看参会学者", "Create a free account to view attendees"],
     link: ["注册后即可访问", "Create a free account to continue"],
   };
+  /* Self-hosted visitor statistics (server/analytics.js): no cookies and no identifiers. The first page of a visit
+     also sends where it came from (the referring site's address, or a ?ref= / utm_source tag on our link), and that
+     source and the last locked button a guest tried are kept in this tab only, to credit a sign-up. */
+  function sessGet(k) { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function sessSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* private mode */ } }
+  var tracked = false;
+  CN.track = function (e, extra) {
+    var b = Object.assign({ e: e }, extra || {});
+    if (e === "view") {
+      b.p = CN.APP ? "app" : window.matchMedia && window.matchMedia("(max-width: 640px)").matches ? "mweb" : "web";
+      if (!tracked) {
+        tracked = true;
+        var qs = new URLSearchParams(location.search), tag = qs.get("ref") || qs.get("utm_source") || "";
+        b.ref = CN.APP ? "" : document.referrer || ""; b.src = tag;
+        if (!sessGet("confeine.src")) sessSet("confeine.src", tag || b.ref || "-");
+      }
+    }
+    if (e === "gate") sessSet("confeine.via", b.reason || "link");
+    CN.api("POST", "/api/t", b).catch(function () { /* statistics never get in the way */ });
+  };
+  // Sent with a new account: which locked button (if any) and which first-visit source led to it.
+  CN.signupSource = function () { var s = sessGet("confeine.src"); return { via: sessGet("confeine.via") || undefined, src: s && s !== "-" ? s : undefined }; };
+
   CN.joinPrompt = function (reason) {
     var old = document.querySelector(".join-dialog"); if (old) old.remove();
     var next = encodeURIComponent(location.hash.slice(1) || "/");
@@ -448,7 +471,11 @@
       '<a class="btn sun block" href="#/register?next=' + next + '" data-join-go>' + esc(L("免费注册", "Create a free account")) + "</a>" +
       '<p class="muted small center">' + esc(L("已有账号？", "Already registered? ")) + '<a href="#/login?next=' + next + '" data-join-go>' + esc(L("登录", "Sign in")) + "</a></p></form>";
     document.body.appendChild(d);
-    d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-join-go]")) d.close(); });
+    d.addEventListener("click", function (e) {
+      var go = e.target.closest && e.target.closest("[data-join-go]");
+      if (go && /register/.test(go.getAttribute("href"))) CN.track("gate_go", { reason: reason || "link" });
+      if (e.target === d || go) d.close();
+    });
     d.addEventListener("close", function () { d.remove(); });
     d.showModal();
   };
@@ -457,6 +484,7 @@
     var g = e.target.closest && e.target.closest("[data-gate]");
     if (!g || CN.me) return;
     e.preventDefault(); e.stopPropagation();
+    CN.track("gate", { reason: g.dataset.gate });
     CN.joinPrompt(g.dataset.gate);
   }, true);
 })();

@@ -95,6 +95,8 @@
       [L("Cookie", "Cookies"), [
         L("我们只使用一个登录所必需的 Cookie，不使用广告或跟踪 Cookie。你的语言和所在地偏好保存在你自己的浏览器中。",
           "We use one cookie, needed to keep you signed in, and no advertising or tracking cookies. Your language and location preferences are stored in your own browser."),
+        L("我们自行统计网站的使用情况，不使用第三方统计服务。访客按当天轮换的匿名标识去重，次日即删除；我们只保留每日汇总数字（例如访问人数、来源网站的域名、注册人数），不保留 IP 地址，也不用于识别个人。",
+          "We measure use of the site ourselves, without third-party analytics. Visits are counted once a day using an anonymous identifier that changes daily and is deleted the next day. We keep only daily totals (such as the number of visitors, the domain of the referring site and the number of registrations), never IP addresses, and do not use them to identify anyone."),
       ]],
       [L("你的权利", "Your rights"), [
         L("根据马来西亚《个人数据保护法》、欧盟 GDPR 等适用法律，你有权访问、更正、导出和删除你的个人数据，也可以反对某些处理。请联系 " + CONTACT + "。",
