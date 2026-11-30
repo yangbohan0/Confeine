@@ -1,7 +1,8 @@
-/* Welcome steps after sign-up (#/welcome, ?step=1..3).
+/* Welcome steps after sign-up (#/welcome, ?step=1..4).
  *   1. Research fields   subscribes to new conferences in those fields (PUT /api/me/cfp)
  *   2. Conferences       follow a few suggested conferences ("interested"), so Home and Deadlines have content
  *   3. Colleagues        advisor, lab-mates and scholars in the same fields; requests need their confirmation
+ *   4. What Confeine does  a short tour of the main tools, before, during and after a conference, each a link
  * Every step can be skipped; "Skip for now" ends the steps (POST /api/me/onboarding).
  * The same page serves the website, phone browsers and the app (layout by CSS).
  */
@@ -19,10 +20,10 @@
 
   CN.views.welcome = function (view, query) {
     if (!CN.me) { location.hash = "#/login?next=" + encodeURIComponent("/welcome"); return; }
-    var step = Math.min(3, Math.max(1, parseInt(query.get("step"), 10) || 1));
+    var step = Math.min(4, Math.max(1, parseInt(query.get("step"), 10) || 1));
     var next = query.get("next") || "";
     if (next.charAt(0) !== "/" || next.indexOf("/welcome") === 0) next = "/";
-    var steps = [L("研究方向", "Research fields"), L("关注会议", "Conferences"), L("同行", "Colleagues")];
+    var steps = [L("研究方向", "Research fields"), L("关注会议", "Conferences"), L("同行", "Colleagues"), L("功能一览", "What you can do")];
     function go(n) {
       var p = new URLSearchParams(); p.set("step", n); if (next !== "/") p.set("next", next);
       location.hash = "#/welcome?" + p.toString();
@@ -31,31 +32,34 @@
       [L("您的研究方向", "Your research fields"), L("请选择一个或多个方向。我们将据此推荐会议，并在这些方向有新会议发布时通知您。", "Select one or more fields. We will recommend conferences accordingly and let you know when new conferences in these fields are announced.")],
       [L("关注几场会议", "Follow a few conferences"), L("建议关注两至三场。关注的会议将显示在首页，其投稿截止日期将进入您的截稿日历。", "We suggest two or three. Conferences you follow appear on your home page, and their submission deadlines are added to your deadline calendar.")],
       [L("与同行建立联系", "Connect with colleagues"), L("找到您的导师、同门及研究方向相近的学者。所有好友请求与关系标注均需对方确认。", "Find your advisor, lab-mates and scholars in your field. Every friend request and relationship label requires the other person's confirmation.")],
+      [L("Confeine 能为您做什么", "What you can do on Confeine"), L("从投稿到会后交流，参会的每个环节都可以在这里完成。点击任意一项即可开始使用。", "From submission to the discussion after the event, every stage of attending a conference can be handled here. Select any item to begin.")],
     ][step - 1];
     view.innerHTML = '<section class="welcome"><div class="sunrays" aria-hidden="true"></div><div class="wl-card">' +
       '<div class="wl-top"><ol class="wl-steps" aria-label="' + esc(L("步骤", "Steps")) + '">' + steps.map(function (s, i) {
         var n = i + 1;
         return '<li class="' + (n < step ? "done" : n === step ? "on" : "") + '"' + (n === step ? ' aria-current="step"' : "") + "><span>" + (n < step ? "✓" : n) + "</span><b>" + esc(s) + "</b></li>";
       }).join("") + '</ol><button type="button" class="linkbtn wl-later" data-wl-later="1">' + esc(L("稍后再说", "Skip for now")) + "</button></div>" +
-      '<header class="wl-head"><p class="eyebrow">' + esc(L("第 " + step + " 步，共 3 步", "Step " + step + " of 3")) + "</p><h1>" + esc(title[0]) + '</h1><p class="muted">' + esc(title[1]) + "</p></header>" +
+      '<header class="wl-head"><p class="eyebrow">' + esc(L("第 " + step + " 步，共 4 步", "Step " + step + " of 4")) + "</p><h1>" + esc(title[0]) + '</h1><p class="muted">' + esc(title[1]) + "</p></header>" +
       '<div class="wl-body" id="wl-body"><div class="boot small"><span class="boot-sun"></span></div></div>' +
       '<footer class="wl-foot">' + (step > 1 ? '<button type="button" class="btn ghost" data-wl-back="1">' + esc(L("上一步", "Back")) + "</button>" : "<span></span>") +
       '<span class="wl-note" id="wl-note"></span>' +
-      '<span class="wl-actions">' + (step < 3 ? '<button type="button" class="linkbtn" data-wl-skip="1">' + esc(L("跳过此步", "Skip this step")) + "</button>" : "") +
-      '<button type="button" class="btn sun" id="wl-next">' + esc(step < 3 ? L("继续", "Continue") : L("完成", "Finish")) + "</button></span></footer>" +
+      '<span class="wl-actions">' + (step < 4 ? '<button type="button" class="linkbtn" data-wl-skip="1">' + esc(L("跳过此步", "Skip this step")) + "</button>" : "") +
+      '<button type="button" class="btn sun" id="wl-next">' + esc(step < 4 ? L("继续", "Continue") : L("开始使用", "Get started")) + "</button></span></footer>" +
       "</div></section>";
     document.body.classList.add("wl-open");
     CN.cleanup.push(function () { document.body.classList.remove("wl-open"); });
 
-    var save = [fieldsStep, confsStep, peopleStep][step - 1](view);
+    var save = [fieldsStep, confsStep, peopleStep, tourStep][step - 1](view);
     view.addEventListener("click", function (e) {
       if (e.target.closest("[data-wl-later]")) { finish(next); return; }
+      var t = e.target.closest("[data-wl-go]");
+      if (t) { e.preventDefault(); finish(t.dataset.wlGo); return; }
       if (e.target.closest("[data-wl-back]")) { go(step - 1); return; }
       if (e.target.closest("[data-wl-skip]")) { go(step + 1); return; }
       if (e.target.closest("#wl-next")) {
         var b = $("#wl-next"); b.disabled = true;
         Promise.resolve(save()).then(function () {
-          if (step < 3) go(step + 1);
+          if (step < 4) go(step + 1);
           else { CN.toast(L("设置完成。以下是为您推荐的会议。", "All set. Here are the conferences recommended for you.")); finish(next); }
         }).catch(function (err) { b.disabled = false; CN.toast(CN.errText(err), "bad"); });
       }
@@ -188,6 +192,59 @@
       }).catch(function (err) { b.disabled = false; CN.toast(CN.errText(err), "bad"); });
     });
     return function () { return CN.refreshStats ? CN.refreshStats() : null; };
+  }
+
+  /* ---------- 4. what Confeine does ---------- */
+  // Links into the real pages; conference tools open on the first conference the scholar follows.
+  var TI = {
+    flag: '<path d="M6 21V4M6 4h11l-2.5 4L17 12H6"/>',
+    plane: '<path d="M3 13.5 21 6l-4.5 14-4-6-6 3 1-4.5z"/><path d="m12.5 14 4-5"/>',
+    group: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.8 14.2c2.4-.2 4.3 1.3 4.8 4.3"/>',
+    cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4M8 14h3"/>',
+    pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+    card: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 15.6c.6-1.4 1.6-2 2.7-2s2.1.6 2.7 2M14 10h4M14 13.5h3"/>',
+    talk: '<path d="M4 5.5h16v10H9l-4.5 3.5V15.5H4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+    photo: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><circle cx="9" cy="10.5" r="1.8"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/>',
+    chart: '<path d="M5 20V10M10 20V5M15 20v-7M20 20v-4M3.5 20h18"/>',
+    tree: '<circle cx="12" cy="5.5" r="2.3"/><circle cx="6" cy="18.5" r="2.3"/><circle cx="18" cy="18.5" r="2.3"/><path d="M12 8v4M6 16v-2h12v2"/>',
+    pen: '<path d="M4 20h4l10-10-4-4L4 16z"/><path d="m13 7 4 4"/>',
+    people: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.8 7-5.8s6.2 2 7 5.8"/>',
+  };
+  function tourStep() {
+    var ids = Object.keys(CN.myAttendance || {}).map(function (id) { return CN.byId[id]; })
+      .filter(function (c) { return c && c.end >= CN.today; }).sort(function (a, b) { return a.start.localeCompare(b.start); });
+    var c = ids[0], conf = c ? "/c/" + encodeURIComponent(c.id) : "", cname = c ? c.acronym + " " + c.year : "";
+    function at(tab) { return conf ? conf + (tab ? "?tab=" + tab : "") : "/"; }
+    var groups = [
+      [L("会前", "Before"), [
+        ["flag", L("截稿日历与提醒", "Deadline calendar"), L("关注会议的投稿截止提前 7 天和 1 天提醒，可同步到 Google、Apple、Outlook 日历。", "Reminders 7 days and 1 day before each deadline, synced to Google, Apple or Outlook Calendar."), "/deadlines"],
+        ["plane", L("出行准备", "Travel planning"), L("签证办理入口与时间线、邀请函申请邮件、预算估算、住宿搜索与参会者拼房。", "Visa guidance and timeline, invitation-letter requests, budget estimates, lodging and room sharing."), at("trip")],
+        ["group", L("结伴参会", "Travel together"), L("查看同行、导师和同门要去哪些会议，组建结伴小组，或邀请同事一同参会。", "See where colleagues, advisors and lab-mates are going, form a travel group or invite colleagues."), conf || "/"],
+      ]],
+      [L("会中", "During"), [
+        ["cal", L("我的日程", "My schedule"), L("收藏要听的报告，开始前提醒；换会场或改时间时即时通知。", "Save the talks you want to attend, with reminders and notice of any room or time change."), at("schedule")],
+        ["pin", L("在场学者与约见", "Who is here and meetings"), L("查看正在会场的学者，发起约见并商定时间地点。", "See which scholars are at the venue and arrange to meet."), at("people")],
+        ["card", L("电子名片", "Digital business card"), L("现场扫码即可互换名片并添加好友，无需纸质名片。", "Exchange cards and connect by scanning a QR code, without paper cards."), "/card"],
+      ]],
+      [L("会后", "After"), [
+        ["talk", L("报告讨论区", "Talk discussions"), L("每个报告有独立讨论帖：下载讲稿、提问，报告人可亲自回答。", "Each talk has its own thread: download slides and ask questions the speaker can answer."), conf ? "/discuss/" + encodeURIComponent(c.id) : "/"],
+        ["photo", L("现场相册", "Conference photos"), L("上传会场照片与海报，标记照片中的同行，经本人确认后显示。", "Share venue photos and posters, and tag colleagues once they confirm."), conf || "/"],
+      ]],
+      [L("学术身份", "Your academic profile"), [
+        ["chart", L("学者主页与影响力", "Profile and impact"), L("从 OpenAlex 导入论文与引用，进入学者排行榜，查找研究方向相近的同行。", "Import publications and citations from OpenAlex, join the leaderboard and find scholars with similar work."), "/me?part=import"],
+        ["tree", L("学术谱系", "Academic Lineage"), L("导师与学生关系经双方确认后形成谱系，可分享为图片。", "Advisor and student links confirmed by both sides form your lineage, which you can share as an image."), "/tree/" + CN.me.id],
+        ["pen", L("投稿辅导", "Submission support"), L("在会议页提交咨询，获取论文投稿方面的建议。", "Ask for advice on preparing your submission from the conference page."), conf || "/"],
+      ]],
+    ];
+    $("#wl-body").innerHTML = (c ? '<p class="wl-tour-note muted small">' + esc(L("会议相关功能将以您关注的 " + cname + " 为例打开。", "Conference tools will open with " + cname + ", which you follow, as an example.")) + "</p>" : "") +
+      groups.map(function (g) {
+        return '<section class="wl-tour"><h2>' + esc(g[0]) + '</h2><div class="wl-tour-grid">' + g[1].map(function (f) {
+          return '<a class="wl-feat" href="#' + esc(f[3]) + '" data-wl-go="' + esc(f[3]) + '"><span class="wl-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + TI[f[0]] + "</svg></span>" +
+            "<span><b>" + esc(f[1]) + "</b><small>" + esc(f[2]) + '</small></span><i aria-hidden="true">›</i></a>';
+        }).join("") + "</div></section>";
+      }).join("");
+    $("#wl-note").textContent = "";
+    return function () { return null; };
   }
 
   /* ---------- 3. colleagues ---------- */
