@@ -259,8 +259,8 @@
       '<div class="conf-actions" id="att-actions"></div></div></section>' +
       '<div class="wrap conf-grid"><div class="conf-main">' +
       '<section class="panel invite-panel" id="invite-panel" hidden></section>' +
-      (c._status !== "past" && c.mode !== "online" && CN.tripPanel ? '<section class="panel trip-panel" id="trip-panel"></section>' : "") +
-      '<section class="panel" id="groups-panel"><div class="panel-head"><h2>' + esc(L("结伴同行", "Travel together")) + "</h2>" +
+      (c._status !== "past" && c.mode !== "online" && CN.tripPanel ? '<section class="panel trip-panel" id="trip-panel" data-sec="prepare"></section>' : "") +
+      '<section class="panel" id="groups-panel" data-sec="prepare"><div class="panel-head"><h2>' + esc(L("结伴同行", "Travel together")) + "</h2>" +
       '<button class="btn sun small" type="button" id="new-group-btn">' + esc(L("发起结伴", "Start a group")) + "</button></div>" +
       '<p class="muted small">' + esc(L("约上同城或同方向的学者一起出发：拼行程、合住、会场碰头。每个小组都有自己的群聊。", "Team up with scholars from your city or field: share travel, rooms and meetups. Every group gets its own chat.")) + "</p>" +
       '<form id="group-form" class="group-form" hidden>' +
@@ -272,17 +272,17 @@
       '<div class="row-actions"><button class="btn" type="submit">' + esc(L("创建小组", "Create group")) + '</button><button class="btn ghost" type="button" id="group-cancel">' + esc(L("取消", "Cancel")) + "</button></div></form>" +
       '<div id="groups"></div></section>' +
       // Discuss: a thread per talk (slides, Q&A) and general topics, with the live chat as a tab.
-      '<section class="panel forum-panel" id="discuss"><div class="panel-head"><h2>' + esc(L("讨论", "Discuss")) + '</h2><span class="muted small">' +
+      '<section class="panel forum-panel" id="discuss" data-sec="discuss"><div class="panel-head"><h2>' + esc(L("讨论", "Discuss")) + '</h2><span class="muted small">' +
         esc(c._status === "upcoming" ? L("每个报告一个讨论：讲稿、提问、会后接着聊", "A thread per talk: slides, questions, and what comes after") : L("报告的讲稿、提问和回答都在这里", "Slides, questions and answers for every talk")) + "</span></div>" +
       '<div id="conf-forum"></div></section>' +
-      '<section class="panel"><div class="panel-head"><h2>' + esc(L("现场相册", "Photos & posters")) + '</h2><label class="btn ghost small upload-btn">' + esc(L("上传照片", "Upload photo")) +
+      '<section class="panel" data-sec="photos"><div class="panel-head"><h2>' + esc(L("现场相册", "Photos & posters")) + '</h2><label class="btn ghost small upload-btn">' + esc(L("上传照片", "Upload photo")) +
       '<input type="file" id="photo-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label></div><div class="photo-grid" id="photos"></div></section>' +
       "</div>" +
       '<aside class="conf-side">' +
-      '<section class="panel"><h2>' + esc(L("投稿截止", "Deadlines")) + '</h2><ul class="deadlines" id="deadlines"></ul><div id="cfp-follow"></div>' +
+      '<section class="panel" data-sec="prepare"><h2>' + esc(L("投稿截止", "Deadlines")) + '</h2><ul class="deadlines" id="deadlines"></ul><div id="cfp-follow"></div>' +
       (link ? '<a class="btn block" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(L("会议官网 ↗", "Official website ↗")) + "</a>" : "") + "</section>" +
-      '<section class="panel"><div class="panel-head"><h2>' + esc(L("参会学者", "Who's going")) + '</h2><span class="muted small" id="going-count"></span></div><div id="attendees"></div></section>' +
-      '<section class="panel muted small">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已对照官网核实", "Dates checked on the official website")) + (c.verifiedOn ? esc(L("（" + c.verifiedOn.slice(0, 10) + "）", " (" + c.verifiedOn.slice(0, 10) + ")")) : "") +
+      '<section class="panel" data-sec="people"><div class="panel-head"><h2>' + esc(L("参会学者", "Who's going")) + '</h2><span class="muted small" id="going-count"></span></div><div id="attendees"></div></section>' +
+      '<section class="panel muted small" data-sec="prepare">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已对照官网核实", "Dates checked on the official website")) + (c.verifiedOn ? esc(L("（" + c.verifiedOn.slice(0, 10) + "）", " (" + c.verifiedOn.slice(0, 10) + ")")) : "") +
         ' <a href="' + esc(c.verifiedAt) + '" target="_blank" rel="noopener">' + esc(L("来源", "source")) + "</a></p>" : "") +
       (c.imageCredit ? creditLine(c.imageCredit) : "") +
       (c.source === "submission" ? "<p>" + esc(L("由学者或主办方提交，经 Confeine 审核。", "Submitted by a scholar or organizer and reviewed by Confeine.")) + "</p>" : "") +
@@ -406,7 +406,9 @@
     CN.cleanup.push(CN.forum($("#conf-forum"), id));
     // During and after the conference the discussion matters more than travel plans: put it first.
     if (c._status === "live" || c._status === "past") { var dp = $("#discuss"), gp = $("#groups-panel"); gp.parentNode.insertBefore(dp, gp); }
-    if (view.dataset.tab === "discuss" || /[?&]tab=discuss/.test(location.hash)) setTimeout(function () { var d = $("#discuss"); if (d) d.scrollIntoView({ block: "start" }); }, 50);
+    // In the app the page is split into sub-tabs: Prepare · Schedule · People · Discuss · Photos (assets/today.js).
+    if (CN.APP && CN.confTabs) CN.confTabs(view, c);
+    else if (view.dataset.tab === "discuss" || /[?&]tab=discuss/.test(location.hash)) setTimeout(function () { var d = $("#discuss"); if (d) d.scrollIntoView({ block: "start" }); }, 50);
 
     view.addEventListener("click", function (e) {
       var a = e.target.closest("[data-attend]");

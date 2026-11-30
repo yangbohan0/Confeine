@@ -13,24 +13,29 @@
     return CN.api("GET", "/api/me").then(function (j) { CN.unread = j.unread || 0; CN.pending = j.pending || CN.pending; CN.myAttendance = j.attendance || {}; setBlocked(j.blocked); renderBadge(); }).catch(function () {});
   };
   // In the mobile apps the main sections sit in a bottom tab bar, as in other phone apps.
+  // App tabs: Today (adapts to before / during / after each conference), Deadlines, Explore (the conference
+  // wall), Inbox and Me. The website keeps its top navigation.
   var TAB_ICONS = {
-    home: '<path d="M4 6.5h16v13H4zM4 10h16M8.5 4v4M15.5 4v4" />',
-    scholars: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.8 14.2c2.4-.2 4.3 1.3 4.8 4.3"/>',
-    rank: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8.5 20h7M8 6H5c0 2.5 1.2 4 3 4.3M16 6h3c0 2.5-1.2 4-3 4.3"/>',
+    today: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+    deadlines: '<path d="M6 21V4M6 4h11l-2.5 4L17 12H6"/>',
+    home: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
     messages: '<path d="M4 5.5h16v10H9l-4.5 3.5V15.5H4z"/>',
     me: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.8 7-5.8s6.2 2 7 5.8"/>',
   };
+  // Which tab a page belongs to.
+  var TAB_OF = { today: "today", deadlines: "deadlines", home: "home", conf: "home", scholars: "home", rank: "home", discuss: "home", topic: "home",
+    messages: "messages", friends: "me", me: "me", tree: "me", suggest: "me", login: "me", register: "me" };
   function renderTabbar(current) {
     document.body.classList.add("in-app");
     var bar = $("#tabbar");
     if (!bar) { bar = document.createElement("nav"); bar.id = "tabbar"; bar.className = "tabbar"; document.body.appendChild(bar); }
     var meHref = CN.me ? "#/u/" + CN.me.id : "#/login";
-    var tabs = [["home", "#/", L("会议", "Conferences")], ["scholars", "#/scholars", L("学者", "Scholars")], ["rank", "#/rank", L("排行", "Ranking")],
-      ["messages", CN.me ? "#/messages" : "#/login", L("消息", "Messages")], ["me", meHref, CN.me ? L("我", "Me") : L("登录", "Sign in")]];
-    var on = current === "user" && CN.me && location.hash === "#/u/" + CN.me.id ? "me" : current === "me" ? "me" : current;
+    var tabs = [["today", "#/today", L("今天", "Today")], ["deadlines", "#/deadlines", L("截止", "Deadlines")], ["home", "#/", L("发现", "Explore")],
+      ["messages", CN.me ? "#/messages" : "#/login", L("消息", "Inbox")], ["me", meHref, CN.me ? L("我", "Me") : L("登录", "Sign in")]];
+    var on = current === "user" ? (CN.me && location.hash === "#/u/" + CN.me.id ? "me" : "home") : TAB_OF[current] || "";
     bar.innerHTML = tabs.map(function (t) {
       return '<a href="' + t[1] + '" class="' + (on === t[0] ? "on" : "") + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + TAB_ICONS[t[0]] + "</svg><span>" + esc(t[2]) + "</span>" +
-        (t[0] === "messages" ? '<b class="badge" id="tab-unread" hidden></b>' : "") + "</a>";
+        (t[0] === "messages" ? '<b class="badge" id="tab-unread" hidden></b>' : t[0] === "deadlines" ? '<b class="badge" id="tab-deadlines" hidden></b>' : "") + "</a>";
     }).join("");
   }
 
@@ -39,8 +44,12 @@
     var n = (CN.unread || 0) + CN.pendingTotal(), txt = n > 99 ? "99+" : n;
     var b = $("#nav-unread");
     if (b) { b.textContent = txt; b.hidden = !n; }
+    // In the app, deadline reminders sit on the Deadlines tab instead of the Inbox.
+    var dl = (CN.pending && CN.pending.deadlines) || 0, inbox = n - dl;
     var t = $("#tab-unread");
-    if (t) { t.textContent = txt; t.hidden = !n; }
+    if (t) { t.textContent = inbox > 99 ? "99+" : inbox; t.hidden = !inbox; }
+    var d = $("#tab-deadlines");
+    if (d) { d.textContent = dl > 99 ? "99+" : dl; d.hidden = !dl; }
   }
   CN.renderBadge = renderBadge;
 
@@ -72,7 +81,7 @@
     if (lo) lo.addEventListener("click", function () {
       (CN.mobile ? CN.mobile.signOut() : Promise.resolve()).then(function () { return CN.api("POST", "/api/logout"); }).then(function () {
         if (CN.APP) CN.setToken(null);
-        CN.me = null; CN.unread = 0; CN.pending = { tags: 0, friends: 0, invites: 0, deadlines: 0, forum: 0 }; CN.myAttendance = {}; CN.watchRooms([]); location.hash = "#/"; route();
+        CN.me = null; CN.unread = 0; CN.pending = { tags: 0, friends: 0, invites: 0, deadlines: 0, forum: 0 }; CN.myAttendance = {}; CN.watchRooms([]); location.hash = CN.APP ? "#/today" : "#/"; route();
       });
     });
   };
@@ -93,7 +102,7 @@
     var query = new URLSearchParams(qs.split("#")[0]);
     var parts = path.split("/").filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
     var name = parts[0] || "home", arg = parts.slice(1).join("/");
-    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", deadlines: "deadlines", discuss: "discuss", topic: "topic" };
+    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", today: "today", deadlines: "deadlines", discuss: "discuss", topic: "topic" };
     return { name: map[name] || "missing", arg: arg, query: query, path: path };
   }
 
@@ -139,6 +148,8 @@
   CN.loadToken().then(function () { return CN.boot(); }).then(function () { return CN.reloadData(); }).then(function () {
     if (CN.mobile) CN.mobile.start();
     if (!CN.data) throw new Error("no data");
+    // The app opens on Today; the website on the conference wall.
+    if (CN.APP && (!location.hash || location.hash === "#/" || location.hash === "#")) history.replaceState(null, "", "#/today");
     CN.prepare(); renderFoot(); route();
     window.addEventListener("hashchange", function () { route(); });
     setInterval(function () { var t = CN.today; CN.prepare(); if (t !== CN.today) route(); }, 60000);

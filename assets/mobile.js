@@ -50,7 +50,7 @@
   if (App && platform === "android") {
     App.addListener("backButton", function () {
       var h = location.hash || "#/";
-      if (h === "#/" || h === "#" || h.indexOf("#/?") === 0) App.exitApp();
+      if (h === "#/today" || h === "#/" || h === "#" || h.indexOf("#/?") === 0) App.exitApp();
       else history.back();
     });
   }
