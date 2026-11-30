@@ -162,6 +162,8 @@
     weak_password: ["密码至少 8 位", "Use at least 8 characters for the password"],
     invalid_email: ["邮箱格式不对", "That doesn't look like an email address"],
     missing_name: ["请填写姓名", "Please enter your name"],
+    missing_consent: ["请勾选同意我们通过邮件联系你", "Please tick the box so we can email you"],
+    missing_message: ["请选一项需要的帮助，或写几句说明", "Pick what would help, or add a line about your paper"],
     login_required: ["请先登录", "Please sign in first"],
     group_full: ["这个小组已经满员了", "This group is full"],
     not_an_image: ["只支持 JPG、PNG、WebP 或 GIF 图片", "Only JPG, PNG, WebP or GIF images are supported"],
@@ -410,6 +412,53 @@
     location.hash = "#/login?next=" + encodeURIComponent(location.hash.slice(1) || "/");
     return false;
   };
+
+  /* ---------- members-only actions ----------
+     Guests can read everything. A few high-value actions (a conference's official website, adding it to a
+     calendar, downloading slides) carry data-gate="<reason>": for guests they look locked (body.is-guest, see
+     style.css) and a tap opens a short "join free" card instead. CN.gate(reason) returns the attribute. */
+  // What signed-out visitors don't get: the names of who's going (the server sends counts only), and whether a
+  // "free for scholars" line shows at the foot of conference pages.
+  CN.guest = { people: true, banner: false };
+  CN.gate = function (reason) { return ' data-gate="' + esc(reason || "link") + '"'; };
+  // What a guest gets out of an account, depending on what they tried to open.
+  var GATE_HEAD = {
+    website: ["注册后即可打开会议官网", "Join free to open the official website"],
+    calendar: ["注册后即可加入日历", "Join free to add this to your calendar"],
+    slides: ["注册后即可下载讲稿", "Join free to download the slides"],
+    people: ["注册后即可看到谁会去", "Join free to see who's going"],
+    link: ["注册后即可打开", "Join free to open this"],
+  };
+  CN.joinPrompt = function (reason) {
+    var old = document.querySelector(".join-dialog"); if (old) old.remove();
+    var next = encodeURIComponent(location.hash.slice(1) || "/");
+    var head = GATE_HEAD[reason] || GATE_HEAD.link;
+    var perks = [
+      [L("会议官网与征稿链接", "Official websites and calls for papers"), L("一键直达，不用再搜", "One tap, no searching")],
+      [L("截稿提醒", "Deadline reminders"), L("摘要和全文截止前发邮件提醒你", "An email before abstract and paper deadlines")],
+      [L("看看谁会去", "See who's going"), L("同行、导师和同门的参会计划", "Peers, advisors and lab-mates attending")],
+      [L("结伴与约见", "Travel together and meet"), L("拼房、同行、会场约见", "Shared rooms, travel groups, meetups on site")],
+    ];
+    var d = document.createElement("dialog");
+    d.className = "join-dialog";
+    d.innerHTML = '<form method="dialog" class="join-box"><button class="join-x" value="close" aria-label="' + esc(L("关闭", "Close")) + '">×</button>' +
+      '<span class="join-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>' +
+      "<h2>" + esc(L(head[0], head[1])) + '</h2><p class="muted">' + esc(L("Confeine 对学者免费。一分钟注册，填 ORCID 就能自动生成资料。", "Confeine is free for scholars. It takes a minute, and your ORCID iD fills in your profile.")) + "</p>" +
+      '<ul class="join-perks">' + perks.map(function (p) { return "<li><b>" + esc(p[0]) + "</b><small>" + esc(p[1]) + "</small></li>"; }).join("") + "</ul>" +
+      '<a class="btn sun block" href="#/register?next=' + next + '" data-join-go>' + esc(L("免费注册", "Create a free account")) + "</a>" +
+      '<p class="muted small center">' + esc(L("已有账号？", "Already a member? ")) + '<a href="#/login?next=' + next + '" data-join-go>' + esc(L("登录", "Sign in")) + "</a></p></form>";
+    document.body.appendChild(d);
+    d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-join-go]")) d.close(); });
+    d.addEventListener("close", function () { d.remove(); });
+    d.showModal();
+  };
+  // Capture phase, so the gate runs before a link opens or a button's own handler fires.
+  document.addEventListener("click", function (e) {
+    var g = e.target.closest && e.target.closest("[data-gate]");
+    if (!g || CN.me) return;
+    e.preventDefault(); e.stopPropagation();
+    CN.joinPrompt(g.dataset.gate);
+  }, true);
 })();
 
 /* Where the viewer is: profile country, else a choice saved in this browser, else a guess from the time zone. */

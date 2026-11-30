@@ -71,8 +71,8 @@
   CN.views.privacy = function (view) {
     page(view, L("隐私政策", "Privacy Policy"), [
       [L("我们收集什么", "What we collect"), [
-        L("账号信息：邮箱、密码（加密保存）、姓名。个人资料：你选择填写的职位、单位、国家、研究方向、简介、头像、工作邮箱和学术与社交主页。你的活动：关注和报名的会议、结伴小组、消息、上传的照片、投稿和举报。技术信息：为安全和防滥用记录的 IP 地址和请求时间。",
-          "Account: email, password (stored hashed) and name. Profile: the position, institution, country, research interests, bio, photo, work email and academic or social links you choose to add. Activity: conferences you follow or attend, travel groups, messages, photos you upload, submissions and reports. Technical: IP addresses and request times, kept for security and abuse prevention."),
+        L("账号信息：邮箱、密码（加密保存）、姓名。个人资料：你选择填写的职位、单位、国家、研究方向、简介、头像、工作邮箱和学术与社交主页。你的活动：关注和报名的会议、结伴小组、消息、上传的照片、投稿和举报。投稿咨询：你在会议页提交咨询时填写的姓名、邮箱、单位和需求，只用于回复这次咨询（未注册也可以提交）。技术信息：为安全和防滥用记录的 IP 地址和请求时间。",
+          "Account: email, password (stored hashed) and name. Profile: the position, institution, country, research interests, bio, photo, work email and academic or social links you choose to add. Activity: conferences you follow or attend, travel groups, messages, photos you upload, submissions and reports. Coaching requests: the name, email, institution and needs you send from a conference page, used only to answer that request (guests can send one too). Technical: IP addresses and request times, kept for security and abuse prevention."),
       ]],
       [L("我们如何使用", "How we use it"), [
         L("用于提供服务（显示你的主页、匹配研究方向相近的学者、发送消息）、保障安全（防止垃圾信息和滥用、处理举报）以及改进平台。我们不出售你的个人数据，也不用于第三方广告。",

@@ -267,7 +267,7 @@
       fact(L("领域", "Field"), esc(field)) +
       fact(L("评级", "Ranking"), ranks.length ? CN.rankChips(c) : "") +
       fact(L("主办方", "Organizer"), c.organizer ? esc(c.organizer) : "") +
-      fact(L("官网", "Website"), host ? '<a href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(host) + " ↗</a>" : "") +
+      fact(L("官网", "Website"), host ? '<a class="gate-link" href="' + esc(link) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(host) + " ↗</a>" : "") +
       "</dl></section>";
   }
   function tripTeaser(c) {
@@ -281,7 +281,7 @@
     var empty = function () {
       box.innerHTML = '<p class="muted">' + esc(c._status === "past" ? L("这场会议没有在 Confeine 上发布日程。", "The programme wasn't published on Confeine.") :
         L("主办方还没有公布日程。公布后会出现在这里，你可以收藏想听的报告，改时间或换会场时会提醒你。", "The organizers haven't published the programme yet. Once they do, it appears here: save the talks you want and get alerts if they move.")) + "</p>" +
-        (link ? '<a class="linkbtn small" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(L("去官网看最新安排 ↗", "Check the official website ↗")) + "</a>" : "");
+        (link ? '<a class="linkbtn small" href="' + esc(link) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("去官网看最新安排 ↗", "Check the official website ↗")) + "</a>" : "");
     };
     CN.api("GET", "/api/conferences/" + encodeURIComponent(c.id) + "/programme").then(function (p) {
       var talks = (p.talks || []).filter(function (t) { return t.kind !== "break"; });
@@ -367,16 +367,17 @@
       '<div id="conf-forum"></div></section>' +
       '<section class="panel" data-sec="photos" data-w="overview"><div class="panel-head"><h2>' + esc(L("现场相册", "Photos & posters")) + '</h2><label class="btn ghost small upload-btn">' + esc(L("上传照片", "Upload photo")) +
       '<input type="file" id="photo-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label></div><div class="photo-grid" id="photos"></div></section>' +
+      (CN.coachingPanel ? CN.coachingPanel(c) : "") +
       "</div>" +
       '<aside class="conf-side">' +
       (canTrip ? tripTeaser(c) : "") +
       '<section class="panel" data-sec="people" data-w="overview trip discuss"><div class="panel-head"><h2>' + esc(L("参会学者", "Who's going")) + '</h2><span class="muted small" id="going-count"></span></div><div id="attendees"></div></section>' +
       '<section class="panel muted small" data-sec="about" data-w="overview">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已对照官网核实", "Dates checked on the official website")) + (c.verifiedOn ? esc(L("（" + c.verifiedOn.slice(0, 10) + "）", " (" + c.verifiedOn.slice(0, 10) + ")")) : "") +
-        ' <a href="' + esc(c.verifiedAt) + '" target="_blank" rel="noopener">' + esc(L("来源", "source")) + "</a></p>" : "") +
+        ' <a href="' + esc(c.verifiedAt) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("来源", "source")) + "</a></p>" : "") +
       (c.imageCredit ? creditLine(c.imageCredit) : "") +
       (c.source === "submission" ? "<p>" + esc(L("由学者或主办方提交，经 Confeine 审核。", "Submitted by a scholar or organizer and reviewed by Confeine.")) + "</p>" : "") +
       "<p>" + esc(L("日期与截止时间请以官网为准；截止时间已换算为你的本地时间。", "Confirm dates on the official website. Deadlines are in your local time.")) + "</p>" +
-      (CN.APP ? "" : '<p><button type="button" class="linkbtn" id="ics">' + esc(L("加入我的日历", "Add to my calendar")) + "</button></p>") + "</section>" +
+      (CN.APP ? "" : '<p><button type="button" class="linkbtn" id="ics"' + CN.gate("calendar") + ">" + esc(L("加入我的日历", "Add to my calendar")) + "</button></p>") + "</section>" +
       "</aside></div>";
 
     // deadlines
@@ -391,6 +392,18 @@
       '<li class="kd-conf' + (c._status === "past" ? " past" : "") + '"><span>' + esc(L("会议举行", "Conference")) + "</span><b>" + esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + "</b><small>" +
       esc(c._status === "live" ? L("正在进行", "Happening now") : c._status === "past" ? L("已结束", "Ended") : L("还有 " + toGo + " 天", "in " + toGo + " days")) + "</small></li>";
     if ($("#ics")) $("#ics").addEventListener("click", function () { icsDownload(c); });
+    if ($("#coach-panel")) $("#coach-panel").addEventListener("click", function (e) { if (e.target.closest("[data-coach-open]")) CN.coachingOpen(c); });
+    // Signed-out visitors on the website: one quiet line at the foot of the screen, dismissable (CN.guest.banner).
+    if (!CN.me && CN.guest.banner && !CN.APP && CN.store("confeine.guestbar") !== "off") {
+      var bar = document.createElement("div");
+      bar.className = "guest-bar";
+      bar.innerHTML = '<div class="wrap guest-bar-row"><p><b>' + esc(L("Confeine 对学者免费", "Free for scholars")) + "</b> " +
+        esc(L("注册后可以打开官网链接、收到截稿提醒、看到谁会去。", "Join to open official links, get deadline reminders and see who's going.")) + "</p>" +
+        '<a class="btn sun small" href="#/register?next=' + encodeURIComponent(location.hash.slice(1) || "/") + '">' + esc(L("免费注册", "Join free")) + "</a>" +
+        '<button type="button" class="guest-bar-x" aria-label="' + esc(L("关闭", "Close")) + '">×</button></div>';
+      view.appendChild(bar);
+      bar.querySelector(".guest-bar-x").addEventListener("click", function () { CN.store("confeine.guestbar", "off"); bar.remove(); });
+    }
     // Follow this conference series: reminders before each deadline, this year and next (assets/deadlines.js).
     var following = false;
     function renderFollow() {
@@ -413,7 +426,7 @@
         '<button class="btn sun' + (mine === "going" ? " on" : "") + '" data-attend="going">' + esc(mine === "going" ? L("✓ 我会参加", "✓ I'm going") : L("我要参加", "I'm going")) + "</button>" +
         // "I'm going" includes "interested".
         '<button class="btn glass' + (mine ? " on" : "") + '" data-attend="interested">' + esc(mine ? L("✓ 感兴趣", "✓ Interested") : L("感兴趣", "Interested")) + "</button>" +
-        (link ? '<a class="btn glass" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(L("官网 ↗", "Website ↗")) + "</a>" : "") +
+        (link ? '<a class="btn glass" href="' + esc(link) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("官网 ↗", "Website ↗")) + "</a>" : "") +
         (c._status !== "past" ? '<button class="btn glass" data-invite-open>' + esc(L("＋ 邀请同行", "+ Invite peers")) + "</button>" : "");
     }
     // My 师门 (advisors, students, 同门) and friends who are going or interested, shown above the list,
@@ -442,9 +455,20 @@
     }
     function renderPeople() {
       var g = minesFirst(detail.going), i = detail.interested;
-      var fans = g.length + i.length; // everyone going is interested too
+      var nGoing = detail.guest ? detail.counts.going : g.length;
+      var fans = detail.guest ? detail.counts.going + detail.counts.interested : g.length + i.length; // everyone going is interested too
       var iMine = i.filter(function (u) { return circleRole(u.id); }), iRest = i.filter(function (u) { return !circleRole(u.id); });
-      $("#going-count").textContent = L(g.length + " 人参加 · " + fans + " 人感兴趣", g.length + " going · " + fans + " interested");
+      $("#going-count").textContent = L(nGoing + " 人参加 · " + fans + " 人感兴趣", nGoing + " going · " + fans + " interested");
+      // Guests see how many are coming, not who: names are for members (the server sends guests counts only).
+      if (detail.guest) {
+        $("#attendees").innerHTML = !fans ? '<p class="muted">' + esc(L("还没有学者报名。", "No one has signed up yet.")) + "</p>" :
+          '<div class="guest-people"><div class="avatar-row blurred" aria-hidden="true">' +
+          Array.apply(null, Array(Math.min(fans, 8))).map(function (x, k) { return '<span class="ghost-av g' + (k % 4) + '"></span>'; }).join("") + "</div>" +
+          "<p>" + esc(nGoing ? L(nGoing + " 位学者会去。注册后可以看到是谁，也能约他们见面。", nGoing + (nGoing === 1 ? " scholar is" : " scholars are") + " going. Join to see who, and to meet them there.")
+            : L(fans + " 位学者感兴趣。注册后可以看到是谁。", fans + (fans === 1 ? " scholar is" : " scholars are") + " interested. Join to see who.")) + "</p>" +
+          '<button type="button" class="btn ghost small block"' + CN.gate("people") + ">" + esc(L("免费注册，看看谁会去", "Join free to see who's going")) + "</button></div>";
+        return;
+      }
       $("#attendees").innerHTML = (g.length ? '<ul class="people">' + g.map(function (u) { return personRow(u, "", relTag(u)); }).join("") + "</ul>" :
         '<p class="muted">' + esc(L("还没有学者报名。点“我要参加”，让同行知道你会去。", "No one has signed up yet. Tap \u201cI'm going\u201d so peers know you'll be there.")) + "</p>") +
         (i.length ? '<h3 class="sub-h">' + esc(g.length ? L("还有这些人感兴趣", "Also interested") : L("感兴趣", "Interested")) + "</h3>" +

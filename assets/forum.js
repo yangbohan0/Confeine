@@ -260,7 +260,7 @@
       if (!files.length && !t.paper_url && !can) return "";
       return '<section class="panel materials"><h2>' + esc(L("资料", "Materials")) + "</h2>" +
         (files.length || t.paper_url ? '<ul class="files">' + files.map(function (f) {
-          return '<li><a href="' + esc(CN.asset(f.url)) + '" download="' + esc(f.name) + '" target="_blank" rel="noopener">' + fileIcon(f.name) + '<span><b>' + esc(f.name) + "</b><small>" + esc(FILE_KIND[f.kind] + " · " + size(f.size)) + "</small></span></a>" +
+          return '<li><a href="' + esc(CN.asset(f.url)) + '" download="' + esc(f.name) + '" target="_blank" rel="noopener"' + CN.gate("slides") + ">" + fileIcon(f.name) + '<span><b>' + esc(f.name) + "</b><small>" + esc(FILE_KIND[f.kind] + " · " + size(f.size)) + "</small></span></a>" +
             (f.can_delete ? '<button type="button" class="linkbtn small muted" data-delfile="' + f.id + '">' + esc(L("删除", "Remove")) + "</button>" : "") + "</li>";
         }).join("") + (t.paper_url && CN.safeUrl(t.paper_url) ? '<li><a href="' + esc(t.paper_url) + '" target="_blank" rel="noopener"><span class="file-ico link">URL</span><span><b>' + esc(L("论文", "Paper")) + "</b><small>" + esc(t.paper_url.replace(/^https?:\/\//, "").slice(0, 48)) + "</small></span></a></li>" : "") + "</ul>" : "") +
         (can ? '<div class="upload-row"><select data-filekind>' + Object.keys(FILE_KIND).map(function (k) { return '<option value="' + k + '">' + esc(FILE_KIND[k]) + "</option>"; }).join("") + "</select>" +

@@ -1440,6 +1440,62 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       link: d.link, image: d.image, deadlines: d.deadline ? [{ type: "paper", utc: aoe(d.deadline), note: "" }] : [] }, "submission");
     touchRegistry();
   }
+  /* ---------------- submission coaching inquiries ----------------
+     "Planning to submit here?" on a conference page: a scholar (or a signed-out visitor) asks for help with a
+     manuscript or a talk. Saved for the data center, and emailed to the admins (COACHING_EMAIL, else ADMIN_EMAILS). */
+  const COACH_STAGES = ["idea", "drafting", "draft_ready", "revising", "accepted"];
+  const COACH_SERVICES = ["review", "language", "fit", "presentation", "other"];
+  const COACH_STATUS = ["new", "contacted", "closed"];
+  const coachInbox = () => (opts.coachingEmail || process.env.COACHING_EMAIL || [...adminEmails].join(",")).split(",").map((e) => e.trim()).filter(Boolean);
+  route("POST", "/api/conferences/([^/]+)/coaching", async (req, res, ctx, m) => {
+    limit(req, "coaching", 5, 3600e3);
+    const id = decodeURIComponent(m[1]);
+    const c = conf(id);
+    const b = await json(req);
+    if (b.website) return { ok: true }; // a form field people never see: only bots fill it in
+    const name = str(b.name, 80, "name"), email = str(b.email, 200, "email").toLowerCase();
+    if (!name) throw new HttpError(400, "missing_name");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "invalid_email");
+    if (!b.consent) throw new HttpError(400, "missing_consent");
+    const institution = str(b.institution, 120, "institution"), message = str(b.message, 2000, "message");
+    const stage = COACH_STAGES.includes(b.stage) ? b.stage : "";
+    const services = (Array.isArray(b.services) ? b.services : []).filter((x) => COACH_SERVICES.includes(x));
+    if (!services.length && !message) throw new HttpError(400, "missing_message");
+    screen(name, institution, message);
+    const lang = b.lang === "zh" ? "zh" : "en";
+    const r = q(`INSERT INTO coaching_requests (user_id, conf_id, name, email, institution, stage, services, message, lang) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(ctx.user ? ctx.user.id : null, id, name, email, institution, stage, JSON.stringify(services), message, lang);
+    const to = coachInbox();
+    for (const addr of to) Promise.resolve().then(() => sendMail({
+      to: addr, headers: { "Reply-To": email },
+      subject: `Confeine: coaching request for ${c.acronym} ${c.year} from ${name}`,
+      text: `${name} <${email}>${institution ? " · " + institution : ""}${ctx.user ? " · user #" + ctx.user.id : " · not signed in"}\n` +
+        `Conference: ${c.acronym} ${c.year} (${c.name})\nStage: ${stage || "-"}\nWants: ${services.join(", ") || "-"}\n\n${message}\n\n` +
+        `Reply to this email to answer. The request is also in the data center under "Coaching".\n`,
+    })).catch((e) => console.error("[coaching mail]", e.message));
+    return { ok: true, id: Number(r.lastInsertRowid) };
+  });
+  route("GET", "/api/admin/coaching", (req, res, ctx, m, query) => {
+    requireAdmin(ctx);
+    const status = COACH_STATUS.includes(query.get("status")) ? query.get("status") : null;
+    const rows = status ? q("SELECT * FROM coaching_requests WHERE status = ? ORDER BY id DESC LIMIT 300").all(status)
+      : q("SELECT * FROM coaching_requests ORDER BY id DESC LIMIT 300").all();
+    return { requests: rows.map((r) => {
+      const c = conferences().byId.get(r.conf_id);
+      return Object.assign(r, { services: registry.parseJson(r.services, []), conf: c ? { id: c.id, acronym: c.acronym, year: c.year, name: c.name, deadlines: c.deadlines || [] } : { id: r.conf_id } });
+    }) };
+  }, true);
+  route("POST", "/api/admin/coaching/(\\d+)", async (req, res, ctx, m) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    const r = q("SELECT id FROM coaching_requests WHERE id = ?").get(+m[1]);
+    if (!r) throw new HttpError(404, "not_found");
+    if (b.status != null && !COACH_STATUS.includes(b.status)) throw new HttpError(400, "invalid_status");
+    q("UPDATE coaching_requests SET status = COALESCE(?, status), admin_note = COALESCE(?, admin_note), updated_at = ? WHERE id = ?")
+      .run(b.status || null, b.note == null ? null : str(b.note, 1000, "note"), now(), r.id);
+    return { ok: true };
+  }, true);
+
   /* ---------------- admin: registry, tracker, review ---------------- */
   route("GET", "/api/admin/overview", (req, res, ctx) => {
     requireAdmin(ctx);
@@ -1458,6 +1514,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       trackerRunning: trackerState.running, trackerLastRun: trackerState.lastRun,
       sources: one("SELECT COUNT(*) n FROM sources WHERE active = 1").n, discoverLastRun: discoverState.lastRun,
       reports: one("SELECT COUNT(*) n FROM reports WHERE status = 'open'").n,
+      coaching: one("SELECT COUNT(*) n FROM coaching_requests WHERE status = 'new'").n,
     };
   }, true);
 
@@ -1800,10 +1857,13 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const tags = photoTags(photos.map((p) => p.id), ctx.user);
     for (const p of photos) p.tags = tags[p.id] || [];
     const mine = ctx.user && q("SELECT status FROM attendance WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id);
+    const going = people.filter((p) => p.status === "going"), interested = people.filter((p) => p.status === "interested");
+    // Who's going is for members: signed-out visitors get the counts only.
+    if (!ctx.user) return { going: [], interested: [], counts: { going: going.length, interested: interested.length }, guest: true, groups, photos, status: null };
     return {
-      going: people.filter((p) => p.status === "going").map((p) => Object.assign(publicUser(p), { similarity: p._sim })),
-      interested: people.filter((p) => p.status === "interested").map((p) => Object.assign(publicUser(p), { similarity: p._sim })),
-      groups, photos, status: mine ? mine.status : null,
+      going: going.map((p) => Object.assign(publicUser(p), { similarity: p._sim })),
+      interested: interested.map((p) => Object.assign(publicUser(p), { similarity: p._sim })),
+      counts: { going: going.length, interested: interested.length }, groups, photos, status: mine ? mine.status : null,
     };
   });
 

@@ -70,6 +70,7 @@
         '<button type="button" class="linkbtn small" id="logout">' + esc(L("退出", "Sign out")) + "</button>" :
         '<a class="btn ghost small" href="#/login">' + esc(L("登录", "Sign in")) + '</a><a class="btn sun small" href="#/register">' + esc(L("注册", "Join")) + "</a>") +
       "</div></div>";
+    document.body.classList.toggle("is-guest", !CN.me); // members-only actions look locked (CN.gate)
     if (CN.APP) renderTabbar(r);
     renderBadge();
     $("#lang").addEventListener("click", function () {

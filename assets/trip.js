@@ -154,7 +154,7 @@
         '<div class="row-actions wide"><button class="btn" type="submit">' + esc(L("生成邮件", "Draft the email")) + "</button></div></form>" +
         '<div class="letter-out" id="letter-out" hidden><textarea id="letter-text" rows="14" spellcheck="false"></textarea><div class="row-actions">' +
         '<button class="btn small" type="button" id="letter-copy">' + esc(L("复制", "Copy")) + '</button><a class="btn ghost small" id="letter-mail" href="#">' + esc(L("用邮箱打开", "Open in email")) + "</a>" +
-        (data.conf.link ? '<a class="btn ghost small" href="' + esc(CN.safeUrl(data.conf.link)) + '" target="_blank" rel="noopener">' + esc(L("在官网找联系人 ↗", "Find the contact on the website ↗")) + "</a>" : "") +
+        (data.conf.link ? '<a class="btn ghost small" href="' + esc(CN.safeUrl(data.conf.link)) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("在官网找联系人 ↗", "Find the contact on the website ↗")) + "</a>" : "") +
         "</div></div></details>";
     }
     function field(name, label, value, cls, hint, type) {
