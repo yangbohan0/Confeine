@@ -448,7 +448,7 @@
       case "answer": return L("报告人 " + who + " 回答了您在" + t + "中的提问", "The speaker, " + who + ", answered your question in " + te);
       case "speaker": return L(who + " 将您列为报告" + t + "的报告人", who + " listed you as the speaker of " + te);
       case "reply": return n.post_id ? L(who + " 回复了您在" + t + "中的帖子", who + " replied to you in " + te) : L(who + " 在" + t + "中提出了问题", who + " posted a question in " + te);
-      default: return n.n > 1 ? L(who + " 等 " + n.n + " 条新回复：" + t, n.n + " new replies in " + te + ", latest from " + who) : L(who + " 在" + t + "里发了新回复", who + " posted in " + te);
+      default: return n.n > 1 ? L(t + " 中有 " + n.n + " 条新回复，最新来自 " + who, n.n + " new replies in " + te + ", latest from " + who) : L(who + " 在" + t + "中发布了新回复", who + " posted in " + te);
     }
   }
   CN.forumNotes = function (box, done) {

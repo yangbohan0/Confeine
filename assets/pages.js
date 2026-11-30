@@ -1096,7 +1096,7 @@
           return '<div class="tag-req">' + (c ? '<a href="#/c/' + encodeURIComponent(c.id) + '">' + CN.coverHtml(c, "mini") + "</a>" : "<span></span>") + '<div><p class="small">' +
             esc(L(v.from.name + " 邀请您参加 " + (c ? c.acronym + " " + c.year : ""), v.from.name + " invites you to " + (c ? c.acronym + " " + c.year : "a conference"))) +
             (c ? '<br><span class="muted">' + esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</span>" : "") +
-            (v.group ? '<br><span class="muted">' + esc(L("一起加入结伴小组「" + v.group.title + "」（" + v.group.members + "/" + v.group.capacity + "）", "and join the travel group \u201c" + v.group.title + "\u201d (" + v.group.members + "/" + v.group.capacity + ")")) + "</span>" : "") +
+            (v.group ? '<br><span class="muted">' + esc(L("并加入结伴小组「" + v.group.title + "」（" + v.group.members + "/" + v.group.capacity + "）", "and join the travel group \u201c" + v.group.title + "\u201d (" + v.group.members + "/" + v.group.capacity + ")")) + "</span>" : "") +
             '</p><div class="row-actions"><button class="btn sun small" data-inv="' + v.id + ':going">' + esc(L("接受", "Accept")) + '</button><button class="btn ghost small" data-inv="' + v.id + ':interested">' + esc(L("感兴趣", "Interested")) +
             '</button><button class="linkbtn small muted" data-inv="' + v.id + ':decline">' + esc(L("婉拒", "Decline")) + "</button></div></div></div>";
         }).join("") + "</section>";
