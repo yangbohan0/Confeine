@@ -35,6 +35,7 @@ server/forum.js        会议讨论区（Discuss）：报告帖/综合帖、回�
 server/deadlines.js    投稿截止：截稿日历、关注会议/方向、提前 N 天提醒（消息页 + 邮件 + 推送）、私人日历订阅 /cal/<token>.ics
 server/travel.js       出行准备：签证官网入口与时间线、预算估算、住宿搜索链接（数据在 data/travel.json，手工维护的粗略参考值）
 server/onsite.js       会中工具：会议日程（talks）、我的日程/提醒/变更通知、在场与约见（presence/meetings）、电子名片（card_contacts）
+server/organizers.js   主办方登记会议：新会议/信息更新都进数据中心“会议提交”审核（改动对比）、会议简介/会场/征稿/注册链接（conf_details）、主办方身份（conf_managers）、随附日程按标题合并（保留收藏并通知变更）
 server/similarity.js   研究方向相似度；server/moderation.js 内容过滤；server/mailer.js 邮件
 assets/core.js         公共：多语言 L()、API、SSE、封面图、领域两级菜单 CN.fieldPicker
 assets/home.js         首页会议墙；assets/pages.js 其他页面（会议、学者、主页、消息、好友、邀请…）
@@ -43,6 +44,7 @@ assets/onsite.js       会议页"日程""约见"两栏、名片页 #/card（视�
 assets/app.js          路由、导航、角标、手机浏览器底部标签栏（CN.phoneWeb()，body.m-web，≤640px 且不是 App）；assets/mobile.js 仅 App 使用（推送、返回键）
 assets/deadlines.js    截稿日历页 #/deadlines（列表 + 月历、我的提醒、同步到 Google/Apple/Outlook 日历）
 assets/trip.js         会议页“出行准备”：签证与邀请函申请邮件、预算、住宿与拼房
+assets/submit.js       主办方介绍页 #/organizers、登记/更新表单 #/submit（?conf=<id> 更新已收录会议，?sid=<n> 修改待审提交）
 assets/coaching.js     会议概览底部“投稿辅导”板块和咨询表单（存 coaching_requests，数据中心“投稿咨询”处理，邮件发 COACHING_EMAIL / ADMIN_EMAILS）
 assets/legal.js        用户协议、隐私政策、帮助页（草稿，方括号处待公司注册后补全）
 data/                  conferences.json（生成，勿手改）、curated/*.yml、manual.yml、images.json、

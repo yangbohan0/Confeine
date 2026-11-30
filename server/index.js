@@ -23,6 +23,7 @@ const travel = require("./travel");
 const { createPusher } = require("./push");
 const { createProfileFill, normalizeOrcid } = require("./profilefill");
 const onsiteMod = require("./onsite");
+const organizersMod = require("./organizers");
 const { createDeadlines, LEADS: CFP_LEADS, CATS: CFP_CATS, parseLead, category: dlCategory } = require("./deadlines");
 const { registerForum } = require("./forum");
 
@@ -1405,53 +1406,14 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     makeFriends, friendRow, friendView, contactFor, registry, clock: opts.clock, confById: (id) => conferences().byId.get(id) });
   if (opts.onsiteTimer !== false) setInterval(() => { try { onsite.tick(); } catch (e) { console.error("[onsite]", e); } }, 60e3).unref();
 
-  /* ---------------- conference submissions ---------------- */
   const FIELD_SUBS = (() => {
     const data = JSON.parse(fs.readFileSync(confPath, "utf8"));
     return Object.fromEntries(data.fields.map((f) => [f.id, new Set(f.subs.map((s) => s.id))]));
   })();
-  function cleanSubmission(b, checkDuplicate = true) {
-    const d = {
-      acronym: str(b.acronym, 30, "acronym").replace(/\s*(19|20)\d\d$/, ""), name: str(b.name, 200, "name"),
-      organizer: str(b.organizer, 160, "organizer"), field: str(b.field, 10, "field"), sub: str(b.sub, 10, "sub"),
-      start: str(b.start, 10, "start"), end: str(b.end || b.start, 10, "end"), city: str(b.city, 80, "city"),
-      country: str(b.country, 2, "country").toUpperCase(), mode: ["in-person", "hybrid", "online"].includes(b.mode) ? b.mode : "in-person",
-      link: url(b.link, "link"), deadline: str(b.deadline, 10, "deadline"), note: str(b.note, 500, "note"),
-    };
-    if (!d.acronym || !d.name) throw new HttpError(400, "missing_name");
-    if (!d.link) throw new HttpError(400, "missing_link");
-    if (!FIELD_SUBS[d.field]) throw new HttpError(400, "invalid_field");
-    if (d.sub && !FIELD_SUBS[d.field].has(d.sub)) d.sub = "";
-    if (!isDay(d.start) || !isDay(d.end) || d.end < d.start) throw new HttpError(400, "invalid_dates");
-    const today = new Date().toISOString().slice(0, 10), limit = new Date(Date.now() + 3 * 365 * 864e5).toISOString().slice(0, 10);
-    if (d.end < today || d.start > limit) throw new HttpError(400, "invalid_dates");
-    if (d.deadline && !isDay(d.deadline)) throw new HttpError(400, "invalid_deadline");
-    if (isBlocked(d.link, d.organizer, d.name)) throw new HttpError(400, "blocked_organizer");
-    // Already listed? Same website, or same acronym starting the same day.
-    const norm = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-    const host = (x) => { try { const u = new URL(x); return (u.hostname + u.pathname).replace(/\/+$/, "").toLowerCase(); } catch { return ""; } };
-    if (checkDuplicate) for (const c of conferences().byId.values()) {
-      if ((c.link && host(c.link) === host(d.link) && c.year === +d.start.slice(0, 4)) || (norm(c.acronym) === norm(d.acronym) && c.start === d.start)) {
-        throw new HttpError(409, "already_listed");
-      }
-    }
-    return d;
-  }
-  function submissionOut(r) {
-    const d = JSON.parse(r.data);
-    return { id: r.id, status: r.status, data: d, review_note: r.review_note, created_at: r.created_at, reviewed_at: r.reviewed_at,
-      conf_id: r.status === "approved" ? "sub" + r.id : null, user: r.user_id ? userById(r.user_id) : null };
-  }
-  // An approved submission becomes a series (or a new edition of a known one) in the registry.
-  function publishSubmission(id, d) {
-    const key = registry.slug(d.acronym) + "-" + d.field;
-    const existing = q("SELECT id FROM series WHERE key = ?").get(key);
-    const seriesId = existing ? existing.id : registry.createSeries(db, { key, acronym: d.acronym, name: d.name, organizer: d.organizer,
-      website: d.link, field: d.field, sub: d.sub, origin: "submission" });
-    registry.saveEdition(db, seriesId, { id: "sub" + id, start: d.start, end: d.end, city: d.city, country: d.country, mode: d.mode,
-      link: d.link, image: d.image, deadlines: d.deadline ? [{ type: "paper", utc: aoe(d.deadline), note: "" }] : [] }, "submission");
-    touchRegistry();
-  }
+  /* ---------------- conference submissions: new listings and updates from organizers (server/organizers.js) ---------------- */
+  const organizers = organizersMod.install({ route, q, db, json, str, url, conf, conferences, confCard, HttpError, limit, registry, touchRegistry, isBlocked, isDay, aoe, now,
+    saveUpload, userById, nudge, sendMail, adminEmails, screen, requireAdmin: (ctx) => requireAdmin(ctx), publicUrl: opts.publicUrl || process.env.PUBLIC_URL,
+    onsite: Object.assign({ validTz: onsiteMod.validTz }, onsite) });
   /* ---------------- submission coaching inquiries ----------------
      "Planning to submit here?" on a conference page: a scholar (or a signed-out visitor) asks for help with a
      manuscript or a talk. Saved for the data center, and emailed to the admins (COACHING_EMAIL, else ADMIN_EMAILS). */
@@ -1740,60 +1702,6 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
 
   function requireAdmin(ctx) { if (!ctx.user || !ctx.user.is_admin) throw new HttpError(403, "forbidden"); }
 
-  route("POST", "/api/submissions", async (req, res, ctx) => {
-    limit(req, "submit", 20, 3600e3);
-    const d = cleanSubmission(await json(req));
-    const pending = q("SELECT 1 FROM submissions WHERE status = 'pending' AND json_extract(data, '$.link') = ?").get(d.link);
-    if (pending) throw new HttpError(409, "already_submitted");
-    const status = ctx.user.is_admin ? "approved" : "pending";
-    const r = q("INSERT INTO submissions (user_id, status, data, reviewed_at, reviewer_id) VALUES (?, ?, ?, ?, ?)")
-      .run(ctx.user.id, status, JSON.stringify(d), status === "approved" ? now() : null, status === "approved" ? ctx.user.id : null);
-    const sid = Number(r.lastInsertRowid);
-    if (status === "approved") publishSubmission(sid, d);
-    return submissionOut(q("SELECT * FROM submissions WHERE id = ?").get(sid));
-  }, true);
-
-  route("POST", "/api/submissions/(\\d+)/poster", async (req, res, ctx, m) => {
-    limit(req, "upload", 30, 3600e3);
-    const row = q("SELECT * FROM submissions WHERE id = ?").get(+m[1]);
-    if (!row || (row.user_id !== ctx.user.id && !ctx.user.is_admin)) throw new HttpError(404, "not_found");
-    if (row.status !== "pending" && !ctx.user.is_admin) throw new HttpError(409, "already_reviewed");
-    const file = await saveUpload(req);
-    const d = JSON.parse(row.data);
-    d.image = file;
-    q("UPDATE submissions SET data = ? WHERE id = ?").run(JSON.stringify(d), row.id);
-    if (row.status === "approved") { q("UPDATE editions SET image = ? WHERE id = ?").run(file, "sub" + row.id); touchRegistry(); }
-    return { image: file };
-  }, true);
-
-  route("GET", "/api/submissions/mine", (req, res, ctx) => ({
-    submissions: q("SELECT * FROM submissions WHERE user_id = ? ORDER BY id DESC").all(ctx.user.id).map(submissionOut),
-  }), true);
-
-  route("GET", "/api/admin/submissions", (req, res, ctx, m, query) => {
-    requireAdmin(ctx);
-    const status = ["pending", "approved", "rejected"].includes(query.get("status")) ? query.get("status") : "pending";
-    return {
-      submissions: q("SELECT * FROM submissions WHERE status = ? ORDER BY id DESC LIMIT 200").all(status).map(submissionOut),
-      counts: Object.fromEntries(q("SELECT status, COUNT(*) n FROM submissions GROUP BY status").all().map((r) => [r.status, r.n])),
-    };
-  }, true);
-
-  route("POST", "/api/admin/submissions/(\\d+)/review", async (req, res, ctx, m) => {
-    requireAdmin(ctx);
-    const b = await json(req);
-    const row = q("SELECT * FROM submissions WHERE id = ?").get(+m[1]);
-    if (!row) throw new HttpError(404, "not_found");
-    if (!["approve", "reject"].includes(b.action)) throw new HttpError(400, "invalid_action");
-    let data = row.data;
-    if (b.data && b.action === "approve") data = JSON.stringify(Object.assign(cleanSubmission(b.data, false), { image: JSON.parse(row.data).image || undefined }));
-    q("UPDATE submissions SET status = ?, review_note = ?, reviewer_id = ?, reviewed_at = ?, data = ? WHERE id = ?")
-      .run(b.action === "approve" ? "approved" : "rejected", str(b.note, 300, "note"), ctx.user.id, now(), data, row.id);
-    if (b.action === "approve") publishSubmission(row.id, JSON.parse(data));
-    else { q("UPDATE editions SET status = 'cancelled' WHERE id = ?").run("sub" + row.id); touchRegistry(); }
-    return submissionOut(q("SELECT * FROM submissions WHERE id = ?").get(row.id));
-  }, true);
-
   // Ranked only by metrics imported from OpenAlex, so nobody can type in their own numbers.
   route("GET", "/api/leaderboard", (req, res, ctx, m, query) => {
     const metric = { citations: "citations", h_index: "h_index", i10_index: "i10_index", works: "works" }[query.get("metric")] || "citations";
@@ -1906,8 +1814,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const mine = ctx.user && q("SELECT status FROM attendance WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id);
     const going = people.filter((p) => p.status === "going"), interested = people.filter((p) => p.status === "interested");
     // Who's going is for members: signed-out visitors get the counts only.
-    if (!ctx.user) return { going: [], interested: [], counts: { going: going.length, interested: interested.length }, guest: true, groups, photos, status: null };
-    return {
+    const details = organizers.publicDetails(id, ctx.user);
+    if (!ctx.user) return { going: [], interested: [], counts: { going: going.length, interested: interested.length }, guest: true, groups, photos, status: null, details };
+    return { details,
       going: going.map((p) => Object.assign(publicUser(p), { similarity: p._sim })),
       interested: interested.map((p) => Object.assign(publicUser(p), { similarity: p._sim })),
       counts: { going: going.length, interested: interested.length }, groups, photos, status: mine ? mine.status : null,
@@ -2542,7 +2451,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       const status = e instanceof HttpError ? e.status : 500;
       if (status === 500) console.error(e);
       if (!res.headersSent) res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ error: e instanceof HttpError ? e.code : "server_error" }));
+      res.end(JSON.stringify(Object.assign({ error: e instanceof HttpError ? e.code : "server_error" }, e instanceof HttpError ? e.extra : null)));
     }
   }
 
