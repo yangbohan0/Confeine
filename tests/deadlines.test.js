@@ -188,3 +188,52 @@ test("private calendar feed for Google, Apple and Outlook; resetting the link st
   assert.equal((await fetch(base + new URL(fresh.feed).pathname)).status, 200);
   assert.equal((await fetch(base + "/cal/short.ics")).status, 404);
 });
+
+test("submissions opening: its own kind, one reminder on the day it opens; reminders name the conference dates too", async () => {
+  const s = await call("boss", "POST", "/api/admin/series", { acronym: "OPNC", name: "Opening Test Conference", field: "cs", sub: "AI",
+    edition: { start: day(T0 + 200 * DAY), end: day(T0 + 203 * DAY), city: "Penang", country: "MY", link: "https://opnc.example.org" } });
+  const d = await call("boss", "GET", "/api/admin/series/" + s.json.id);
+  const ed = d.json.editions[0].id;
+  const r = await call("boss", "PUT", `/api/admin/editions/${ed}/deadlines`, { deadlines: [{ type: "submission-open", day: day(T0 + 2 * DAY) }, { type: "abstract", utc: iso(T0 + 40 * DAY) }] });
+  assert.equal(r.json.deadlines[0].utc, day(T0 + 2 * DAY) + "T12:00:00Z", "opens at 00:00 Anywhere on Earth");
+  assert.equal((await call("x", "GET", "/api/deadlines?scope=all&q=opnc&cat=open")).json.items.length, 1);
+  await register("gil");
+  await call("gil", "POST", `/api/conferences/${ed}/attend`, { status: "interested" });
+  app.runDeadlines(Date.now());
+  assert.equal((await call("gil", "GET", "/api/me/alerts")).json.alerts.length, 0, "not open yet");
+  app.runDeadlines(T0 + 3 * DAY);
+  const alerts = (await call("gil", "GET", "/api/me/alerts")).json.alerts;
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].cat, "open");
+  app.runDeadlines(T0 + 3.5 * DAY);
+  assert.equal((await call("gil", "GET", "/api/me/alerts")).json.alerts.length, 1, "once");
+  await app.flushEmails(T0 + 3.5 * DAY);
+  const mail = outbox.find((m) => m.to === "gil@test.org");
+  assert.ok(mail, "emailed");
+  assert.match(mail.text, /OPNC \d{4}: submissions are open, due \d+ \w+ \d{4} \(conference /);
+});
+
+test("new conferences in my field: signing up with a field subscribes to it; a daily email lists what was added", async () => {
+  const hy = await register("hy", { field: "cs", sub: "HI" });
+  assert.deepEqual((await call("hy", "GET", "/api/me/cfp")).json.fields, [{ field: "cs", sub: "HI" }]);
+  assert.equal((await call("hy", "GET", "/api/me")).json.user.email_prefs.newconf, true);
+  app.runDeadlines(Date.now()); // the daily check has a starting point
+  await new Promise((r) => setTimeout(r, 1100));
+  const s = await call("boss", "POST", "/api/admin/series", { acronym: "NEWHCI", name: "New HCI Conference", field: "cs", sub: "HI",
+    edition: { start: day(T0 + 120 * DAY), end: day(T0 + 122 * DAY), city: "Ipoh", country: "MY" } });
+  assert.equal(s.status, 200);
+  await call("boss", "POST", "/api/admin/series", { acronym: "OTHERF", name: "Other Field Conference", field: "med",
+    edition: { start: day(T0 + 120 * DAY), end: day(T0 + 122 * DAY) } });
+  app.runDeadlines(Date.now() + 3600e3);
+  assert.equal((await call("hy", "GET", "/api/me/alerts")).json.alerts.filter((a) => a.kind === "newconf").length, 0, "once a day");
+  const r = app.runDeadlines(Date.now() + 21 * 3600e3);
+  assert.ok(r.newconf >= 1);
+  const j = (await call("hy", "GET", "/api/me/alerts")).json;
+  const nc = j.alerts.find((a) => a.kind === "newconf");
+  assert.ok(nc);
+  assert.deepEqual(nc.items.map((x) => j.conferences[x.conf_id].acronym), ["NEWHCI"]);
+  await app.flushEmails(Date.now() + 22 * 3600e3);
+  const mail = outbox.find((m) => m.to === "hy@test.org");
+  assert.match(mail.text, /New conference in your field: NEWHCI \d{4} \(conference /);
+  assert.match(mail.text, /k=newconf/);
+});
