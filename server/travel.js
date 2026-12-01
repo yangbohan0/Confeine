@@ -47,6 +47,46 @@ function stay(c) {
 function currencyFor(country) { return T.currencyByCountry[String(country || "").toUpperCase()] || "USD"; }
 function isStudent(title) { return /student|phd candidate|doctoral|master|undergrad|博士生|硕士|研究生|本科/i.test(String(title || "")); }
 
+// Registration fees as the organizers publish them: { currency, items: [{ label, label_zh?, amount, tags: [...] }], source?, checked? }.
+// Tags say who a rate is for: local (based in the host country), intl, student, member (the host institution or society),
+// attendee (not presenting). Anything malformed is dropped, so a bad row never reaches the page.
+const FEE_TAGS = ["local", "intl", "student", "member", "attendee"];
+function cleanFees(f) {
+  if (!f || typeof f !== "object" || !T.usdRates[f.currency] || !Array.isArray(f.items)) return null;
+  const items = [];
+  for (const x of f.items.slice(0, 12)) {
+    const amount = Number(x && x.amount), label = String((x && x.label) || "").trim().slice(0, 120);
+    if (!label || !Number.isFinite(amount) || amount < 0 || amount > 1e8) continue;
+    const it = { label, amount: Math.round(amount * 100) / 100, tags: (Array.isArray(x.tags) ? x.tags : []).filter((t) => FEE_TAGS.includes(t)) };
+    if (x.label_zh) it.label_zh = String(x.label_zh).trim().slice(0, 120);
+    items.push(it);
+  }
+  if (!items.length) return null;
+  const out = { currency: f.currency, items };
+  if (typeof f.source === "string" && /^https?:\/\//.test(f.source)) out.source = f.source.slice(0, 500);
+  if (typeof f.checked === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f.checked)) out.checked = f.checked;
+  return out;
+}
+// The rate most likely to apply: presenter over observer, the host-institution rate only if chosen, student if a student,
+// local or international by where the scholar is based. The page lets them pick another.
+function pickFee(fees, { local, student }) {
+  const score = (x) => {
+    const t = new Set(x.tags);
+    if (t.has("member")) return -1;
+    let s = 0;
+    if (t.has("attendee")) s -= 2;
+    if (t.has("student")) s += student ? 3 : -5;
+    if (local !== null) { if (t.has("local")) s += local ? 2 : -5; if (t.has("intl")) s += local ? -5 : 2; }
+    return s;
+  };
+  let best = 0, top = -Infinity;
+  fees.items.forEach((x, i) => { const s = score(x); if (s > top) { top = s; best = i; } });
+  return best;
+}
+
+// Within this distance the scholar is treated as local: no flight, no hotel, and only meals and local transport.
+const LOCAL_KM = 60;
+
 function budget(c, home, opts = {}) {
   const k = T.countries[c.country] || [0, 0, 150, 55];
   const s = stay(c);
@@ -58,10 +98,22 @@ function budget(c, home, opts = {}) {
     flight = flightUsd(dist);
     basis = from.basis === "city" && to.basis === "city" ? "city" : "country";
   }
+  // Local only when both ends are known cities; a country-level guess is too coarse to drop the hotel.
+  const sameCity = home && home.city && c.city && plain(home.city) === plain(c.city) && home.country === c.country;
+  const local = !!(sameCity || (dist !== null && basis === "city" && dist <= LOCAL_KM));
   const student = opts.student ?? isStudent(home && home.title);
+  // Registration: only the organizers' published rates. Without them we leave it blank rather than guess.
+  const fees = cleanFees(opts.fees);
+  let registration = null, fee = null;
+  if (fees) {
+    const inCountry = home && home.country ? home.country === c.country : null;
+    fee = Number.isInteger(opts.fee) && opts.fee >= 0 && opts.fee < fees.items.length ? opts.fee : pickFee(fees, { local: inCountry, student });
+    registration = fees.items[fee].amount / T.usdRates[fees.currency];
+  }
   return {
-    usd: { registration: student ? T.registration.student : T.registration.regular, flight, hotel: k[2], daily: k[3], visa: 0, other: 0 },
-    nights: s.nights, days: s.days, km: dist, basis, student,
+    usd: { registration, flight: local ? 0 : flight, hotel: local ? 0 : k[2], daily: local ? Math.round(k[3] / 2) : k[3], visa: 0, other: 0 },
+    nights: local ? 0 : s.nights, days: s.days, km: dist, basis, student, local,
+    fees: fees ? Object.assign({}, fees, { usd: fees.items.map((x) => x.amount / T.usdRates[fees.currency]) }) : null, fee,
   };
 }
 
@@ -128,6 +180,7 @@ function cleanPlan(b) {
   if (typeof b.home_country === "string" && T.countries[b.home_country]) p.home_country = b.home_country;
   if (b.student !== undefined) p.student = !!b.student;
   if (b.share_room !== undefined) p.share_room = !!b.share_room;
+  if (b.fee !== undefined && b.fee !== null && Number.isInteger(+b.fee) && +b.fee >= 0 && +b.fee < 12) p.fee = +b.fee;
   const n = (x, max) => (Number.isFinite(+x) && +x >= 0 ? Math.min(Math.round(+x * 100) / 100, max) : undefined);
   if (b.amounts && typeof b.amounts === "object") {
     p.amounts = {};
@@ -141,5 +194,5 @@ function cleanPlan(b) {
   return p;
 }
 
-module.exports = { locate, km, flightUsd, stay, budget, visa, links, cleanPlan, currencyFor, isStudent,
+module.exports = { cleanFees, FEE_TAGS, locate, km, flightUsd, stay, budget, visa, links, cleanPlan, currencyFor, isStudent,
   rates: T.usdRates, ratesUpdated: T.updated, passports: T.passports, hasCountry: (cc) => !!T.countries[cc] };

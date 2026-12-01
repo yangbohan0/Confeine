@@ -120,7 +120,7 @@
       var ROLE = { chair: L("大会/程序主席", "Chair"), committee: L("委员会成员", "Committee member"), secretariat: L("秘书处", "Secretariat"), society: L("主办机构人员", "Society staff"), other: L("其他主办方人员", "Other organizer") };
       var DLN = { "submission-open": L("投稿开放", "Submissions open"), abstract: L("摘要截止", "Abstract"), paper: L("论文截止", "Paper"), notification: L("录用通知", "Notification"), "camera-ready": L("终稿", "Camera-ready"), registration: L("注册截止", "Registration") };
       var FIELD = { name: L("全称", "Full name"), organizer: L("主办单位", "Organizer"), start: L("开幕", "Start"), end: L("闭幕", "End"), city: L("城市", "City"), country: L("国家", "Country"), mode: L("形式", "Format"),
-        venue: L("会场", "Venue"), link: L("官网", "Website"), cfp_link: L("征稿页", "Call for papers"), reg_link: L("注册页", "Registration"), about: L("简介", "Overview"), programme: L("日程条数", "Programme items"), image: L("图片", "Image") };
+        venue: L("会场", "Venue"), link: L("官网", "Website"), cfp_link: L("征稿页", "Call for papers"), reg_link: L("注册页", "Registration"), about: L("简介", "Overview"), programme: L("日程条数", "Programme items"), image: L("图片", "Image"), fees: L("注册费", "Registration fees") };
       var sub = '<div class="subtabs">' + [["pending", L("待审核", "Pending")], ["approved", L("已通过", "Approved")], ["rejected", L("未通过", "Rejected")], ["organizers", L("主办方账号", "Organizer accounts")]].map(function (t) {
         return '<a class="' + (status === t[0] ? "on" : "") + '" href="#/?tab=submissions&status=' + t[0] + '">' + esc(t[1]) + "</a>"; }).join("") + "</div>";
       if (status === "organizers") return organizerAccounts(sub);
@@ -137,6 +137,7 @@
             "<div><dt>" + esc(L("官网", "Website")) + "</dt><dd>" + link(d.link) + "</dd></div>" +
             (d.cfp_link ? "<div><dt>" + esc(L("征稿页", "CFP")) + "</dt><dd>" + link(d.cfp_link) + "</dd></div>" : "") +
             (d.reg_link ? "<div><dt>" + esc(L("注册页", "Registration")) + "</dt><dd>" + link(d.reg_link) + "</dd></div>" : "") +
+            (d.fees ? "<div><dt>" + esc(L("注册费", "Fees")) + "</dt><dd>" + d.fees.items.map(function (x) { return esc(x.label + ": " + d.fees.currency + " " + x.amount + (x.tags.length ? " (" + x.tags.join(", ") + ")" : "")); }).join("<br>") + "</dd></div>" : "") +
             "<div><dt>" + esc(L("投稿时间线", "Timeline")) + "</dt><dd>" + (dls.length ? dls.map(function (k) { return esc((DLN[k] || k) + " " + d.deadlines[k]); }).join("<br>") : "—") + "</dd></div>" +
             "<div><dt>" + esc(L("日程", "Programme")) + "</dt><dd>" + (Array.isArray(d.talks) ? esc(L(d.talks.length + " 条", d.talks.length + " items") + (d.tz ? " · " + d.tz : "")) : "—") + "</dd></div>" +
             "<div><dt>" + esc(L("提交人", "Sent by")) + "</dt><dd>" + esc(who) + (d.contact_email ? '<br><a href="mailto:' + esc(d.contact_email) + '">' + esc((d.contact_name ? d.contact_name + " · " : "") + d.contact_email) + "</a>" : "") + "</dd></div></dl>";

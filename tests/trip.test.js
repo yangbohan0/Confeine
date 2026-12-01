@@ -47,6 +47,39 @@ test("plans keep only known fields", () => {
   assert.deepEqual(travel.cleanPlan({ currency: "XXX", passport: "ZZ" }), {});
 });
 
+test("budget: registration only from published rates; local scholars get no flight or hotel", () => {
+  const c = { id: "x", start: "2026-12-07", end: "2026-12-08", city: "Kuala Lumpur", country: "MY" };
+  // No published rates: left blank rather than guessed.
+  assert.equal(travel.budget(c, { city: "Tokyo", country: "JP" }).usd.registration, null);
+  const fees = { currency: "MYR", items: [
+    { label: "International presenter", amount: 600, tags: ["intl"] },
+    { label: "Malaysia-based presenter", amount: 250, tags: ["local"] },
+    { label: "Host university staff", amount: 150, tags: ["member"] },
+    { label: "Student presenter", amount: 120, tags: ["student"] },
+    { label: "Observer", amount: 80, tags: ["attendee", "bogus"] },
+    { label: "", amount: 5 }, { label: "Bad", amount: -1 },
+  ] };
+  const myr = (b) => Math.round(b.usd.registration * 4.2);
+  const local = travel.budget(c, { city: "Kuala Lumpur", country: "MY" }, { fees, student: false });
+  assert.equal(local.local, true);
+  assert.equal(local.usd.flight, 0);
+  assert.equal(local.usd.hotel, 0);
+  assert.equal(local.nights, 0);
+  assert.equal(myr(local), 250);
+  assert.equal(local.fees.items.length, 5); // the malformed rows are dropped
+  assert.deepEqual(local.fees.items[4].tags, ["attendee"]);
+  // Nearby (Petaling Jaya, ~10 km) is local too; Penang is not.
+  assert.equal(travel.budget(c, { city: "Petaling Jaya", country: "MY" }).local, true);
+  const penang = travel.budget(c, { city: "Penang", country: "MY" }, { fees });
+  assert.equal(penang.local, false);
+  assert.ok(penang.usd.flight > 0 && penang.nights > 0);
+  assert.equal(myr(penang), 250);
+  assert.equal(myr(travel.budget(c, { city: "Beijing", country: "CN" }, { fees })), 600);
+  assert.equal(myr(travel.budget(c, { city: "Beijing", country: "CN" }, { fees, student: true })), 120);
+  assert.equal(myr(travel.budget(c, { city: "Beijing", country: "CN" }, { fees, fee: 4 })), 80); // chosen on the page
+  assert.equal(travel.cleanFees({ currency: "XXX", items: [{ label: "A", amount: 1 }] }), null);
+});
+
 let server, base;
 const jar = {};
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "confeine-trip-"));
@@ -97,6 +130,23 @@ test("trip: defaults for visitors, saved plan for scholars", async () => {
   assert.equal(again.json.passport, "CN");
   assert.equal(again.json.currency, "EUR");
   assert.deepEqual(again.json.plan.amounts, { registration: 500 });
+});
+
+test("trip: ICMET 2026 uses the organizers' published rates", async () => {
+  const id = "/api/conferences/icmet2026/trip";
+  const kl = await call("nobody", "GET", id + "?home_country=MY&home_city=Kuala%20Lumpur");
+  assert.equal(kl.status, 200);
+  assert.equal(kl.json.budget.fees.currency, "MYR");
+  assert.equal(kl.json.budget.fees.items[kl.json.budget.fee].amount, 250);
+  assert.equal(kl.json.budget.local, true);
+  assert.equal(kl.json.budget.nights, 0);
+  assert.match(kl.json.conf.reg_link, /^https:\/\/umevent\.um\.edu\.my\//);
+  const abroad = await call("nobody", "GET", id + "?home_country=CN&home_city=Beijing");
+  assert.equal(abroad.json.budget.fees.items[abroad.json.budget.fee].amount, 600);
+  const observer = await call("nobody", "GET", id + "?home_country=CN&home_city=Beijing&fee=4");
+  assert.equal(observer.json.budget.fees.items[observer.json.budget.fee].amount, 80);
+  // A conference without published rates leaves registration blank.
+  assert.equal((await call("nobody", "GET", T + "/trip?home_country=MY")).json.budget.usd.registration, null);
 });
 
 test("room sharing: attendees only, dates overlap, same-gender filter, blocks hide both ways", async () => {
