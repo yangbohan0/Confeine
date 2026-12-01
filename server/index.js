@@ -27,6 +27,9 @@ const onsiteMod = require("./onsite");
 const organizersMod = require("./organizers");
 const { createDeadlines, LEADS: CFP_LEADS, CATS: CFP_CATS, parseLead, category: dlCategory } = require("./deadlines");
 const { registerForum } = require("./forum");
+const recordsMod = require("./records");
+const industryMod = require("./industry");
+const { createAi } = require("./ai");
 
 const ROOT = path.join(__dirname, "..");
 const SESSION_DAYS = 30;
@@ -200,6 +203,8 @@ function createApp(opts = {}) {
   // Signed-in viewers see a scholar's work email when the scholar allows it.
   function contactFor(row, viewer) {
     if (!viewer || !row.show_email || !row.work_email) return null;
+    // Organisation accounts see a scholar's email only after the scholar accepts their proposal (server/industry.js).
+    if (viewer.id && viewer.id !== row.id && !industry.mayContact(viewer.id, row.id)) return null;
     return { work_email: row.work_email, verified: !!row.work_email_verified };
   }
   const termsCache = new Map();
@@ -362,7 +367,7 @@ function createApp(opts = {}) {
     if (m && r.a === r.b) return { read: false, write: false };
     const otherId = r.a === user.id ? r.b : r.a;
     if (m && !q("SELECT 1 FROM users WHERE id = ? AND banned = 0").get(otherId)) throw new HttpError(404, "room_not_found");
-    return { read: m, write: m && !blockedSet(user.id).has(otherId) };
+    return { read: m, write: m && !blockedSet(user.id).has(otherId) && industry.mayContact(user.id, otherId) };
   }
   function roomTitle(room, user) {
     const r = parseRoom(room);
@@ -598,6 +603,7 @@ function createApp(opts = {}) {
     const row = q("SELECT pass_hash, avatar FROM users WHERE id = ?").get(ctx.user.id);
     if (typeof b.password !== "string" || !checkPassword(b.password, row.pass_hash)) throw new HttpError(401, "wrong_credentials");
     const files = [row.avatar].concat(q("SELECT file FROM photos WHERE user_id = ?").all(ctx.user.id).map((p) => p.file), forum.filesOfUser(ctx.user.id)).filter((f) => f && f.startsWith("/uploads/"));
+    const privateFiles = records.filesOfUser(ctx.user.id).concat(industry.filesOfUser(ctx.user.id)); // absolute paths outside /uploads
     db.exec("BEGIN");
     try {
       for (const g of q("SELECT id FROM groups WHERE owner_id = ?").all(ctx.user.id)) {
@@ -613,6 +619,7 @@ function createApp(opts = {}) {
       db.exec("COMMIT");
     } catch (e) { db.exec("ROLLBACK"); throw e; }
     for (const f of files) fs.rm(path.join(dataDir, f), () => {});
+    for (const f of privateFiles) fs.rm(f, () => {});
     invalidateStats();
     res.setHeader("Set-Cookie", `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
     return { deleted: true };
@@ -820,6 +827,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       where.push("u.id IN (SELECT user_id FROM attendance WHERE conf_id = ?)"); args.push(query.get("conf"));
     }
     where.push("u.banned = 0");
+    where.push("u.id NOT IN (SELECT user_id FROM orgs)"); // organisation accounts are not scholars
     const hiddenUsers = blockedSet(ctx.user && ctx.user.id);
     const rows = q(`SELECT ${USER_COLS} FROM users u WHERE ${where.join(" AND ")}
                     ORDER BY u.citations DESC, u.id DESC LIMIT 200`).all(...args).filter((r) => !hiddenUsers.has(r.id));
@@ -1217,6 +1225,8 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       meetings: onsite.pendingMeetings(userId),
       // Unread replies, mentions, answers and speaker invitations in conference forums.
       forum: forum.unreadCount(userId),
+      // Collaboration proposals from verified organisations, waiting for my answer.
+      collab: industry.pendingFor(userId),
     };
   }
   // Tell someone's open pages (badge) and phones about something new for them.
@@ -1263,6 +1273,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   route("POST", "/api/friends/(\\d+)", async (req, res, ctx, m) => {
     limit(req, "friend", 60, 3600e3);
     const other = otherUser(m[1], ctx.user);
+    if (!industry.mayContact(ctx.user.id, other.id)) throw new HttpError(403, "organisation_contact");
     const b = await json(req);
     const row = friendRow(ctx.user.id, other.id);
     if (row && row.status === "accepted") return friendView(row, ctx.user.id);
@@ -2160,6 +2171,15 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   /* ---------- conference forum (server/forum.js) ---------- */
   const forum = registerForum({ route, q, HttpError, str, url, screen, limit, json, readBody, conf, confCard, userById, publicUser, USER_COLS, blockedSet, nudge, dataDir });
 
+  /* ---------- my conference record: my talks, programme from the printed copy, documents, notes (server/records.js) ---------- */
+  const ai = opts.ai || createAi();
+  const records = recordsMod.install({ route, q, db, json, str, url, conf, confCard, HttpError, limit, screen, publicUser, USER_COLS, nudge, readBody, dataDir,
+    ai, onsite, blockedSet, isDay, clock: opts.clock, openalexWork: opts.openalexWork });
+  if (opts.recordsTimer !== false) setInterval(() => { try { records.tick(); } catch (e) { console.error("[records]", e); } }, 3600e3).unref();
+  /* ---------- industry collaboration: verified, paying organisations and scholars who opt in (server/industry.js) ---------- */
+  const industry = industryMod.install({ route, q, json, str, url, HttpError, limit, screen, publicUser, USER_COLS, nudge, readBody, dataDir, blockedSet,
+    dmRoom, postMessage, isDay, clock: opts.clock });
+
   function postMessage(room, userId, body, system) {
     const r = q("INSERT INTO messages (room, user_id, body) VALUES (?, ?, ?)").run(room, userId, body);
     const msg = messageOut(q("SELECT * FROM messages WHERE id = ?").get(Number(r.lastInsertRowid)));
@@ -2236,6 +2256,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   route("POST", "/api/dm/(\\d+)", (req, res, ctx, m) => {
     const other = +m[1];
     if (other === ctx.user.id || !userById(other)) throw new HttpError(400, "invalid_user");
+    if (!industry.mayContact(ctx.user.id, other)) throw new HttpError(403, "organisation_contact");
     return { room: dmRoom(ctx.user.id, other) };
   }, true);
 
@@ -2542,7 +2563,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   }
 
   const server = http.createServer((req, res) => { handle(req, res); });
-  return { server, db, organizers, hashPassword, dmRoom, postMessage, join, flushEmails: (t) => notifier.flush(t), runDeadlines: (t) => deadlines.run(t), onsiteTick: (t) => onsite.tick(t), liveCardToken: (id, t) => onsite.liveToken(id, t) };
+  return { server, db, organizers, hashPassword, dmRoom, postMessage, join, flushEmails: (t) => notifier.flush(t), runDeadlines: (t) => deadlines.run(t), onsiteTick: (t) => onsite.tick(t), recordsTick: (t) => records.tick(t), liveCardToken: (id, t) => onsite.liveToken(id, t) };
 }
 
 module.exports = { createApp };
