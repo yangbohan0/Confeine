@@ -1,4 +1,7 @@
 "use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
 /*
  * Conferences sent in by their organizers (and by scholars who notice one is missing).
  *
@@ -373,7 +376,37 @@ function install(h) {
     return { ok: true };
   }, true);
 
-  return { publicDetails, pendingCount: () => q("SELECT COUNT(*) n FROM submissions WHERE status = 'pending'").get().n };
+  /* ---------------- programmes shipped with the code (data/programmes/*.json) ----------------
+     For conferences whose programme book we entered ourselves: { conf_id, tz, venue, about, talks: [rows in local time] }.
+     Each file is applied once per version (by content hash), through the same path as an approved organizer update,
+     so saved talks keep their saves and get change notices. Details an organizer or admin has edited since are left alone. */
+  function seedProgrammes(dir) {
+    db.exec("CREATE TABLE IF NOT EXISTS programme_seeds (file TEXT PRIMARY KEY, hash TEXT NOT NULL, applied_at TEXT NOT NULL)");
+    let files = [];
+    try { files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort(); } catch { return []; }
+    const done = [];
+    for (const f of files) {
+      try {
+        const text = fs.readFileSync(path.join(dir, f), "utf8");
+        const hash = crypto.createHash("sha256").update(text).digest("hex");
+        const seen = q("SELECT hash FROM programme_seeds WHERE file = ?").get(f);
+        if (seen && seen.hash === hash) continue;
+        const d = JSON.parse(text), c = conferences().byId.get(d.conf_id);
+        if (!c) continue; // not listed (yet): try again on the next start
+        const det = q("SELECT updated_by FROM conf_details WHERE conf_id = ?").get(c.id);
+        if (!det || det.updated_by == null) {
+          const keep = det ? q("SELECT * FROM conf_details WHERE conf_id = ?").get(c.id) : {};
+          saveDetails(c.id, { about: str(d.about, 3000, "about"), venue: str(d.venue, 160, "venue"), cfp_link: keep.cfp_link || "", reg_link: keep.reg_link || "" }, null);
+        }
+        if (Array.isArray(d.talks)) onsite.applyProgramme(c, d.talks, d.tz);
+        q("INSERT INTO programme_seeds (file, hash, applied_at) VALUES (?, ?, ?) ON CONFLICT(file) DO UPDATE SET hash = excluded.hash, applied_at = excluded.applied_at").run(f, hash, now());
+        done.push(c.id);
+      } catch (e) { console.error("[programmes] " + f + ":", e.message || e); }
+    }
+    return done;
+  }
+
+  return { publicDetails, seedProgrammes, pendingCount: () => q("SELECT COUNT(*) n FROM submissions WHERE status = 'pending'").get().n };
 }
 
 module.exports = { install, DL_TYPES, ROLES };

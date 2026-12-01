@@ -1480,6 +1480,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   const organizers = organizersMod.install({ route, q, db, json, str, url, conf, conferences, confCard, HttpError, limit, registry, touchRegistry, isBlocked, isDay, aoe, now,
     saveUpload, userById, nudge, sendMail, adminEmails, screen, requireAdmin: (ctx) => requireAdmin(ctx), publicUrl: opts.publicUrl || process.env.PUBLIC_URL,
     onsite: Object.assign({ validTz: onsiteMod.validTz }, onsite) });
+  if (opts.programmesDir !== false) organizers.seedProgrammes(opts.programmesDir || path.join(ROOT, "data", "programmes"));
   /* ---------------- submission coaching inquiries ----------------
      "Planning to submit here?" on a conference page: a scholar (or a signed-out visitor) asks for help with a
      manuscript or a talk. Saved for the data center, and emailed to the admins (COACHING_EMAIL, else ADMIN_EMAILS). */
@@ -2539,7 +2540,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   }
 
   const server = http.createServer((req, res) => { handle(req, res); });
-  return { server, db, hashPassword, dmRoom, postMessage, join, flushEmails: (t) => notifier.flush(t), runDeadlines: (t) => deadlines.run(t), onsiteTick: (t) => onsite.tick(t), liveCardToken: (id, t) => onsite.liveToken(id, t) };
+  return { server, db, organizers, hashPassword, dmRoom, postMessage, join, flushEmails: (t) => notifier.flush(t), runDeadlines: (t) => deadlines.run(t), onsiteTick: (t) => onsite.tick(t), liveCardToken: (id, t) => onsite.liveToken(id, t) };
 }
 
 module.exports = { createApp };

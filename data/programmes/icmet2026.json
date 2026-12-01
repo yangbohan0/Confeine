@@ -1,0 +1,779 @@
+{
+ "conf_id": "icmet2026",
+ "tz": "Asia/Kuala_Lumpur",
+ "source": "ICMET 2026 Programme Book (final), Tentative Programme",
+ "venue": "Faculty of Arts and Social Sciences, Universiti Malaya, Kuala Lumpur",
+ "about": "ICMET 2026 is the third International Conference on Media Education and Training, hosted by the Department of Media and Communication Studies, Faculty of Arts and Social Sciences, Universiti Malaya. The conference theme is \"Future-Proofing Media Professions: Education and Practice in a Hyper-Algorithmic Landscape\".\n\nThe series has convened at moments of major technological change in the media field: the first ICMET (2003) addressed the rise of the internet and its effect on print and broadcast media, and the second (2014) the growth of social media platforms. The third edition examines how artificial intelligence, generative content, recommendation algorithms and automation are reshaping media education, research and professional practice, with particular attention to perspectives from Malaysia, ASEAN and the wider Global South.\n\nThe one-day programme comprises four keynote addresses and two rounds of parallel sessions in five thematic tracks: AI in Education & Media Literacy; Creative Industries, Production & Advertising; Digital Journalism, Politics & Strategic Communication; Media Ethics, Culture & Identity; and Platform Culture, Algorithms & Audiences.\n\nKeynote speakers: Professor Dato' Dr. Ahmad Murad Bin Mohd Noor Merican (International Islamic University Malaysia), Emeritus Professor Dr. Drew McDaniel (Ohio University), Professor Dr. Masduki (Universitas Islam Indonesia) and Professor Dr. Natthanai Prasannam (Kasetsart University).\n\nConference Chair: Emeritus Professor Dr. Azizah Hamzah. Head of Department: Professor Dr. Md Azalanshah Md Syed.",
+ "talks": [
+  {
+   "start": "2026-12-01T09:00",
+   "end": "2026-12-01T10:00",
+   "kind": "break",
+   "title": "Registration and Breakfast",
+   "session": "",
+   "speakers": "",
+   "room": "",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T10:00",
+   "end": "2026-12-01T10:15",
+   "kind": "session",
+   "title": "Opening Ceremony",
+   "session": "",
+   "speakers": "Associate Professor Dr. Yanti Idaya Aspura Mohd Khalid (Dean, Faculty of Arts and Social Sciences, Universiti Malaya)",
+   "room": "",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T10:15",
+   "end": "2026-12-01T10:30",
+   "kind": "session",
+   "title": "Welcoming Remarks",
+   "session": "",
+   "speakers": "Emeritus Professor Dr. Azizah Hamzah (Chair, ICMET 2026)",
+   "room": "",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T10:30",
+   "end": "2026-12-01T10:45",
+   "kind": "keynote",
+   "title": "Keynote Address: Professor Dato' Dr. Ahmad Murad Bin Mohd Noor Merican",
+   "session": "Keynote",
+   "speakers": "Professor Dato' Dr. Ahmad Murad Bin Mohd Noor Merican (International Islamic University Malaysia)",
+   "room": "",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T10:45",
+   "end": "2026-12-01T11:00",
+   "kind": "keynote",
+   "title": "Keynote Address: Emeritus Professor Dr. Drew McDaniel",
+   "session": "Keynote",
+   "speakers": "Emeritus Professor Dr. Drew McDaniel (Ohio University)",
+   "room": "",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Media Education in the Generative AI Era: Lessons from the Global South",
+   "session": "Session 1-A: AI in Education & Media Literacy (Chair: Dr Haroon Baloch)",
+   "speakers": "Darlington Amorighoye (Universiti Malaya)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Redesigning Communication Education for Future Media Professionals: Curriculum Transformation in Creative Digital Communication at Binus University International (2021–2025)",
+   "session": "Session 1-A: AI in Education & Media Literacy (Chair: Dr Haroon Baloch)",
+   "speakers": "Lily El Ferawati Rofil (BINUS University)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Assessing Intellectual Ownership in AI-Assisted Student Work: A Conceptual Framework for Teacher-Led Assessment and Educational Management",
+   "session": "Session 1-A: AI in Education & Media Literacy (Chair: Dr Haroon Baloch)",
+   "speakers": "Md Harun Rashid (Universiti Malaya)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Academic Integrity through Language and Literacy: A Conceptual Framework for Equitable Assessment in AI-Assisted Education",
+   "session": "Session 1-A: AI in Education & Media Literacy (Chair: Dr Haroon Baloch)",
+   "speakers": "Md Mahmud Bin Sayeed (Universiti Malaya)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Critical Reading as Argumentative Defense: Teaching Media Students to Unpack Algorithmic Bias and Enthymemes",
+   "session": "Session 1-A: AI in Education & Media Literacy (Chair: Dr Haroon Baloch)",
+   "speakers": "Shahreen Mat Nayan (Taylor's University)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Game-Based Learning and AI-Assisted Course Design in Media Education: A Case Study from Malaysia",
+   "session": "Session 1-A: AI in Education & Media Literacy (Chair: Dr Haroon Baloch)",
+   "speakers": "Bradley Freeman (Sunway University)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Navigating Qualitative Data Analysis Using Artificial Intelligence: AI Assistance in Neurodivergent Online Community Ethnography",
+   "session": "Session 1-A: AI in Education & Media Literacy (Chair: Dr Haroon Baloch)",
+   "speakers": "Sarah Imtinan Basalim (Universiti Malaya)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Human-AI in Advertising Production: A Distributed Creativity Perspective on Students' Perceptions",
+   "session": "Session 1-B: Creative Industries, Production & Advertising (Chair: Dr Fadli Abdullah)",
+   "speakers": "Jenny Heng Gek Koon (Taylor's College)",
+   "room": "DKB",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Transformasi Digital dan Profesionalisme Editor: Pengaruh Teknologi Kecerdasan Buatan (AI) Terhadap Editor dalam Industri Penerbitan di Malaysia",
+   "session": "Session 1-B: Creative Industries, Production & Advertising (Chair: Dr Fadli Abdullah)",
+   "speakers": "Mohd Faizal Bin Rus Rzerli (Universiti Malaya)",
+   "room": "DKB",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Artificial Intelligence in the Media Industry: An Analysis from the Perspective of Professionalism",
+   "session": "Session 1-B: Creative Industries, Production & Advertising (Chair: Dr Fadli Abdullah)",
+   "speakers": "Nazatul Anis Nadia Binti Azmi (Universiti Malaya)",
+   "room": "DKB",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "“Work Manually First”: What Malaysian Book Design Can Teach Professional Training About Generative AI",
+   "session": "Session 1-B: Creative Industries, Production & Advertising (Chair: Dr Fadli Abdullah)",
+   "speakers": "Noor Azree Bin Mohd Hanifiah (Universiti Malaya)",
+   "room": "DKB",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Knowledge Creators' Evaluative Judgement in AI-Assisted Social Media Writing: Meaning Changes, Evidential Support, and Finalisation Decisions",
+   "session": "Session 1-B: Creative Industries, Production & Advertising (Chair: Dr Fadli Abdullah)",
+   "speakers": "Yachun Zhang (Universiti Malaya)",
+   "room": "DKB",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "From Cognitive Debt to Creative Capital: Introducing AI to Communication Students Through Industry-Partnered Campaign Pitches",
+   "session": "Session 1-B: Creative Industries, Production & Advertising (Chair: Dr Fadli Abdullah)",
+   "speakers": "Lam Yee Ming (Taylor's College)",
+   "room": "DKB",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Kepantasan Respons dalam Komunikasi Krisis di Media Sosial",
+   "session": "Session 1-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Mohd Hafiz Faizal Mohamad Kamil)",
+   "speakers": "Annisa Binti Mohamad Noor (Universiti Malaya)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "The TAQWĀ–AMĀNAH Framework: Advancing Ethical AI Literacy and Verification Practices in Journalism and Media Education",
+   "session": "Session 1-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Mohd Hafiz Faizal Mohamad Kamil)",
+   "speakers": "Aliyu Alhaji Rabiu (International Islamic University Malaysia)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Teaching Political Communication After Gemoy: An AI Political Competence Framework for Media Curricula in the Global South",
+   "session": "Session 1-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Mohd Hafiz Faizal Mohamad Kamil)",
+   "speakers": "Herman Felani (Universitas Islam Indonesia)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Towards Smart and Healthier Consumption: A Conceptual Framework for Decoding Digital Food Narratives in AI-Driven Platforms",
+   "session": "Session 1-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Mohd Hafiz Faizal Mohamad Kamil)",
+   "speakers": "Mohammad Ichsan Rasyid (Universiti Malaya)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "From AI-Specific Epistemic Beliefs to Generative AI Dependence: The Mediating Role of Metacognitions about Generative AI Use",
+   "session": "Session 1-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Mohd Hafiz Faizal Mohamad Kamil)",
+   "speakers": "Zhang Dashu (Universiti Malaya)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Enhancing Young People's Ability to Detect Deepfakes in the Era of Generative AI through a Literature Review",
+   "session": "Session 1-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Mohd Hafiz Faizal Mohamad Kamil)",
+   "speakers": "Duong Hoang Ngan (Phenikaa University)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Generative AI in Postgraduate Thesis Writing: A Conceptual Framework for Critical Thinking and Academic Communication Competency",
+   "session": "Session 1-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Mohd Hafiz Faizal Mohamad Kamil)",
+   "speakers": "Siti Salbiah Norazan (Universiti Putra Malaysia)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Mediating Multicultural Political Content in Malaysia: Social Media Algorithms and Underrepresented Siamese Digital-Native Electorates",
+   "session": "Session 1-D: Media Ethics, Culture & Identity (Chair: Dr Nor Zaliza Sarmiti)",
+   "speakers": "Grace Charles Akobiarek (Universiti Malaya)",
+   "room": "DKD",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Digital Value Leakage and the Halal Media Competency Model: A Bourdieuian Perspective on Children's Islamic Content Production",
+   "session": "Session 1-D: Media Ethics, Culture & Identity (Chair: Dr Nor Zaliza Sarmiti)",
+   "speakers": "Wawarah Binti Saidpudin (Universiti Islam Selangor)",
+   "room": "DKD",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "When AI Leads and Humans Verify: A Methodological Pilot for Qualitative Media Research through Her Story (2024)",
+   "session": "Session 1-D: Media Ethics, Culture & Identity (Chair: Dr Nor Zaliza Sarmiti)",
+   "speakers": "Xu Yuanhong (Universiti Malaya)",
+   "room": "DKD",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Representations of Women's Working Lives and Careers in Chinese Cinema: A Systematic Literature Review",
+   "session": "Session 1-D: Media Ethics, Culture & Identity (Chair: Dr Nor Zaliza Sarmiti)",
+   "speakers": "Yanghanwen (Universiti Malaya)",
+   "room": "DKD",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Amanah in the Algorithm: Towards a Conceptual Framework of Islamic Ethics and Algorithmic Visibility for Malaysian Humanitarian Communication Practitioners",
+   "session": "Session 1-D: Media Ethics, Culture & Identity (Chair: Dr Nor Zaliza Sarmiti)",
+   "speakers": "Marina Sulaiman (Universiti Malaya)",
+   "room": "DKD",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "The Virality of Hidden Bias Cultural Myths in Indonesian Horror Movies",
+   "session": "Session 1-D: Media Ethics, Culture & Identity (Chair: Dr Nor Zaliza Sarmiti)",
+   "speakers": "Fitria Angeliqa & Bintan Humeira (Universitas Pancasila & UIN Syarif Hidayatullah)",
+   "room": "DKD",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Risk Framing and Reassurance in Generative AI Advice on Workplace Gender Microaggressions: A Critical AI Literacy Perspective",
+   "session": "Session 1-D: Media Ethics, Culture & Identity (Chair: Dr Nor Zaliza Sarmiti)",
+   "speakers": "Liu Yijun (Universiti Malaya)",
+   "room": "DKD",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "The Fantasy Premier League Ecosystem as Participatory Culture: A Conceptual Framework for Studying Virtual Managers in Bangkok's Networked Fandom",
+   "session": "Session 1-E: Platform Culture, Algorithms & Audiences (Chair: Dr Muhammad Zaiamri Zainal Abidin)",
+   "speakers": "Ali Priyakorn (Universiti Malaya)",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "The Re-Circulation of a Classic under Algorithmic Curation: Home with Kids on Douyin",
+   "session": "Session 1-E: Platform Culture, Algorithms & Audiences (Chair: Dr Muhammad Zaiamri Zainal Abidin)",
+   "speakers": "Jiawang (Universiti Malaya)",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Digital Distinction: A Cultural Capital Framework for Game Virtual Assets and Player Identity",
+   "session": "Session 1-E: Platform Culture, Algorithms & Audiences (Chair: Dr Muhammad Zaiamri Zainal Abidin)",
+   "speakers": "Meixiao Wang (Universiti Malaya)",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Made for You or Made by Algorithm? A Critical Analysis of Personalization Narratives in Apple Music's Recommendation Features through the Walkthrough Method",
+   "session": "Session 1-E: Platform Culture, Algorithms & Audiences (Chair: Dr Muhammad Zaiamri Zainal Abidin)",
+   "speakers": "Ratna Permata Sari (Universitas Islam Indonesia)",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Engaging Beyond Enforcement: Thematic Displacement in Public Responses to Regulation-Related Instagram News in Oman",
+   "session": "Session 1-E: Platform Culture, Algorithms & Audiences (Chair: Dr Muhammad Zaiamri Zainal Abidin)",
+   "speakers": "Wafa Ahmed Mohammed Al Rahbi (Universiti Malaya)",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T11:00",
+   "end": "2026-12-01T13:00",
+   "kind": "talk",
+   "title": "Platformed Representations of Chinese Rural Culture on YouTube: Li Ziqi's Videos and Digital Cosmopolitanism",
+   "session": "Session 1-E: Platform Culture, Algorithms & Audiences (Chair: Dr Muhammad Zaiamri Zainal Abidin)",
+   "speakers": "Jiayao Li (Universiti Malaya)",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T13:00",
+   "end": "2026-12-01T14:30",
+   "kind": "break",
+   "title": "Lunch",
+   "session": "",
+   "speakers": "",
+   "room": "",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T14:30",
+   "end": "2026-12-01T14:45",
+   "kind": "keynote",
+   "title": "Keynote Address: Professor Dr. Masduki",
+   "session": "Keynote",
+   "speakers": "Professor Dr. Masduki (Universitas Islam Indonesia)",
+   "room": "",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T14:45",
+   "end": "2026-12-01T15:00",
+   "kind": "keynote",
+   "title": "Keynote Address: Professor Dr. Natthanai Prasannam",
+   "session": "Keynote",
+   "speakers": "Professor Dr. Natthanai Prasannam (Kasetsart University)",
+   "room": "",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Negotiating Generative AI and Academic Practices among Media Students in Klang Valley Public Universities",
+   "session": "Session 2-A: AI in Education & Media Literacy (Chair: Dr Gong Jiankun)",
+   "speakers": "Syakila Nabila Ahmad Maher (Universiti Malaya)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Perceived Impact of Interactive Animated Learning on the Intrinsic Motivation of Malaysian Secondary School Students in History Education",
+   "session": "Session 2-A: AI in Education & Media Literacy (Chair: Dr Gong Jiankun)",
+   "speakers": "Xiaoyu Zhang (Universiti Malaya)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Beyond Tool Use: What Faculty AI Literacy Comprises and What Professional Development Can Demonstrate",
+   "session": "Session 2-A: AI in Education & Media Literacy (Chair: Dr Gong Jiankun)",
+   "speakers": "Xuao Li (Universiti Malaya)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Learner Beliefs, Learning Strategies, and Collocation Recognition: Implications for English Language Support in Media Education",
+   "session": "Session 2-A: AI in Education & Media Literacy (Chair: Dr Gong Jiankun)",
+   "speakers": "Dong Panjie (Taylor's University)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Phishing Persuasion and AI Literacy: A Systemic Functional Linguistics (SFL)-Informed Systematic Review of Linguistic and Computational Evidence",
+   "session": "Session 2-A: AI in Education & Media Literacy (Chair: Dr Gong Jiankun)",
+   "speakers": "Areej Ali Ata (University College in Al-Wajh, University of Tabuk)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Propaganda Literacy in the Age of Algorithm-Driven Media Environment",
+   "session": "Session 2-A: AI in Education & Media Literacy (Chair: Dr Gong Jiankun)",
+   "speakers": "Shahnon Bin Mohamed Salleh (Universiti Teknologi MARA)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Integrating AI Literacy and Media Literacy: A Competency Framework for Communication Students",
+   "session": "Session 2-A: AI in Education & Media Literacy (Chair: Dr Gong Jiankun)",
+   "speakers": "Nguyen Mai Ly (Phenikaa University)",
+   "room": "DKA",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Knowing the Audience? Proxy Audiences, Informal Knowledge and the Fragility of Dhallywood",
+   "session": "Session 2-B: Creative Industries, Production & Advertising (Chair: Dr Muhamad Shamsul Ibrahim)",
+   "speakers": "Bikash Chandra Bhowmick (Universiti Malaya & University of Liberal Arts Bangladesh)",
+   "room": "DKB",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "From Cast Interviews to AI Character Presentation: Promotional Paratexts and Identity Construction in AI-Generated Micro-Dramas on Douyin",
+   "session": "Session 2-B: Creative Industries, Production & Advertising (Chair: Dr Muhamad Shamsul Ibrahim)",
+   "speakers": "Yao Xinrui (Universiti Malaya)",
+   "room": "DKB",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Exploring the Use of Digital Apps for Musical Creativity and Self-Efficacy in Piano Practice: A Case Study of Piano Teachers at a Private School in Zhuhai, China",
+   "session": "Session 2-B: Creative Industries, Production & Advertising (Chair: Dr Muhamad Shamsul Ibrahim)",
+   "speakers": "Wu Xinyu (Universiti Malaya)",
+   "room": "DKB",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Preparing Future Communication Professionals for an AI-Driven Media Industry: A Thematic Review of Digital Competencies, Ethics and Media Education",
+   "session": "Session 2-B: Creative Industries, Production & Advertising (Chair: Dr Muhamad Shamsul Ibrahim)",
+   "speakers": "Kalaivani Munusamy (Universiti Putra Malaysia)",
+   "room": "DKB",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Creating Local Food Content Using AI: Business or Cultural Preservation?",
+   "session": "Session 2-B: Creative Industries, Production & Advertising (Chair: Dr Muhamad Shamsul Ibrahim)",
+   "speakers": "Martriana Ponimin Said (Universitas Pancasila)",
+   "room": "DKB",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "The Use of Artificial Intelligence and Its Impact on the Academic Performance of University Students in Dhofar Governorate",
+   "session": "Session 2-B: Creative Industries, Production & Advertising (Chair: Dr Muhamad Shamsul Ibrahim)",
+   "speakers": "Huda Alhajjaj (Dhofar University)",
+   "room": "DKB",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Automation or Augmentation? The Role of AI in Creative Media Work: A Systematic Review",
+   "session": "Session 2-B: Creative Industries, Production & Advertising (Chair: Dr Muhamad Shamsul Ibrahim)",
+   "speakers": "Nurul Izzati Binti Azali (Universiti Malaya)",
+   "room": "DKB",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Antara Prompt dan Berita: Meneroka Penggunaan AI dalam Rutin Kerja Wartawan Politik di Malaysia",
+   "session": "Session 2-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Abdul Hadi Che Hassan)",
+   "speakers": "Najeeha Binti Che Mohd Rokman (Universiti Malaya)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "From Writing News to Training Newsmakers: An AI-Staffed City Newspaper as a Curriculum Model for Future Journalists in Uzbekistan",
+   "session": "Session 2-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Abdul Hadi Che Hassan)",
+   "speakers": "Nozima Muratova (University of Journalism and Mass Communications of Uzbekistan)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Journalism in the Age of AI: Perspectives from Malaysian Newsrooms",
+   "session": "Session 2-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Abdul Hadi Che Hassan)",
+   "speakers": "Lee Soo Hui (Tunku Abdul Rahman University of Management and Technology & Universiti Malaya)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Two Logics of AI Adoption: The Practice of Robotic Journalism in Indonesian Broadcast Newsrooms",
+   "session": "Session 2-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Abdul Hadi Che Hassan)",
+   "speakers": "Reza Safitri (Universitas Brawijaya)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Amalan Pengurusan Hak Cipta dan Pengiktirafan Kandungan Media Pertubuhan Berita Nasional Malaysia (Bernama) dalam Kalangan Wartawan di Malaysia",
+   "session": "Session 2-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Abdul Hadi Che Hassan)",
+   "speakers": "Siti Amirah Mohd Nor (Universiti Malaya)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "From Pandemic Necessity to Digital Platform Governance: Urban Youth Experiences of MySejahtera in Kuala Lumpur",
+   "session": "Session 2-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Abdul Hadi Che Hassan)",
+   "speakers": "Rashdaleena Athiefa Binti Abdul Rashid (Universiti Malaya)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Perceived Human Oversight Adequacy and the Credibility of AI-Generated Tourism Messages: The Moderating Role of AI Literacy among Saudi Audiences",
+   "session": "Session 2-C: Digital Journalism, Politics & Strategic Communication (Chair: Dr Abdul Hadi Che Hassan)",
+   "speakers": "Ali Mohammed Alsomali (Universiti Malaya)",
+   "room": "DKC",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Adoption Sans Governance: An Ontological Reading of AI, Ethics and Journalistic Preparedness in Pakistan",
+   "session": "Session 2-D: Media Ethics, Culture & Identity (Chair: Dr Nur Izzati Aziz)",
+   "speakers": "Haroon Baloch (Universiti Malaya)",
+   "room": "DKD",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Keberkesanan JendelaDBP sebagai Media Digital Dewan Bahasa dan Pustaka bagi Pemerkasaan Bahasa Melayu dalam Era Kecerdasan Buatan",
+   "session": "Session 2-D: Media Ethics, Culture & Identity (Chair: Dr Nur Izzati Aziz)",
+   "speakers": "Arina Zata Sabila Binti Musthafa Abrar (Dewan Bahasa dan Pustaka)",
+   "room": "DKD",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Future-Proofing Media Practitioners for Ageing-Society Needs: Integrating Age-Friendly Smart-Home Safety Literacy into Media Education for Urban Empty-Nester Elderly in Provincial-Level China",
+   "session": "Session 2-D: Media Ethics, Culture & Identity (Chair: Dr Nur Izzati Aziz)",
+   "speakers": "Yaqi Wang (Universiti Malaya)",
+   "room": "DKD",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Negotiating Social Responsibility in the Digital Age: A Dual Analysis of China's Media Policy and Platform Corporate Narratives — A Case Study of ByteDance",
+   "session": "Session 2-D: Media Ethics, Culture & Identity (Chair: Dr Nur Izzati Aziz)",
+   "speakers": "Chen Zicheng (Universiti Putra Malaysia)",
+   "room": "DKD",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Female Appearance Representation on Xiaohongshu: Platform Visibility, Self-Presentation, and Appearance Anxiety",
+   "session": "Session 2-D: Media Ethics, Culture & Identity (Chair: Dr Nur Izzati Aziz)",
+   "speakers": "Dengjie (Universiti Malaya)",
+   "room": "DKD",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Fabricating Scandal: Visual Gendered Disinformation and the Politics of Women's Reputation in Pakistan",
+   "session": "Session 2-D: Media Ethics, Culture & Identity (Chair: Dr Nur Izzati Aziz)",
+   "speakers": "Nayab Iqbal (Universiti Kebangsaan Malaysia)",
+   "room": "DKD",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Beyond Admiration: How Young Chinese Viewers Negotiate Ageing, Authenticity, and Agency through Older Influencers on Douyin",
+   "session": "Session 2-E: Platform Culture, Algorithms & Audiences (Chair: Dr Noor Hanan Mohd Jafar)",
+   "speakers": "Wenrui Liang (Universiti Malaya)",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Co-Participating in Fiction: Collective Performance, Affective Trust, and Community Construction Around Douyin Virtual Influencers",
+   "session": "Session 2-E: Platform Culture, Algorithms & Audiences (Chair: Dr Noor Hanan Mohd Jafar)",
+   "speakers": "Yao Kai (Universiti Malaya)",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Audience Appraisal and Constructive Environmental Engagement in Online Eco Shaming",
+   "session": "Session 2-E: Platform Culture, Algorithms & Audiences (Chair: Dr Noor Hanan Mohd Jafar)",
+   "speakers": "Li Run (Universiti Malaya)",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Digital Engagement, Interpersonal Communication, and Mental Health Help-Seeking: A Descriptive Perspective on Malaysian Youths",
+   "session": "Session 2-E: Platform Culture, Algorithms & Audiences (Chair: Dr Noor Hanan Mohd Jafar)",
+   "speakers": "Stephanie Ann Victor (Universiti Malaya)",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "From Exposure to Continuation: Chinese Youth Users' Experiences and Behavioral Processes in Encountering Gendered Hate Speech on Douyin",
+   "session": "Session 2-E: Platform Culture, Algorithms & Audiences (Chair: Dr Noor Hanan Mohd Jafar)",
+   "speakers": "Fu Zhao (Universiti Putra Malaysia)",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "Beyond Fan Wars: Understanding Conflict in Transnational Thai Y-Series Fandom",
+   "session": "Session 2-E: Platform Culture, Algorithms & Audiences (Chair: Dr Noor Hanan Mohd Jafar)",
+   "speakers": "Tie Shaojie (Universiti Malaya)",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T15:00",
+   "end": "2026-12-01T17:00",
+   "kind": "talk",
+   "title": "The Influence of TikTok on Young Adults' Fashion Preferences and Consumption Behaviors",
+   "session": "Session 2-E: Platform Culture, Algorithms & Audiences (Chair: Dr Noor Hanan Mohd Jafar)",
+   "speakers": "Puteri Nur Eiman Binti Megat Mohd Aminuddin (Tunku Abdul Rahman University of Management and Technology)",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T17:00",
+   "end": "2026-12-01T17:30",
+   "kind": "session",
+   "title": "Closing Ceremony",
+   "session": "",
+   "speakers": "",
+   "room": "DKE",
+   "abstract": ""
+  },
+  {
+   "start": "2026-12-01T17:30",
+   "end": "2026-12-01T18:00",
+   "kind": "social",
+   "title": "High Tea",
+   "session": "",
+   "speakers": "",
+   "room": "",
+   "abstract": ""
+  }
+ ]
+}

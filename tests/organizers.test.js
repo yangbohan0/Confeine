@@ -190,3 +190,36 @@ test("anyone can suggest a correction; only a sender with a role can be confirme
   assert.equal((await call("fan", "DELETE", `/api/submissions/${w.json.id}`)).status, 200);
   assert.equal((await call("fan", "DELETE", `/api/submissions/${w.json.id}`)).status, 404);
 });
+
+test("programmes shipped in data/programmes are applied once per version and keep organizer edits", async () => {
+  // The bundled ICMET 2026 programme was applied when the app started.
+  const prog = await call("fan", "GET", "/api/conferences/icmet2026/programme");
+  assert.equal(prog.status, 200);
+  assert.equal(prog.json.tz, "Asia/Kuala_Lumpur");
+  assert.equal(prog.json.talks.filter((t) => t.kind === "talk").length, 67);
+  assert.equal(prog.json.talks.filter((t) => t.kind === "keynote").length, 4);
+  assert.deepEqual(prog.json.rooms, ["DKA", "DKB", "DKC", "DKD", "DKE"]);
+  const first = prog.json.talks.find((t) => t.room === "DKA" && t.kind === "talk");
+  assert.equal(first.start, "2026-12-01T03:00:00Z"); // 11:00 in Kuala Lumpur
+  assert.match(first.session, /Session 1-A: AI in Education & Media Literacy \(Chair: Dr Haroon Baloch\)/);
+  const page = await call("fan", "GET", "/api/conferences/icmet2026");
+  assert.match(JSON.stringify(page.json), /Future-Proofing Media Professions/);
+
+  // A second start with the same file changes nothing; a saved talk keeps its save.
+  const saved = prog.json.talks.find((t) => t.kind === "talk");
+  await call("fan", "POST", `/api/talks/${saved.id}/save`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "confeine-prog-"));
+  const file = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "programmes", "icmet2026.json"), "utf8"));
+  fs.writeFileSync(path.join(dir, "icmet2026.json"), JSON.stringify(file));
+  assert.deepEqual(app.organizers.seedProgrammes(dir), ["icmet2026"]); // a different file content counts as a new version
+  assert.deepEqual(app.organizers.seedProgrammes(dir), []);
+  // An edit by an organizer or admin is not overwritten by a later version of the file.
+  app.db.prepare("UPDATE conf_details SET about = 'Edited by the organizers.', updated_by = 1 WHERE conf_id = 'icmet2026'").run();
+  file.talks.find((t) => t.title === saved.title).room = "DKZ";
+  fs.writeFileSync(path.join(dir, "icmet2026.json"), JSON.stringify(file));
+  assert.deepEqual(app.organizers.seedProgrammes(dir), ["icmet2026"]);
+  assert.equal(app.db.prepare("SELECT about FROM conf_details WHERE conf_id = 'icmet2026'").get().about, "Edited by the organizers.");
+  const after = (await call("fan", "GET", "/api/conferences/icmet2026/programme")).json.talks.find((t) => t.id === saved.id);
+  assert.equal(after.room, "DKZ"); assert.equal(after.saved, true);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
