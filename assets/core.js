@@ -28,6 +28,90 @@
   CN.hash = function (s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   CN.MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+  /* ---------- prose: plain text written by organizers, laid out for reading ----------
+     Organizers paste plain text. Without asking them for any markup, we recognize the shapes such text
+     usually has and lay them out: blank lines separate paragraphs; a quoted theme becomes a callout;
+     "Keynote speakers: A (Univ), B (Univ) and C (Univ)" becomes a heading with a list of people;
+     "…five tracks: X; Y; and Z." becomes a sentence with a list; "Chair: A. Secretary: B." becomes a
+     short list of roles; lines starting with "-", "•" or "1." are a list; a short line ending in ":" is a heading.
+     Returns { theme, blocks: [html…] } so callers can show part of it on small screens. */
+  var BULLET = /^\s*(?:[-•*·–—]|\d{1,2}[.)、]|[（(]\d{1,2}[)）])\s+/;
+  var LABEL = /^([A-Z一-鿿][^:：.。,，;；"“”()（）\n]{1,40}?)\s*[:：]\s*([\s\S]+)$/;
+  function cleanItem(s) { return s.trim().replace(/^(?:and|or|以及|及|和)\s*/i, "").replace(/[.。;；,，]+$/, "").trim(); }
+  function personOf(s) {
+    var m = /^(.+?)\s*[(（]([^()（）]+)[)）]$/.exec(s);
+    return m ? { name: m[1].trim(), aff: m[2].trim() } : null;
+  }
+  // "A (X), B (Y) and C (Z)" or "A；B；C" → items, or null when the text is a sentence rather than a list.
+  function listItems(s) {
+    var body = s.trim().replace(/[.。]$/, "");
+    var parts = null;
+    if (/[;；]/.test(body)) parts = body.split(/\s*[;；]\s*/);
+    else if ((body.match(/[)）]/g) || []).length >= 2) parts = body.split(/(?<=[)）])\s*(?:,\s*(?:and\s+)?|\s+and\s+|，\s*|、\s*|\s*及\s*|\s*和\s*)/);
+    else if (/、/.test(body) && !/[,，]/.test(body)) parts = body.split("、");
+    if (!parts) return null;
+    parts = parts.map(cleanItem).filter(Boolean);
+    if (parts.length < 2 || parts.some(function (p) { return p.length > 160; })) return null;
+    return parts;
+  }
+  function listHtml(items, numbered) {
+    var people = items.map(personOf);
+    if (people.every(Boolean)) {
+      return '<ul class="prose-people">' + people.map(function (p) { return "<li><b>" + esc(p.name) + "</b><span>" + esc(p.aff) + "</span></li>"; }).join("") + "</ul>";
+    }
+    var tag = numbered ? "ol" : "ul";
+    return "<" + tag + ' class="prose-list' + (items.length >= 4 && items.every(function (x) { return x.length <= 60; }) ? " two" : "") + '">' +
+      items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</" + tag + ">";
+  }
+  function para(s) { return "<p>" + esc(s.trim()).replace(/\n/g, "<br>") + "</p>"; }
+  CN.prose = function (text) {
+    var theme = null, blocks = [];
+    var raw = String(text || "").replace(/\r\n?/g, "\n").trim();
+    if (!raw) return { theme: null, blocks: [] };
+    // The conference theme, quoted in the first paragraphs, is lifted into a callout.
+    var tm = /(?:^|(?<=[.。]\s*))[^.。\n]*?\btheme\b[^.。\n"“]*?(?:is|was|:)\s*["“]([^"”\n]{6,200})["”][.。]?[ \t]*/i.exec(raw) ||
+      /(?:^|(?<=[.。]\s*))[^.。\n]*?主题[^。\n“「"]*?(?:为|是|：|:)\s*[“「"]([^”」"\n]{4,200})[”」"][。.]?[ \t]*/.exec(raw);
+    if (tm && tm.index < 1200) { theme = tm[1].trim(); raw = (raw.slice(0, tm.index) + raw.slice(tm.index + tm[0].length)).replace(/[ \t]+\n/g, "\n").trim(); }
+    raw.split(/\n\s*\n/).forEach(function (blk) {
+      blk = blk.trim(); if (!blk) return;
+      var lines = blk.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+      // A heading line on its own: short, no full stop, ends with a colon or starts with "#".
+      if (lines.length === 1 && /^#{1,4}\s+\S/.test(lines[0])) { blocks.push("<h3>" + esc(lines[0].replace(/^#+\s*/, "").replace(/[:：]$/, "")) + "</h3>"); return; }
+      if (lines.length === 1 && lines[0].length <= 60 && /[:：]$/.test(lines[0]) && !/[.。]\s/.test(lines[0])) { blocks.push("<h3>" + esc(lines[0].replace(/[:：]$/, "")) + "</h3>"); return; }
+      // Bulleted lines, with an optional heading or lead-in line first.
+      var bullets = lines.filter(function (l) { return BULLET.test(l); });
+      if (bullets.length >= 2 && (bullets.length === lines.length || (bullets.length === lines.length - 1 && !BULLET.test(lines[0])))) {
+        var head = bullets.length === lines.length ? "" : lines[0];
+        var numbered = /^\s*(?:\d|[（(]\d)/.test(bullets[0]);
+        var out = head ? (head.length <= 60 && /[:：]$/.test(head) ? "<h3>" + esc(head.replace(/[:：]$/, "")) + "</h3>" : para(head)) : "";
+        blocks.push(out + listHtml(bullets.map(function (l) { return l.replace(BULLET, "").trim(); }), numbered)); return;
+      }
+      var one = lines.join(" ");
+      // Several "Role: Name." statements in one paragraph.
+      var roleRe = /(?:^|[.。;；]\s*)([A-Z一-鿿][A-Za-z一-鿿'’&\- ]{1,40}?)\s*[:：]\s*/g, roles = [], m;
+      while ((m = roleRe.exec(one))) roles.push({ label: m[1].trim(), at: m.index + m[0].length, from: m.index });
+      if (roles.length >= 2 && roles[0].from === 0) {
+        var vals = roles.map(function (r, i) { return cleanItem(one.slice(r.at, i + 1 < roles.length ? roles[i + 1].from + 1 : one.length)); });
+        if (vals.every(function (v) { return v && v.length <= 120 && !/[:：]/.test(v); })) {
+          blocks.push('<dl class="prose-roles">' + roles.map(function (r, i) { return "<div><dt>" + esc(r.label) + "</dt><dd>" + esc(vals[i]) + "</dd></div>"; }).join("") + "</dl>");
+          return;
+        }
+      }
+      // "Label: a list" → heading + list; "Label: a sentence" → heading + paragraph.
+      var lm = LABEL.exec(one);
+      var items = lm && lm[1].split(/\s+/).length <= 6 ? listItems(lm[2]) : null;
+      if (lm && lm[1].split(/\s+/).length <= 6 && (items || !/^[a-z]/.test(lm[2]))) {
+        blocks.push("<h3>" + esc(lm[1]) + "</h3>" + (items ? listHtml(items) : para(lm[2])));
+        return;
+      }
+      // "…in five tracks: A; B; and C." → the sentence, then the list.
+      var im = /^([\s\S]{20,}?)[:：]\s*([^:：]+)$/.exec(one), li = im && /[;；]/.test(im[2]) ? listItems(im[2]) : null;
+      if (li && li.length >= 3) { blocks.push(para(im[1] + (/[一-鿿]$/.test(im[1]) ? "：" : ":")) + listHtml(li)); return; }
+      blocks.push(para(blk));
+    });
+    return { theme: theme, blocks: blocks };
+  };
+
   CN.monthName = function (y, m) { return CN.lang === "zh" ? y + "年" + m + "月" : CN.MON[m - 1] + " " + y; };
   CN.monthShort = function (m) { return CN.lang === "zh" ? m + "月" : CN.MON[m - 1]; };
   CN.fmtRange = function (c) {

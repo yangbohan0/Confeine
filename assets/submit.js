@@ -173,7 +173,8 @@
         inp("name", L("会议全称 *", "Full name *"), 'required maxlength="200"', { wide: true }) +
         inp("organizer", L("主办单位", "Organizing body"), 'maxlength="160" placeholder="' + esc(L("学会、大学或研究机构", "Society, university or research institution")) + '"', { wide: true }) +
         '<label class="f wide"><span>' + esc(L("会议简介", "Overview")) + '</span><textarea name="about" rows="6" maxlength="3000" placeholder="' +
-        esc(L("会议的宗旨、主要议题、面向的研究者，以及往届规模等。", "The aims and main topics of the conference, who it is for, and the scale of past editions.")) + '">' + esc(d.about || "") + '</textarea><small id="about-count"></small></label>' +
+        esc(L("会议的宗旨、主要议题、面向的研究者，以及往届规模等。", "The aims and main topics of the conference, who it is for, and the scale of past editions.")) + '">' + esc(d.about || "") + '</textarea><small class="muted">' + esc(L("段落之间空一行。以“- ”开头的行显示为列表；“主旨演讲嘉宾：姓名（单位）、姓名（单位）”这样的写法会自动排成名单。",
+          "Leave a blank line between paragraphs. Lines starting with \u201c- \u201d appear as a list, and \u201cKeynote speakers: Name (Institution), Name (Institution)\u201d is laid out as a list of speakers.")) + '</small><small id="about-count"></small></label>' +
         '<label class="f wide"><span>' + esc(L("宣传图片", "Banner image")) + '</span><input type="file" name="poster" accept="image/png,image/jpeg,image/webp"><small>' +
         esc(L("横版图片效果最佳，不超过 6 MB。" + (d.image ? "已上传一张图片；如需更换，请重新选择。" : ""), "A landscape image works best, up to 6 MB." + (d.image ? " An image is already on file; choose a new one to replace it." : ""))) + "</small></label>") +
       sec("2", L("日期与地点", "Dates and venue"), "",
