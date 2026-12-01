@@ -49,13 +49,14 @@
   var STAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="currentColor"/></svg>';
 
   /* ---------------- conference page tabs ---------------- */
-  O.TABS = ["overview", "schedule", "people", "discuss", "trip"]; // overview first (the index-0 default); travel planning is secondary, so last
+  O.TABS = ["overview", "schedule", "people", "discuss", "trip", "record"]; // overview first (the index-0 default); travel planning is secondary, so last
   O.tabStrip = function (c, tab, canTrip) {
     if (CN.APP) return ""; // the app shell draws its own conference strip (?sec=) and mounts these views itself
     var base = "#/c/" + encodeURIComponent(c.id);
     if (canTrip === undefined) canTrip = c._status !== "past" && c.mode !== "online" && !!CN.tripPanel;
     var items = [["overview", base, L("概览", "Overview")], ["schedule", base + "?tab=schedule", L("日程", "Schedule")], ["people", base + "?tab=people", L("约见", "People")], ["discuss", base + "?tab=discuss", L("讨论", "Discussion")]]
-      .concat(canTrip ? [["trip", base + "?tab=trip", L("出行准备", "Travel planning")]] : []);
+      .concat(canTrip ? [["trip", base + "?tab=trip", L("出行准备", "Travel planning")]] : [])
+      .concat(CN.me && CN.records ? [["record", base + "?tab=record", L("我的档案", "My record")]] : []);
     return '<nav class="conf-tabs"><div class="wrap">' + items.map(function (t) {
       return '<a class="' + (tab === t[0] ? "on" : "") + '" href="' + t[1] + '">' + esc(t[2]) + "</a>";
     }).join("") + (CN.me ? '<a class="conf-tabs-card" href="#/card">' + esc(L("我的名片", "My card")) + "</a>" : "") + "</div></nav>";
@@ -66,12 +67,14 @@
     opts = opts || {};
     var mine = !!opts.mine, data = null, sched = null, day = null, roomSel = "", qText = "";
     var base = "#/c/" + encodeURIComponent(c.id) + "?tab=schedule";
+    var T = CN.records ? CN.records.programmeTools(c) : null; // talk claims and the printed-programme import (assets/records.js)
     el.innerHTML = '<div class="boot"><span class="boot-sun"></span></div>';
 
     function load() {
       return Promise.all([
         CN.api("GET", "/api/conferences/" + encodeURIComponent(c.id) + "/programme"),
         CN.me ? CN.api("GET", "/api/me/schedule?conf=" + encodeURIComponent(c.id)) : Promise.resolve(null),
+        T ? T.load() : null,
       ]).then(function (r) { data = r[0]; sched = r[1]; render(); })
         .catch(function (e) { el.innerHTML = '<p class="muted">' + esc(CN.errText(e)) + "</p>"; });
     }
@@ -108,6 +111,7 @@
         (t.abstract ? '<button type="button" class="linkbtn small" data-abs="' + t.id + '">' + esc(L("摘要", "Abstract")) + "</button>" : "") +
         (data.forum && !dim ? (t.topic_id ? '<a class="small" href="#/topic/' + t.topic_id + '">' + esc(L("讨论", "Discussion")) + "</a>" : '<button type="button" class="linkbtn small" data-topic="' + t.id + '">' + esc(L("讨论", "Discussion")) + "</button>") : "") +
         (t.link && CN.safeUrl(t.link) ? '<a class="small" href="' + esc(t.link) + '" target="_blank" rel="noopener">' + esc(L("论文", "Paper")) + " ↗</a>" : "") +
+        (T && !opt.time ? T.talkBits(t) : "") +
         "</div>" + (t.abstract ? '<p class="talk-abs" id="abs-' + t.id + '" hidden>' + esc(t.abstract) + "</p>" : "") + "</div>" +
         (dim ? "" : '<button type="button" class="star' + (t.saved ? " on" : "") + '" data-save="' + t.id + '" aria-pressed="' + !!t.saved + '" title="' + esc(t.saved ? L("从我的日程移除", "Remove from my schedule") : L("加入我的日程", "Add to my schedule")) + '">' + STAR + "</button>") +
         "</article>";
@@ -117,12 +121,14 @@
       return '<div class="sched-head"><div class="seg-pill" role="tablist">' +
         '<a role="tab" class="' + (mine ? "" : "on") + '" href="' + base + '">' + esc(L("全部日程", "Full programme")) + "</a>" +
         '<a role="tab" class="' + (mine ? "on" : "") + '" href="' + base + '&view=mine">' + esc(L("我的日程", "My schedule")) + (n ? " <b>" + n + "</b>" : "") + (unseen ? '<i class="dot" title="' + esc(L("有变更", "Changes")) + '"></i>' : "") + "</a></div>" +
-        '<p class="muted small sched-tz">' + esc(L("时间为会议当地时间：", "Times are shown in the conference's local time: ") + tzName(data.tz, data.talks[0] && data.talks[0].start)) + "</p></div>";
+        '<p class="muted small sched-tz">' + esc(L("时间为会议当地时间：", "Times are shown in the conference's local time: ") + tzName(data.tz, data.talks[0] && data.talks[0].start)) + "</p></div>" +
+        (T && !mine ? T.notice() : "");
     }
     function render() {
       if (!data.talks.length && !(mine && sched && sched.items.length)) {
         el.innerHTML = head() + '<div class="empty sched-empty"><h3>' + esc(L("日程尚未公布", "The programme has not been published yet")) + "</h3><p>" +
-          esc(L("主办方公布日程后将添加至此处。届时您可收藏感兴趣的报告，开始前将收到提醒；报告更换会场或调整时间时，也将及时通知您。", "The programme will be added here once the organizers publish it. You can then save talks and receive a reminder before each one, as well as prompt notice of any change of room or time.")) + "</p></div>";
+          esc(L("主办方公布日程后将添加至此处。届时您可收藏感兴趣的报告，开始前将收到提醒；报告更换会场或调整时间时，也将及时通知您。", "The programme will be added here once the organizers publish it. You can then save talks and receive a reminder before each one, as well as prompt notice of any change of room or time.")) + "</p></div>" +
+          (T ? T.importBox() : "");
         return;
       }
       if (mine) return renderMine();
@@ -178,6 +184,7 @@
     }
 
     el.addEventListener("click", function (e) {
+      if (T && T.click(e, load, data ? data.talks : [])) return;
       var d = e.target.closest("[data-day]");
       if (d) { day = d.dataset.day; render(); return; }
       var ab = e.target.closest("[data-abs]");

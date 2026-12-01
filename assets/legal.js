@@ -87,6 +87,8 @@
           "Photo tags: you can tag yourself in conference photos. When someone else tags you, the tag shows only after you confirm it, and you can remove it any time. Confirmed photos appear on your profile. We do not run face recognition on photos."),
         L("导入学术成果时，我们会用你的名字或 ORCID 查询 OpenAlex 开放学术数据库。我们使用的云服务商为我们存储数据，并受合同约束。",
           "When you import publications, we query the OpenAlex open database with your name or ORCID. Our cloud hosting provider stores data on our behalf under contract."),
+        L("你选择自动识别上传的日程照片或票据时，文件会发送给我们的人工智能服务商（Anthropic）读取文字，结果只返回给你；参会档案中的文件和笔记仅你本人可见。企业机构只有在你接受其合作邀请后，才能与你私信并看到你公开的工作邮箱。",
+          "When you choose automatic reading for an uploaded programme or receipt, the file is sent to our AI provider (Anthropic) to read the text, and the result is returned only to you. Documents and notes in your conference record are visible only to you. An organisation can message you, and see your public work email, only after you accept one of its collaboration proposals."),
       ]],
       [L("保存和删除", "Keeping and deleting"), [
         L("数据在你使用期间保存。你可以随时修改资料，或在“我的资料”中注销账号：你的资料、论文、关注、小组、私信和照片会被永久删除。为防滥用记录的安全日志最多保存 90 天。",

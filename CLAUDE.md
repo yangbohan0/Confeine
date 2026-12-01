@@ -37,6 +37,9 @@ server/travel.js       出行准备：签证官网入口与时间线、预算估
 server/onsite.js       会中工具：会议日程（talks）、我的日程/提醒/变更通知、在场与约见（presence/meetings）、电子名片（card_contacts）
 server/analytics.js    运营看板的自有统计：访客（每日轮换盐的哈希，只存每日汇总，无 Cookie）、来源、锁定功能点击→注册、日活；/api/t 收集，/api/admin/analytics 汇总（排除测试账号和管理员）
 server/organizers.js   主办方登记会议：新会议/信息更新都进数据中心“会议提交”审核（改动对比）、会议简介/会场/征稿/注册链接（conf_details）、主办方身份（conf_managers）、随附日程按标题合并（保留收藏并通知变更）
+server/records.js      参会档案：报告认领（姓名一致且账号已验证自动确认，否则数据中心审核）、纸质日程拍照识别后由参会者发布（标“参会者整理”，数据中心可核实或撤下）、报销文件（私有，AI 读金额日期，ZIP 导出含费用清单）、笔记/文献线索/合作灵感与跟进提醒
+server/industry.js     企业合作：机构账号（营业执照人工认证、paid_until 付费期和每月邀请配额由数据中心手工设置，尚未接支付）、学者自愿开放合作意向、合作邀请（接受后才能私信并看到工作邮箱）；机构不进学者列表，不能加好友或直接私信
+server/ai.js           调 Claude 读日程/收据（ANTHROPIC_API_KEY，没有就关闭）；server/zip.js 无压缩 ZIP
 server/similarity.js   研究方向相似度；server/moderation.js 内容过滤；server/mailer.js 邮件
 assets/core.js         公共：多语言 L()、API、SSE、封面图、领域两级菜单 CN.fieldPicker
 assets/home.js         首页会议墙；assets/pages.js 其他页面（会议、学者、主页、消息、好友、邀请…）
@@ -48,6 +51,9 @@ assets/deadlines.js    截稿日历页 #/deadlines（列表 + 月历、我的提
 assets/trip.js         会议页“出行准备”：签证与邀请函申请邮件、预算、住宿与拼房
 assets/submit.js       主办方介绍页 #/organizers、登记/更新表单 #/submit（?conf=<id> 更新已收录会议，?sid=<n> 修改待审提交）
 assets/coaching.js     会议概览底部“投稿辅导”板块和咨询表单（存 coaching_requests，数据中心“投稿咨询”处理，邮件发 COACHING_EMAIL / ADMIN_EMAILS）
+assets/records.js      会议页“我的档案”标签 ?tab=record、日程里的“这是我的报告”和纸质日程上传、#/records 档案总览、主页“会议报告”
+assets/industry.js     #/industry 企业合作介绍、#/org 机构账号（申请/认证/找专家/发邀请）、#/collab 学者合作意向与收到的邀请
+assets/admin-industry.js 数据中心“报告认领”“企业机构”标签
 assets/admin-analytics.js 数据中心“运营看板”标签（注册、日活/周活/月活、访客转化、关注最多的会议、来源、投稿咨询、邮件订阅）
 assets/legal.js        用户协议、隐私政策、帮助页（草稿，方括号处待公司注册后补全）
 data/                  conferences.json（生成，勿手改）、curated/*.yml、manual.yml、images.json、

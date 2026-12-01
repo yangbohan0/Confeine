@@ -216,11 +216,11 @@
   /* ============================================================ conference sub-tabs (app) */
   CN.confTabs = function (view, c) {
     var q = new URLSearchParams((location.hash.split("?")[1] || ""));
-    var names = ["about", "schedule", "people", "discuss", "photos", "prepare"]; // travel planning is secondary to the conference itself
+    var names = ["about", "schedule", "people", "discuss", "photos", "prepare"].concat(CN.me && CN.records ? ["record"] : []); // travel planning is secondary to the conference itself
     var webTab = { overview: "about", trip: "prepare" }[q.get("tab")] || q.get("tab"); // the website's tab names
     var sec = names.indexOf(q.get("sec")) >= 0 ? q.get("sec") : names.indexOf(webTab) >= 0 ? webTab :
       c._status === "live" ? "schedule" : c._status === "past" ? "discuss" : "about";
-    var labels = { about: L("概览", "Overview"), prepare: L("出行", "Travel"), schedule: L("日程", "Schedule"), people: L("同行", "Attendees"), discuss: L("讨论", "Discussion"), photos: L("相册", "Photos") };
+    var labels = { about: L("概览", "Overview"), prepare: L("出行", "Travel"), schedule: L("日程", "Schedule"), people: L("同行", "Attendees"), discuss: L("讨论", "Discussion"), photos: L("相册", "Photos"), record: L("档案", "Record") };
     var strip = document.createElement("nav");
     strip.className = "ctabs";
     strip.setAttribute("role", "tablist");
@@ -236,6 +236,9 @@
     var people = document.createElement("section");
     people.className = "app-sec"; people.dataset.sec = "people"; people.id = "app-people";
     main.appendChild(people);
+    var rec = document.createElement("section");
+    rec.className = "app-sec"; rec.dataset.sec = "record"; rec.id = "app-record";
+    main.appendChild(rec);
     var mounted = {};
     function mount(k) {
       if (mounted[k]) return;
@@ -245,6 +248,7 @@
         else sched.innerHTML = '<div class="ctab-empty">' + svg("schedule") + "<h2>" + esc(L("日程尚未公布", "The programme has not been published yet")) + "</h2><p>" +
           esc(L("主办方公布日程后，您可在此收藏报告、生成个人日程，并在报告时间或会场变更时收到提醒。", "Once the organizers publish the programme, you can save talks here to build your schedule and receive alerts about changes of time or room.")) + "</p></div>";
       }
+      if (k === "record" && CN.records) CN.records.conf(rec, c);
       if (k === "people") {
         if (CN.onsite && CN.onsite.people) CN.onsite.people(people, c);
         else people.hidden = true;

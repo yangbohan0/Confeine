@@ -373,6 +373,7 @@
         esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) + "</p></div></section>" +
         CN.onsite.tabStrip(c, tab) + '<div class="wrap onsite-body" id="onsite"></div>';
       if (tab === "schedule") CN.onsite.schedule($("#onsite"), c, { mine: query.get("view") === "mine" });
+      else if (tab === "record") { if (CN.records) CN.records.conf($("#onsite"), c); }
       else CN.onsite.people($("#onsite"), c);
       return;
     }
@@ -888,6 +889,7 @@
           }).slice(0, 14).map(function (t) { return "<span>" + esc(t.trim()) + "</span>"; }).join("") + "</div></section>" : "") +
         togetherPanel(j.together, u, j.friendship && j.friendship.status === "friends") +
         (j.photos.length ? '<section class="panel"><h2>' + esc(self ? L("我的参会照片", "My conference photos") : L("参会照片", "Conference photos")) + ' <small class="muted">' + j.photos.length + "</small></h2>" + photoGrid(j.photos) + "</section>" : "") +
+        '<div id="profile-talks"></div>' +
         '<section class="panel"><h2>' + esc(L("学术成果", "Publications")) + ' <small class="muted">' + j.publications.length + "</small></h2>" +
         (j.publications.length ? '<ol class="pubs">' + j.publications.map(function (p) {
           var href = CN.safeUrl(p.url);
@@ -900,6 +902,7 @@
         '<section class="panel"><h2>' + esc(L("将要参加的会议", "Upcoming conferences")) + "</h2>" + (upcoming.length ? '<ul class="mini-confs">' + upcoming.map(function (c) {
           return '<li><a href="#/c/' + encodeURIComponent(c.id) + '">' + CN.coverHtml(c, "mini") + "<span><b>" + esc(c.acronym + " " + c.year) + "</b><small>" + esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</small></span></a></li>";
         }).join("") + "</ul>" : '<p class="muted small">' + esc(L("暂未报名会议", "No conferences yet")) + "</p>") + "</section></aside></div>";
+      if (CN.records) CN.records.profileTalks($("#profile-talks"), u);
       var bb = $("#block-btn");
       if (bb) bb.addEventListener("click", function () {
         var on = !CN.blocked[u.id];
@@ -960,6 +963,8 @@
         '<a class="m-me-head" href="#/u/' + u.id + '">' + CN.avatar(u, 60) + '<span><b>' + esc(u.name) + "</b><small>" + esc(CN.userLine(u) || L("完善资料，让同行找到您", "Complete your profile so peers can find you")) + "</small></span><em>" + esc(L("主页", "Profile")) + " ›</em></a>" +
         grp(L("我的学术圈", "My circle"), [item("#/card", L("电子名片", "Digital card")), item("#/friends", L("好友", "Friends"), pend.friends ? L(pend.friends + " 个请求", pend.friends + " requests") : ""),
           item("#/tree/" + u.id, L("学术谱系", "Academic Lineage")), item("#/suggest", L("可能认识的人", "People you may know"))]) +
+        grp(L("参会与合作", "Conferences and collaboration"), [item("#/records", L("参会档案", "Conference records")),
+          item("#/collab", L("企业合作邀请", "Industry collaboration"), pend.collab ? L(pend.collab + " 项待回复", pend.collab + " to answer") : "")]) +
         grp(L("设置", "Settings"), Object.keys(ME_PARTS).map(function (k) { return item("#/me?part=" + k, L(ME_PARTS[k][0], ME_PARTS[k][1])); })) +
         grp("", [item("#/rank", L("学者排行榜", "Leaderboard")), item("#/organizers", L("主办方登记会议", "For organizers")), item("#/support", L("帮助与支持", "Help & support")),
           '<button type="button" class="m-li" data-mlang="1"><span>' + esc(L("语言", "Language")) + "</span><em>" + (CN.lang === "zh" ? "中文" : "English") + '</em><i aria-hidden="true">›</i></button>',
@@ -1158,7 +1163,7 @@
         esc(L("可在“学者”页查找研究方向相近的同行，或在会议页加入结伴小组。", "Find scholars with similar interests on the Scholars page, or join a travel group on a conference page.")) + '</p><div class="row-actions"><a class="btn" href="#/scholars?tab=similar">' + esc(L("找相似的学者", "Find similar scholars")) + "</a></div></div>") + "</section></div></div>";
     function updatesCount() {
       var p = CN.pending || {}, n = 0;
-      ["invites", "tags", "friends", "meetings", "deadlines", "forum"].forEach(function (k) { n += +p[k] || 0; });
+      ["invites", "tags", "friends", "meetings", "deadlines", "forum", "collab"].forEach(function (k) { n += +p[k] || 0; });
       var b = $("#updates-count"); if (b) { b.textContent = n; b.hidden = !n; }
     }
     function loadRooms() {
@@ -1191,6 +1196,7 @@
             '</p><div class="row-actions"><button class="btn sun small" data-inv="' + v.id + ':going">' + esc(L("接受", "Accept")) + '</button><button class="btn ghost small" data-inv="' + v.id + ':interested">' + esc(L("感兴趣", "Interested")) +
             '</button><button class="linkbtn small muted" data-inv="' + v.id + ':decline">' + esc(L("婉拒", "Decline")) + "</button></div></div></div>";
         }).join("") + "</section>";
+        if (CN.pending.collab) html += '<a class="tag-requests notice-link" href="#/collab">' + esc(L(CN.pending.collab + " 项来自企业与机构的合作邀请待回复 →", CN.pending.collab + " collaboration proposal" + (CN.pending.collab > 1 ? "s" : "") + " from industry awaiting your reply →")) + "</a>";
         if (CN.pending.friends) html += '<a class="tag-requests notice-link" href="#/friends">' + esc(L(CN.pending.friends + " 个好友请求或关系确认待处理 →", CN.pending.friends + " friend request" + (CN.pending.friends > 1 ? "s" : "") + " to answer →")) + "</a>";
         if (tags.length) html += '<section class="tag-requests"><h2>' + esc(L("您在照片中被标记", "You have been tagged in photos")) + "</h2>" + tags.map(function (p) {
           return '<div class="tag-req"><a href="' + (p.conf ? "#/c/" + encodeURIComponent(p.conf_id) : esc(CN.asset(p.file))) + '"><img src="' + esc(CN.asset(p.file)) + '" alt=""></a><div><p class="small">' +

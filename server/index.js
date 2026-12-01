@@ -1567,6 +1567,8 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       sources: one("SELECT COUNT(*) n FROM sources WHERE active = 1").n, discoverLastRun: discoverState.lastRun,
       reports: one("SELECT COUNT(*) n FROM reports WHERE status = 'open'").n,
       coaching: one("SELECT COUNT(*) n FROM coaching_requests WHERE status = 'new'").n,
+      claims: one("SELECT COUNT(*) n FROM talk_claims WHERE status = 'pending'").n + one("SELECT COUNT(*) n FROM programme_contribs WHERE status = 'pending'").n,
+      orgs: one("SELECT COUNT(*) n FROM orgs WHERE status = 'pending'").n,
     };
   }, true);
 
