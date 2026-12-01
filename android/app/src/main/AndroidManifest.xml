@@ -18,6 +18,18 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- App links: confeine.com card, invitation and lineage links open in the app
+                 (verified by https://confeine.com/.well-known/assetlinks.json, see APP.md). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="confeine.com" />
+                <data android:pathPrefix="/k/" />
+                <data android:pathPrefix="/j/" />
+                <data android:pathPrefix="/t/" />
+            </intent-filter>
         </activity>
 
         <provider
@@ -33,4 +45,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Scanning another scholar's QR code (digital business cards). Phones without a camera can still install the app. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>

@@ -339,21 +339,26 @@
     var theme = CN.store("confeine.shareTheme") || "ivory";
     if (!THEMES[theme]) theme = "ivory";
     var d = document.createElement("dialog");
+    // In the app the WebView can neither download nor share files itself: the system share sheet does both.
+    var native = !!(CN.mobile && CN.mobile.canShareFiles);
     d.className = "share-dialog";
     d.innerHTML = '<div class="share-box"><div class="share-top"><h2>' + esc(L("分享学术谱系", "Share your academic lineage")) + '</h2><button class="linkbtn" data-close aria-label="' + esc(L("关闭", "Close")) + '">✕</button></div>' +
       '<div class="share-themes" role="radiogroup">' + Object.keys(THEMES).map(function (k) {
         return '<button type="button" role="radio" data-theme="' + k + '" aria-checked="' + (k === theme) + '"><i style="background:' + THEMES[k].bg + ";border-color:" + THEMES[k].accent + '"></i>' + esc(L(THEMES[k].label[0], THEMES[k].label[1])) + "</button>";
       }).join("") + "</div>" +
       '<div class="share-preview"><p class="muted">' + esc(L("正在生成…", "Generating…")) + "</p></div>" +
-      '<p class="muted small share-hint">' + esc(L("长按图片即可保存或发送（微信中同样适用）。图片仅包含已公开的导师、同门及学生。", "Press and hold the image to save or send it. Only advisors, lab-mates and students who are publicly visible are shown.")) + "</p>" +
-      '<div class="row-actions"><button class="btn sun" data-act="share" hidden>' + esc(L("分享", "Share")) + '</button><a class="btn" data-act="save" download="confeine-lineage.jpg">' + esc(L("保存图片", "Save image")) + "</a>" +
+      '<p class="muted small share-hint">' + esc(native
+        ? L("点击“分享或保存”，可发送到微信、WhatsApp 等应用，或保存到相册。图片仅包含已公开的导师、同门及学生。", "Tap “Share or save” to send the image to WhatsApp, WeChat and other apps, or to save it to your photos. Only advisors, lab-mates and students who are publicly visible are shown.")
+        : L("长按图片即可保存或发送（微信中同样适用）。图片仅包含已公开的导师、同门及学生。", "Press and hold the image to save or send it. Only advisors, lab-mates and students who are publicly visible are shown.")) + "</p>" +
+      '<div class="row-actions"><button class="btn sun" data-act="share" hidden>' + esc(native ? L("分享或保存", "Share or save") : L("分享", "Share")) + "</button>" +
+      (native ? "" : '<a class="btn" data-act="save" download="confeine-lineage.jpg">' + esc(L("保存图片", "Save image")) + "</a>") +
       '<button class="btn ghost" data-act="copy">' + esc(L("复制链接", "Copy link")) + "</button></div></div>";
     document.body.appendChild(d);
     d.addEventListener("close", function () { d.remove(); });
     d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
     d.showModal();
 
-    var preview = d.querySelector(".share-preview"), save = d.querySelector('[data-act="save"]'), shareBtn = d.querySelector('[data-act="share"]');
+    var preview = d.querySelector(".share-preview"), save = d.querySelector('[data-act="save"]') || document.createElement("a"), shareBtn = d.querySelector('[data-act="share"]');
     var data, imgs, qr, blob;
     var link = treeLink(id);
     function draw() {
@@ -366,7 +371,7 @@
       canvas.toBlob(function (b) {
         blob = b;
         var file = b && new File([b], save.download, { type: "image/jpeg" });
-        shareBtn.hidden = !(file && navigator.canShare && navigator.canShare({ files: [file] }));
+        shareBtn.hidden = !(file && (native || (navigator.canShare && navigator.canShare({ files: [file] }))));
       }, "image/jpeg", 0.92);
     }
     Promise.all([CN.api("GET", "/api/lineage/" + id + "?share=1"), loadScript("assets/qrcode.js")]).then(function (r) {
@@ -384,8 +389,13 @@
     });
     shareBtn.addEventListener("click", function () {
       if (!blob) return;
+      var title = L(data.user.name + " 的学术谱系", "The academic lineage of " + data.user.name);
+      if (native) {
+        CN.mobile.shareImage(blob, save.download, title, link).catch(function () { CN.toast(L("无法打开分享面板，请稍后重试。", "The share sheet could not be opened. Please try again."), "bad"); });
+        return;
+      }
       var file = new File([blob], save.download, { type: "image/jpeg" });
-      navigator.share({ files: [file], title: L(data.user.name + " 的学术谱系", "The academic lineage of " + data.user.name), text: link }).catch(function () {});
+      navigator.share({ files: [file], title: title, text: link }).catch(function () {});
     });
     d.querySelector('[data-act="copy"]').addEventListener("click", function () {
       var done = function () { CN.toast(L("链接已复制", "Link copied")); };

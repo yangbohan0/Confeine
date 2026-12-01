@@ -89,7 +89,7 @@ function registerForum(d) {
       question: [`${actor.name} 在您的报告「${title}」下提出了问题`, `${actor.name} asked a question on your talk “${title}”`],
     }[kind === "reply" && !postId ? "question" : kind];
     const link = "#/topic/" + t.id;
-    nudge(userId, { title: actor.name, body: text[1], data: { link },
+    nudge(userId, { title: actor.name, body: text[1], zh: text[0], data: { link },
       email: { kind: "forum", actor: actor.id, ref: "fnote:" + Number(r.lastInsertRowid), link, zh: text[0], en: text[1] } });
   }
   // Notes of one person, newest first, without people on either side of a block.

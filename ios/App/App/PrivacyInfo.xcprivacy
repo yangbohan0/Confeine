@@ -48,6 +48,13 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array><string>CA92.1</string></array>
 		</dict>
+		<!-- @capacitor/filesystem reads file dates; we only touch files in the app's own cache (share images). -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array><string>C617.1</string></array>
+		</dict>
 	</array>
 </dict>
 </plist>

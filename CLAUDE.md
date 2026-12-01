@@ -16,7 +16,8 @@ Confeine（confeine.com）是给学者用的学术会议社区：查全球学术
 
 - Node.js ≥ 22.13，零依赖服务器（`node:http`、`node:sqlite`），前端是原生 JS 单页应用（hash 路由），不需要构建。
 - 数据库：SQLite（`DATA_DIR/confeine.db`），表结构在 `server/db.js`（用户、社交）和 `server/registry.js`（会议登记库）。新表直接加 `CREATE TABLE IF NOT EXISTS`；给旧表加列用 `db.js` 里的迁移列表。
-- 实时消息：SSE（`/api/stream`）。手机推送：`server/push.js`（FCM + APNs，无依赖）。
+- 实时消息：SSE（`/api/stream`）。手机推送：`server/push.js`（FCM + APNs，无依赖；按设备语言 devices.lang 发中英文，推送 note 可带 `zh`/`titleZh`/`channel`（messages/reminders/activity））。
+- App 原生插件：推送、扫码（@capacitor/barcode-scanner，`CN.mobile.scanQr`）、系统分享（@capacitor/share + filesystem，`CN.mobile.shareImage`）、App 链接（`/.well-known/*` 由 APPLE_TEAM_ID / ANDROID_CERT_SHA256 环境变量开启，/k/ /j/ /t/ 在 App 内打开）。安卓 minSdk 26。
 - 手机 App：Capacitor 8（`ios/`、`android/`），App 内容由 `scripts/build_app.js` 生成到 `app-web/`。
 
 ## 目录

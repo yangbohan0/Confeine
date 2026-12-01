@@ -95,7 +95,7 @@
     if (CN.pendingTotal() - (CN.pending.deadlines || 0) > 0) {
       var n = CN.pendingTotal() - (CN.pending.deadlines || 0);
       html += '<a class="t-card t-row t-link t-pending" href="#/messages"><span class="t-count">' + n + '</span><span class="t-grow"><b>' +
-        esc(L(n + " 项事务待您回复", n === 1 ? "1 request is waiting for you" : n + " requests are waiting for you")) + "</b><small>" +
+        esc(L(n + " 项事务待您回复", n === 1 ? "1 pending request" : n + " pending requests")) + "</b><small>" +
         esc(L("好友、邀请、照片标记", "Friends, invitations, photo tags")) + '</small></span><span class="t-chev">›</span></a>';
     }
     var rest = upcoming.filter(function (x) { return !at || x.c.id !== at.id; });
@@ -105,7 +105,7 @@
     if (rest.length || recap.length) {
       html += '<div class="t-card t-list">' + rest.slice(0, 5).map(function (x) {
         var c = x.c, n = daysUntil(c.start);
-        return rowHtml(c, city(c) + " · " + (x.status === "going" ? L(n + " 天后", "in " + n + " days") : L("感兴趣", "Interested")),
+        return rowHtml(c, city(c) + " · " + (x.status === "going" ? L(n + " 天后", "in " + n + (n === 1 ? " day" : " days")) : L("感兴趣", "Interested")),
           x.status === "going" ? '<span class="t-pill sun">' + esc(L("参加", "Going")) + "</span>" : '<span class="t-pill grey">' + esc(L("待定", "Undecided")) + "</span>", confHref(c));
       }).join("") + recap.slice(0, 3).map(function (x) {
         return rowHtml(x.c, city(x.c) + " · " + L("讨论与照片", "Talks and photos"), '<span class="t-pill blue">' + esc(L("会后回顾", "Review")) + "</span>", confHref(x.c, "discuss"));
@@ -138,7 +138,7 @@
   function featuredHtml(c) {
     var n = daysUntil(c.start);
     return '<section class="t-card t-feature"><a class="t-cover" href="' + confHref(c) + '">' + CN.coverHtml(c, "t-cover-img") + '<span class="t-shade"></span>' +
-      '<span class="t-chip">' + esc(n === 0 ? L("今日开始", "Starts today") : L(n + " 天后出发", "Going · in " + n + " days")) + "</span>" +
+      '<span class="t-chip">' + esc(n === 0 ? L("今日开始", "Starts today") : L(n + " 天后出发", "Going · in " + n + (n === 1 ? " day" : " days"))) + "</span>" +
       '<span class="t-cover-text"><small>' + esc(CN.fmtRange(c) + " " + c.start.slice(0, 4) + " · " + place(c)) + "</small><b>" + esc(title(c)) + "</b></span></a>" +
       '<div class="t-next" id="t-next"><div class="t-progress"><span>' + esc(L("出行准备", "Travel planning")) + '</span><small></small></div><div class="t-bar"><i style="width:0"></i></div>' +
       '<a class="t-step" href="' + confHref(c, "prepare") + '"><span class="t-grow"><b>' + esc(L("签证、预算、住宿与合住", "Visa, budget, accommodation")) + "</b></span><span class=\"btn small\">" + esc(L("开始", "Start")) + "</span></a></div></section>";
