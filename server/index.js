@@ -1930,7 +1930,8 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const countries = conferences().meta.countries;
     const home = { city: homeCity, country: homeCountry, title: u.title, countryName: homeCountry && countries[homeCountry] ? countries[homeCountry].en : "" };
     const student = query.student !== undefined ? query.student === "1" : plan.student;
-    return { c, plan, passport, home, student, countries };
+    const fee = query.fee === "" ? undefined : query.fee !== undefined ? +query.fee : plan.fee; // "" = choose again automatically
+    return { c, plan, passport, home, student, fee, countries };
   }
   route("GET", "/api/conferences/([^/]+)/trip", (req, res, ctx, m, query) => {
     const id = decodeURIComponent(m[1]);
@@ -1938,10 +1939,11 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const c = t.c;
     const hostName = t.countries[c.country] ? t.countries[c.country].en : "";
     return {
-      conf: { id: c.id, start: c.start, end: c.end, city: c.city, country: c.country, placeText: c.placeText, mode: c.mode, link: c.link || null },
+      conf: { id: c.id, start: c.start, end: c.end, city: c.city, country: c.country, placeText: c.placeText, mode: c.mode, link: c.link || null,
+        reg_link: organizers.publicDetails(c.id).reg_link || null },
       passport: t.passport, home: { city: t.home.city, country: t.home.country },
       visa: travel.visa(c, t.passport, hostName),
-      budget: travel.budget(c, t.home, { student: t.student }),
+      budget: travel.budget(c, t.home, { student: t.student, fees: organizers.feesFor(c.id), fee: t.fee }),
       links: travel.links(c, t.home),
       currency: t.plan.currency || travel.currencyFor(t.home.country || (ctx.user && ctx.user.country)),
       rates: travel.rates, ratesUpdated: travel.ratesUpdated,

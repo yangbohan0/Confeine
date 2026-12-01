@@ -49,13 +49,13 @@
   var STAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="currentColor"/></svg>';
 
   /* ---------------- conference page tabs ---------------- */
-  O.TABS = ["overview", "trip", "schedule", "people", "discuss"];
+  O.TABS = ["overview", "schedule", "people", "discuss", "trip"]; // overview first (the index-0 default); travel planning is secondary, so last
   O.tabStrip = function (c, tab, canTrip) {
     if (CN.APP) return ""; // the app shell draws its own conference strip (?sec=) and mounts these views itself
     var base = "#/c/" + encodeURIComponent(c.id);
     if (canTrip === undefined) canTrip = c._status !== "past" && c.mode !== "online" && !!CN.tripPanel;
-    var items = [["overview", base, L("概览", "Overview")]].concat(canTrip ? [["trip", base + "?tab=trip", L("出行准备", "Travel planning")]] : [])
-      .concat([["schedule", base + "?tab=schedule", L("日程", "Schedule")], ["people", base + "?tab=people", L("约见", "People")], ["discuss", base + "?tab=discuss", L("讨论", "Discussion")]]);
+    var items = [["overview", base, L("概览", "Overview")], ["schedule", base + "?tab=schedule", L("日程", "Schedule")], ["people", base + "?tab=people", L("约见", "People")], ["discuss", base + "?tab=discuss", L("讨论", "Discussion")]]
+      .concat(canTrip ? [["trip", base + "?tab=trip", L("出行准备", "Travel planning")]] : []);
     return '<nav class="conf-tabs"><div class="wrap">' + items.map(function (t) {
       return '<a class="' + (tab === t[0] ? "on" : "") + '" href="' + t[1] + '">' + esc(t[2]) + "</a>";
     }).join("") + (CN.me ? '<a class="conf-tabs-card" href="#/card">' + esc(L("我的名片", "My card")) + "</a>" : "") + "</div></nav>";

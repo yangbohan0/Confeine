@@ -49,6 +49,7 @@ const NEW = {
   about: "A three-day symposium on soil health.\n\nOpen to researchers and students.", link: "https://mysoil.example.org/2027",
   cfp_link: "https://mysoil.example.org/2027/call", reg_link: "https://mysoil.example.org/2027/register",
   deadlines: { "submission-open": "2027-02-01", abstract: "2027-04-30", notification: "2027-05-31" },
+  fees: { currency: "MYR", items: [{ label: "International delegate", amount: 1200, tags: ["intl"] }, { label: "Local delegate", amount: 700, tags: ["local", "nonsense"] }, { label: "", amount: 1 }] },
   role: "chair", contact_name: "Prof. Example", contact_email: "chair@upm.example.edu",
   talks: [
     { start: "2027-08-10T09:00", end: "2027-08-10T10:00", room: "Main Hall", kind: "keynote", title: "Soil Health in the Tropics", speakers: "A. Keynote" },
@@ -101,6 +102,10 @@ test("an organizer submits a full listing; it waits for review, then goes live w
   assert.equal(page.json.details.venue, "UPM Convention Centre");
   assert.match(page.json.details.about, /soil health/);
   assert.equal(page.json.details.by_organizers, true);
+  // Published rates reach the page and the trip budget.
+  assert.deepEqual(page.json.details.fees.items.map((x) => [x.amount, x.tags]), [[1200, ["intl"]], [700, ["local"]]]);
+  const trip = await call("anon", "GET", `/api/conferences/${id}/trip?home_country=SG&home_city=Singapore`);
+  assert.equal(trip.json.budget.fees.items[trip.json.budget.fee].amount, 1200);
   assert.equal(page.json.details.can_update, false);
   assert.ok(!JSON.stringify(page.json).includes("chair@upm"));
   assert.equal((await call("prof", "GET", `/api/conferences/${id}`)).json.details.can_update, true);

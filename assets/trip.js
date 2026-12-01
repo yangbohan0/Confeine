@@ -191,6 +191,9 @@
       // Saved amounts are in the saved currency; defaults come in USD.
       var cur = plan.currency || data.currency, r = rate(cur), u = data.budget.usd, a = plan.amounts || {};
       var pick = function (k) { return a[k] !== undefined ? a[k] : u[k] === null ? null : round(u[k] * r, cur); };
+      var f = data.budget.fees;
+      // A published rate in the currency shown is used exactly as published.
+      if (a.registration === undefined && f && f.currency === cur) a = Object.assign({}, a, { registration: f.items[data.budget.fee].amount });
       return { cur: cur, registration: pick("registration"), flight: pick("flight"), hotel: pick("hotel"), daily: pick("daily"), visa: pick("visa"), other: pick("other"),
         nights: plan.nights !== undefined ? plan.nights : data.budget.nights, days: plan.days !== undefined ? plan.days : data.budget.days };
     }
@@ -198,34 +201,51 @@
       var hotel = (a.hotel || 0) * (a.nights || 0) / (plan.share_room ? 2 : 1);
       return { hotel: hotel, meals: (a.daily || 0) * (a.days || 0), sum: (a.registration || 0) + (a.flight || 0) + hotel + (a.daily || 0) * (a.days || 0) + (a.visa || 0) + (a.other || 0) };
     }
+    function feeLabel(x) { return CN.lang === "zh" && x.label_zh ? x.label_zh : x.label; }
+    // Registration: the organizers' published rates to choose from, or a blank field and a pointer to their page.
+    function regRow(a, b, cur) {
+      var f = b.fees, page = data.conf.reg_link || data.conf.link;
+      var link = page ? '<a class="b-link" href="' + esc(CN.safeUrl(page)) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("查看注册页面 ↗", "View registration page ↗")) + "</a>" : "";
+      if (!f) return row("registration", L("注册费", "Registration fee"),
+        L("主办方尚未在 Confeine 公布注册费，请参阅会议注册页面后填写。", "The organizers' rates are not yet listed on Confeine. Please refer to the registration page and enter the amount."), link, "—");
+      var student = f.items.some(function (x) { return x.tags.indexOf("student") >= 0; });
+      var sel = '<label class="b-fee"><span class="sr-only">' + esc(L("注册类别", "Registration category")) + '</span><select id="trip-fee">' + f.items.map(function (x, i) {
+        return '<option value="' + i + '"' + (i === b.fee ? " selected" : "") + ">" + esc(feeLabel(x) + " · " + money(x.amount, f.currency)) + "</option>";
+      }).join("") + "</select></label>";
+      var src = L("按主办方公布的标准", "Rates published by the organizers") + (f.checked ? L("（" + dayText(f.checked) + "核对）", " (checked " + dayText(f.checked) + ")") : "");
+      return row("registration", L("注册费", "Registration fee"), src, sel +
+        (student ? '<label class="b-toggle"><input type="checkbox" id="trip-student"' + (b.student ? " checked" : "") + "> " + esc(L("学生价", "Student rate")) + "</label>" : ""));
+    }
+    function row(k, label, hint, extra, placeholder) {
+      var a = amounts(), cur = a.cur;
+      return '<div class="b-row' + (k === "registration" ? " b-reg" : "") + '"><div class="b-label"><b>' + esc(label) + "</b><small>" + esc(hint) + "</small></div>" + (extra || "") +
+        '<label class="b-input"><span>' + esc(SYMBOL[cur] || cur) + '</span><input type="number" min="0" step="any" inputmode="decimal" data-amount="' + k + '" value="' + (a[k] === null ? "" : a[k]) + '"' +
+        (placeholder ? ' placeholder="' + esc(placeholder) + '"' : "") + "></label></div>";
+    }
     function budgetHtml() {
       var a = amounts(), t = total(a), b = data.budget, cur = a.cur;
       var curs = Object.keys(data.rates);
-      var flightHint = b.flight === null ? L("填写出发城市后可进行估算", "Enter your departure city to see an estimate") :
+      var flightHint = b.local ? L("您在会议举办城市，无需机票", "Not needed: you are based in the host city") :
+        b.flight === null ? L("填写出发城市后可进行估算", "Enter your departure city to see an estimate") :
         L("按约 " + b.km.toLocaleString() + " 公里直线距离估算的经济舱往返", "Economy round trip, estimated from ~" + b.km.toLocaleString() + " km") + (b.basis === "country" ? L("（按两国主要城市估算）", " (between main cities)") : "");
-      function row(k, label, hint, extra) {
-        return '<div class="b-row"><div class="b-label"><b>' + esc(label) + "</b><small>" + esc(hint) + "</small></div>" + (extra || "") +
-          '<label class="b-input"><span>' + esc(SYMBOL[cur] || cur) + '</span><input type="number" min="0" step="any" inputmode="decimal" data-amount="' + k + '" value="' + (a[k] === null ? "" : a[k]) + '"></label></div>';
-      }
       function count(k, v, unit) { return '<label class="b-count"><input type="number" min="0" max="60" data-count="' + k + '" value="' + v + '"><span>' + esc(unit) + "</span></label>"; }
       return '<div class="trip-budget"><div class="b-table">' +
         '<div class="b-top"><label class="f"><span>' + esc(L("出发地", "Departing from")) + '</span><input id="trip-home" maxlength="80" value="' + esc(data.home.city || "") + '" placeholder="' + esc(L("城市", "City")) + '"></label>' +
         '<label class="f"><span>' + esc(L("国家/地区", "Country")) + '</span><select id="trip-home-country"><option value="">—</option>' + CN.countryOptions(data.home.country) + "</select></label>" +
         '<label class="f"><span>' + esc(L("币种", "Currency")) + '</span><select id="trip-cur">' + curs.map(function (c) { return '<option' + (c === cur ? " selected" : "") + ">" + c + "</option>"; }).join("") + "</select></label></div>" +
-        row("registration", L("注册费", "Registration fee"), L("各会议差异较大，请按官网实际金额修改", "Fees vary widely; please replace with the amount on the official website"),
-          '<label class="b-toggle"><input type="checkbox" id="trip-student"' + (b.student ? " checked" : "") + "> " + esc(L("学生价", "Student rate")) + "</label>") +
-        row("flight", L("机票", "Flights"), flightHint, data.links.flights ? '<a class="b-link" href="' + esc(data.links.flights) + '" target="_blank" rel="noopener">' + esc(L("查询实时票价 ↗", "Check current fares ↗")) + "</a>" : "") +
-        row("hotel", L("住宿（每晚）", "Accommodation (per night)"), L("市中心中档酒店参考价", "Typical mid-range hotel rate in the city centre"),
+        regRow(a, b, cur) +
+        row("flight", L("机票", "Flights"), flightHint, data.links.flights && !b.local ? '<a class="b-link" href="' + esc(data.links.flights) + '" target="_blank" rel="noopener">' + esc(L("查询实时票价 ↗", "Check current fares ↗")) + "</a>" : "") +
+        row("hotel", L("住宿（每晚）", "Accommodation (per night)"), b.local ? L("您在会议举办城市，默认不计住宿", "Not included: you are based in the host city") : L("市中心中档酒店参考价", "Typical mid-range hotel rate in the city centre"),
           count("nights", a.nights, L("晚", "nights")) + '<label class="b-toggle"><input type="checkbox" id="trip-share"' + (plan.share_room ? " checked" : "") + "> " + esc(L("合住（÷2）", "Shared room (÷2)")) + "</label>") +
-        row("daily", L("餐饮及市内交通（每天）", "Meals and local transport (per day)"), L("当地中等消费水平参考", "Typical local spending"), count("days", a.days, L("天", "days"))) +
+        row("daily", L("餐饮及市内交通（每天）", "Meals and local transport (per day)"), b.local ? L("会议期间的餐饮及往返交通", "Meals and travel to the venue on conference days") : L("当地中等消费水平参考", "Typical local spending"), count("days", a.days, L("天", "days"))) +
         row("visa", L("签证费", "Visa fee"), L("如需签证，请按官网金额填写", "If required, enter the fee from the official website")) +
         row("other", L("其他", "Other"), L("保险、会议晚宴、海报印刷等", "Insurance, conference dinner, poster printing, etc.")) +
         "</div>" +
-        '<aside class="b-sum"><span class="eyebrow">' + esc(L("预计总费用", "Estimated total")) + '</span><b class="b-total">' + esc(money(t.sum, cur)) + "</b>" +
-        '<ul><li><span>' + esc(L("注册", "Registration")) + "</span><b>" + esc(money(a.registration || 0, cur)) + "</b></li>" +
-        "<li><span>" + esc(L("机票", "Flights")) + "</span><b>" + esc(money(a.flight || 0, cur)) + "</b></li>" +
-        "<li><span>" + esc(L("住宿 ", "Accommodation ") + a.nights + L(" 晚", " nights")) + "</span><b>" + esc(money(t.hotel, cur)) + "</b></li>" +
-        "<li><span>" + esc(L("餐饮及交通 ", "Daily expenses ") + a.days + L(" 天", " days")) + "</span><b>" + esc(money(t.meals, cur)) + "</b></li>" +
+        '<aside class="b-sum"><span class="eyebrow">' + esc(a.registration === null ? L("预计总费用（不含注册费）", "Estimated total, excluding registration") : L("预计总费用", "Estimated total")) + '</span><b class="b-total">' + esc(money(t.sum, cur)) + "</b>" +
+        '<ul><li><span>' + esc(L("注册", "Registration")) + "</span><b>" + esc(a.registration === null ? L("待填写", "Not entered") : money(a.registration, cur)) + "</b></li>" +
+        (a.flight ? "<li><span>" + esc(L("机票", "Flights")) + "</span><b>" + esc(money(a.flight, cur)) + "</b></li>" : "") +
+        (a.nights && a.hotel ? "<li><span>" + esc(L("住宿 " + a.nights + " 晚", "Accommodation, " + a.nights + (a.nights === 1 ? " night" : " nights"))) + "</span><b>" + esc(money(t.hotel, cur)) + "</b></li>" : "") +
+        "<li><span>" + esc(L("餐饮及交通 " + a.days + " 天", "Meals and transport, " + a.days + (a.days === 1 ? " day" : " days"))) + "</span><b>" + esc(money(t.meals, cur)) + "</b></li>" +
         (a.visa || a.other ? "<li><span>" + esc(L("签证及其他", "Visa and other")) + "</span><b>" + esc(money((a.visa || 0) + (a.other || 0), cur)) + "</b></li>" : "") + "</ul>" +
         '<p class="muted small">' + esc(L("以上均为粗略估算，可直接修改数值。", "These are rough estimates; any figure can be edited.")) + (CN.me ? ' <span class="trip-saved"></span>' : "") + "</p>" +
         (CN.me ? "" : '<p class="muted small">' + esc(L("登录后将保存您的预算。", "Sign in to save your budget.")) + "</p>") +
@@ -302,7 +322,7 @@
       var t = e.target.closest("[data-trip-tab]");
       if (t) { tab = t.dataset.tripTab; store("confeine.tripTab", tab); render(); return; }
       if (e.target.closest("[data-trip-login]")) { CN.requireLogin(); return; }
-      if (e.target.id === "trip-reset") { delete plan.amounts; delete plan.nights; delete plan.days; delete plan.student; save(); load(); return; }
+      if (e.target.id === "trip-reset") { delete plan.amounts; delete plan.nights; delete plan.days; delete plan.student; delete plan.fee; save(); load(); return; }
       if (e.target.id === "letter-copy") {
         var ta = $("#letter-text", root); ta.select();
         (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(function () { CN.toast(L("已复制", "Copied")); }, function () { document.execCommand("copy"); CN.toast(L("已复制", "Copied")); });
@@ -332,7 +352,8 @@
         if (plan.amounts) delete plan.amounts.flight;
         save(); load({ home_city: plan.home_city, home_country: plan.home_country }); return;
       }
-      if (el.id === "trip-student") { plan.student = el.checked; if (plan.amounts) delete plan.amounts.registration; save(); load({ student: el.checked ? "1" : "0" }); return; }
+      if (el.id === "trip-fee") { plan.fee = +el.value; if (plan.amounts) delete plan.amounts.registration; save(); load({ fee: el.value }); return; }
+      if (el.id === "trip-student") { delete plan.fee; plan.student = el.checked; if (plan.amounts) delete plan.amounts.registration; save(); load({ student: el.checked ? "1" : "0", fee: "" }); return; }
       if (el.id === "trip-share") { plan.share_room = el.checked; save(); refreshSum(); }
     });
     root.addEventListener("input", function (e) {

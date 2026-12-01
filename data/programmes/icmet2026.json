@@ -4,6 +4,54 @@
  "source": "ICMET 2026 Programme Book (final), Tentative Programme",
  "venue": "Faculty of Arts and Social Sciences, Universiti Malaya, Kuala Lumpur",
  "about": "ICMET 2026 is the third International Conference on Media Education and Training, hosted by the Department of Media and Communication Studies, Faculty of Arts and Social Sciences, Universiti Malaya. The conference theme is \"Future-Proofing Media Professions: Education and Practice in a Hyper-Algorithmic Landscape\".\n\nThe series has convened at moments of major technological change in the media field: the first ICMET (2003) addressed the rise of the internet and its effect on print and broadcast media, and the second (2014) the growth of social media platforms. The third edition examines how artificial intelligence, generative content, recommendation algorithms and automation are reshaping media education, research and professional practice, with particular attention to perspectives from Malaysia, ASEAN and the wider Global South.\n\nThe one-day programme comprises four keynote addresses and two rounds of parallel sessions in five thematic tracks: AI in Education & Media Literacy; Creative Industries, Production & Advertising; Digital Journalism, Politics & Strategic Communication; Media Ethics, Culture & Identity; and Platform Culture, Algorithms & Audiences.\n\nKeynote speakers: Professor Dato' Dr. Ahmad Murad Bin Mohd Noor Merican (International Islamic University Malaysia), Emeritus Professor Dr. Drew McDaniel (Ohio University), Professor Dr. Masduki (Universitas Islam Indonesia) and Professor Dr. Natthanai Prasannam (Kasetsart University).\n\nConference Chair: Emeritus Professor Dr. Azizah Hamzah. Head of Department: Professor Dr. Md Azalanshah Md Syed.",
+ "reg_link": "https://umevent.um.edu.my/ICMET2026",
+ "fees": {
+  "currency": "MYR",
+  "source": "https://umevent.um.edu.my/ICMET2026",
+  "checked": "2026-12-01",
+  "items": [
+   {
+    "label": "International presenter (per paper)",
+    "label_zh": "国际报告人（每篇论文）",
+    "amount": 600,
+    "tags": [
+     "intl"
+    ]
+   },
+   {
+    "label": "Malaysia-based presenter (per paper)",
+    "label_zh": "马来西亚境内报告人（每篇论文）",
+    "amount": 250,
+    "tags": [
+     "local"
+    ]
+   },
+   {
+    "label": "Media Studies alumni presenter (per paper)",
+    "label_zh": "媒体研究系校友报告人（每篇论文）",
+    "amount": 200,
+    "tags": [
+     "member"
+    ]
+   },
+   {
+    "label": "Universiti Malaya staff and students (valid UM ID required)",
+    "label_zh": "马来亚大学教职工及学生（须持有效校园证件）",
+    "amount": 150,
+    "tags": [
+     "member"
+    ]
+   },
+   {
+    "label": "Attendee, not presenting",
+    "label_zh": "仅参会，不作报告",
+    "amount": 80,
+    "tags": [
+     "attendee"
+    ]
+   }
+  ]
+ },
  "talks": [
   {
    "start": "2026-12-01T09:00",

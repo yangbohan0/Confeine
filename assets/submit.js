@@ -12,6 +12,10 @@
   var ROLES = [["", L("我不是主办方，仅推荐该会议", "I am not an organizer; I am suggesting this conference")], ["chair", L("大会主席 / 程序委员会主席", "General chair or programme chair")],
     ["committee", L("组委会或程序委员会成员", "Member of the organizing or programme committee")], ["secretariat", L("会务秘书处", "Conference secretariat")],
     ["society", L("主办学会或机构的工作人员", "Staff of the organizing society or institution")], ["other", L("其他主办方人员", "Other organizing role")]];
+  // Registration rates, shown as published in the conference page's budget (server/travel.js cleanFees).
+  var FEE_CURS = ["USD", "EUR", "GBP", "CHF", "JPY", "CNY", "HKD", "TWD", "KRW", "SGD", "MYR", "IDR", "THB", "VND", "PHP", "INR", "AUD", "NZD", "CAD", "BRL", "MXN", "ZAR", "AED", "SAR", "TRY", "SEK", "NOK", "DKK", "PLN", "CZK"];
+  var FEE_FOR = function () { return [["", L("所有参会者", "Everyone")], ["local", L("举办国境内参会者", "Participants based in the host country")], ["intl", L("国际参会者", "International participants")],
+    ["student", L("学生", "Students")], ["member", L("主办单位或学会会员", "Host institution or society members")], ["attendee", L("仅参会，不作报告", "Attendees not presenting")]]; };
   var KINDS = ["talk", "keynote", "panel", "poster", "workshop", "tutorial", "session", "break", "social"];
   var STATUS = function (s) { return { pending: L("审核中", "Under review"), approved: L("已发布", "Published"), rejected: L("未通过", "Not approved") }[s] || s; };
 
@@ -135,6 +139,19 @@
       return '<section class="panel sub-sec"><header class="sub-sec-head"><span class="sub-n">' + n + "</span><div><h2>" + esc(h) + "</h2>" + (p ? '<p class="muted small">' + esc(p) + "</p>" : "") + "</div></header>" +
         '<div class="form-grid">' + body + "</div></section>";
     }
+    function feeRow(x) {
+      x = x || { label: "", amount: "", tags: [] };
+      return '<div class="fee-row"><input name="fee-label" maxlength="120" value="' + esc(x.label) + '" placeholder="' + esc(L("类别名称，例如：国际报告人（每篇论文）", "Category, e.g. International presenter (per paper)")) + '" aria-label="' + esc(L("类别", "Category")) + '">' +
+        '<select name="fee-for" aria-label="' + esc(L("适用对象", "Applies to")) + '">' + FEE_FOR().map(function (t) { return '<option value="' + t[0] + '"' + ((x.tags[0] || "") === t[0] ? " selected" : "") + ">" + esc(t[1]) + "</option>"; }).join("") + "</select>" +
+        '<input name="fee-amount" type="number" min="0" step="any" value="' + esc(x.amount === "" ? "" : String(x.amount)) + '" placeholder="' + esc(L("金额", "Amount")) + '" aria-label="' + esc(L("金额", "Amount")) + '"></div>';
+    }
+    var fees = d.fees || null, feeItems = fees ? fees.items.slice() : [];
+    while (feeItems.length < 3) feeItems.push(null);
+    var feeHtml = '<div class="f wide fee-block"><span>' + esc(L("注册费（选填）", "Registration fees (optional)")) + '</span><small class="muted">' +
+      esc(L("请按官网公布的金额填写。参会者在“出行准备”中估算预算时将直接使用这些金额。", "Please enter the rates as published on the official website. Participants planning their trip will see these rates in their budget.")) + "</small>" +
+      '<label class="fee-cur"><span>' + esc(L("币种", "Currency")) + '</span><select name="fee-currency">' + FEE_CURS.map(function (c) {
+        return "<option" + (c === ((fees && fees.currency) || "USD") ? " selected" : "") + ">" + c + "</option>"; }).join("") + "</select></label>" +
+      '<div id="fee-rows">' + feeItems.map(feeRow).join("") + '</div><button type="button" class="linkbtn small" id="fee-add">' + esc(L("添加一项", "Add a rate")) + "</button></div>";
     var tzList = []; try { tzList = Intl.supportedValuesOf("timeZone"); } catch (e) { tzList = []; }
     var tzSel = '<label class="f"><span>' + esc(L("日程时区", "Time zone of the programme")) + '</span><select name="tz"><option value="">' + esc(L("按举办国家确定", "Determined by the host country")) + "</option>" +
       tzList.map(function (z) { return '<option value="' + esc(z) + '"' + (z === d.tz ? " selected" : "") + ">" + esc(z.replace(/_/g, " ")) + "</option>"; }).join("") + "</select></label>";
@@ -171,7 +188,7 @@
         '<p class="muted small wide">' + esc(L("截止日期按“全球任何地区”（AoE，UTC−12）当天结束计算。", "Deadlines are taken as the end of the day, Anywhere on Earth (AoE, UTC−12).")) + "</p>") +
       sec("4", L("官方链接", "Official links"), "",
         inp("link", L("会议官网 *", "Official website *"), 'type="url" required placeholder="https://"', { wide: true }) +
-        inp("cfp_link", L("征稿启事页面", "Call for papers"), 'type="url" placeholder="https://"') + inp("reg_link", L("注册页面", "Registration page"), 'type="url" placeholder="https://"')) +
+        inp("cfp_link", L("征稿启事页面", "Call for papers"), 'type="url" placeholder="https://"') + inp("reg_link", L("注册页面", "Registration page"), 'type="url" placeholder="https://"') + feeHtml) +
       sec("5", L("会议日程（选填）", "Programme (optional)"), L("日程常在会前甚至会议当天调整，可以先不填，确定后再补充，之后也可随时更新。可从 Excel 或 Google 表格直接复制粘贴，也可上传 CSV 文件，时间按会议当地时间填写。", "Programmes often change shortly before or even during a conference, so this section may be left blank and completed or updated later. Paste rows from Excel or Google Sheets, or upload a CSV file; times are in the conference's local time."),
         '<p class="prog-format wide"><span class="muted small">' + esc(L("每行一个报告，列依次为：", "One talk per row, with the columns: ")) + "</span><code>date, start, end, room, kind, session, title, speakers</code> " +
         '<a class="small" download="programme-template.csv" href="data:text/csv;charset=utf-8,' + encodeURIComponent(TEMPLATE) + '">' + esc(L("下载模板", "Download the template")) + "</a></p>" +
@@ -222,6 +239,19 @@
 
     function alertBox(html) { var a = $("#sub-alert"); a.innerHTML = html; a.hidden = !html; if (html) a.scrollIntoView({ behavior: "smooth", block: "center" }); }
 
+    $("#fee-add").addEventListener("click", function () { if ($("#fee-rows").children.length < 12) $("#fee-rows").insertAdjacentHTML("beforeend", feeRow()); });
+    function feeBody() {
+      var items = [];
+      Array.prototype.forEach.call($("#fee-rows").children, function (r) {
+        var label = r.querySelector('[name="fee-label"]').value.trim(), amount = r.querySelector('[name="fee-amount"]').value, t = r.querySelector('[name="fee-for"]').value;
+        if (label && amount !== "") {
+          var old = (fees ? fees.items : []).filter(function (x) { return x.label === label; })[0];
+          items.push(Object.assign({ label: label, amount: +amount, tags: t ? [t] : [] }, old && old.label_zh ? { label_zh: old.label_zh } : {}));
+        }
+      });
+      return items.length ? { currency: fm["fee-currency"].value, items: items } : null;
+    }
+
     fm.addEventListener("submit", function (e) {
       e.preventDefault();
       alertBox("");
@@ -235,7 +265,7 @@
       var body = { acronym: fm.acronym.value, name: fm.name.value, organizer: fm.organizer.value, field: fs[0], sub: fs[1] || "", mode: fm.mode.value,
         start: fm.start.value, end: fm.end.value || fm.start.value, city: fm.city.value, country: fm.country.value, venue: fm.venue.value, about: fm.about.value,
         link: fm.link.value, cfp_link: fm.cfp_link.value, reg_link: fm.reg_link.value, deadlines: deadlines, role: fm.role.value,
-        contact_name: fm.role.value ? fm.contact_name.value : "", contact_email: fm.role.value ? fm.contact_email.value : "", note: fm.note.value, tz: fm.tz.value };
+        contact_name: fm.role.value ? fm.contact_name.value : "", contact_email: fm.role.value ? fm.contact_email.value : "", note: fm.note.value, tz: fm.tz.value, fees: feeBody() };
       // Send the programme only when it was changed here, so an update leaves the listed programme alone otherwise.
       if (fm.programme.value.trim() !== origText.trim() || (st.sid && parsed.rows.length)) body.talks = parsed.rows;
       if (st.mode === "update" && st.conf) body.conf_id = st.conf.id;

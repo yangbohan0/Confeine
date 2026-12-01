@@ -2,6 +2,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const travel = require("./travel.js");
 /*
  * Conferences sent in by their organizers (and by scholars who notice one is missing).
  *
@@ -29,6 +30,7 @@ CREATE TABLE IF NOT EXISTS conf_details (
   venue         TEXT NOT NULL DEFAULT '',
   cfp_link      TEXT NOT NULL DEFAULT '',
   reg_link      TEXT NOT NULL DEFAULT '',
+  fees          TEXT NOT NULL DEFAULT '',
   contact_name  TEXT NOT NULL DEFAULT '',
   contact_email TEXT NOT NULL DEFAULT '',
   updated_by    INTEGER,
@@ -52,6 +54,9 @@ function install(h) {
   for (const [col, def] of [["kind", "TEXT NOT NULL DEFAULT 'new'"], ["conf_id", "TEXT"]]) {
     if (!q("PRAGMA table_info(submissions)").all().some((c) => c.name === col)) db.exec(`ALTER TABLE submissions ADD COLUMN ${col} ${def}`);
   }
+  if (!q("PRAGMA table_info(conf_details)").all().some((c) => c.name === "fees")) db.exec("ALTER TABLE conf_details ADD COLUMN fees TEXT NOT NULL DEFAULT ''");
+  // Published registration rates (travel.cleanFees shape), or null.
+  const feesOf = (det) => { try { return det && det.fees ? travel.cleanFees(JSON.parse(det.fees)) : null; } catch { return null; } };
   const base = String(publicUrl || "").replace(/\/+$/, "");
 
   const fieldSubs = () => Object.fromEntries(conferences().meta.fields.map((f) => [f.id, new Set(f.subs.map((s) => s.id))]));
@@ -73,6 +78,7 @@ function install(h) {
       link: url(b.link, "link"), cfp_link: url(b.cfp_link, "cfp_link"), reg_link: url(b.reg_link, "reg_link"),
       role: ROLES.includes(b.role) ? b.role : "", contact_name: str(b.contact_name, 120, "contact_name"),
       contact_email: str(b.contact_email, 200, "contact_email").toLowerCase(), note: str(b.note, 1000, "note"), deadlines: {},
+      fees: travel.cleanFees(b.fees),
     };
     if (editOf) Object.assign(d, { acronym: editOf.acronym, field: editOf.field, sub: editOf.sub || "" });
     if (!d.acronym || !d.name) throw new HttpError(400, "missing_name");
@@ -128,7 +134,7 @@ function install(h) {
     return {
       acronym: c.acronym, name: c.name, organizer: c.organizer || "", field: c.field, sub: c.sub || "", start: c.start, end: c.end || c.start,
       city: c.city || "", country: c.country || "", mode: MODES.includes(c.mode) ? c.mode : "in-person", venue: det.venue || "", about: det.about || "",
-      link: c.link || "", cfp_link: det.cfp_link || "", reg_link: det.reg_link || "", deadlines, tz: prog.tz_set ? prog.tz : (onsite.defaultTz(c) || ""), talks: prog.rows,
+      link: c.link || "", cfp_link: det.cfp_link || "", reg_link: det.reg_link || "", fees: feesOf(det), deadlines, tz: prog.tz_set ? prog.tz : (onsite.defaultTz(c) || ""), talks: prog.rows,
       image: c.image && !c.imageCredit ? c.image : null,
       ...(mgr ? { role: mgr.role, contact_name: det.contact_name || "", contact_email: det.contact_email || "" } : {}),
     };
@@ -141,12 +147,12 @@ function install(h) {
     return out;
   }
   function saveDetails(confId, d, userId) {
-    q(`INSERT INTO conf_details (conf_id, about, venue, cfp_link, reg_link, contact_name, contact_email, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(conf_id) DO UPDATE SET about = excluded.about, venue = excluded.venue, cfp_link = excluded.cfp_link, reg_link = excluded.reg_link,
+    q(`INSERT INTO conf_details (conf_id, about, venue, cfp_link, reg_link, fees, contact_name, contact_email, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(conf_id) DO UPDATE SET about = excluded.about, venue = excluded.venue, cfp_link = excluded.cfp_link, reg_link = excluded.reg_link, fees = excluded.fees,
        contact_name = CASE WHEN excluded.contact_email != '' THEN excluded.contact_name ELSE contact_name END,
        contact_email = CASE WHEN excluded.contact_email != '' THEN excluded.contact_email ELSE contact_email END,
        updated_by = excluded.updated_by, updated_at = excluded.updated_at`)
-      .run(confId, d.about || "", d.venue || "", d.cfp_link || "", d.reg_link || "", d.contact_name || "", d.contact_email || "", userId, now());
+      .run(confId, d.about || "", d.venue || "", d.cfp_link || "", d.reg_link || "", d.fees ? JSON.stringify(d.fees) : "", d.contact_name || "", d.contact_email || "", userId, now());
   }
   // An approved new listing becomes a series (or a new edition of a known one); an approved update changes the listed edition.
   function publish(row, d) {
@@ -214,6 +220,8 @@ function install(h) {
       if (added || removed || changed) changes.push({ field: "programme", from: String(a.talks.length), to: String(b.talks.length), added, removed, changed });
     }
     if (b.image) changes.push({ field: "image", from: a.image || "", to: b.image });
+    const feeText = (f) => (f ? f.items.map((x) => x.label + ": " + f.currency + " " + x.amount + (x.tags.length ? " [" + x.tags.join(", ") + "]" : "")).join("\n") : "");
+    if (feeText(a.fees) !== feeText(b.fees)) changes.push({ field: "fees", from: feeText(a.fees), to: feeText(b.fees) });
     return changes;
   }
 
@@ -320,9 +328,9 @@ function install(h) {
 
   /* ---------------- the conference page ---------------- */
   function publicDetails(confId, user) {
-    const det = q("SELECT about, venue, cfp_link, reg_link FROM conf_details WHERE conf_id = ?").get(confId) || {};
+    const det = q("SELECT about, venue, cfp_link, reg_link, fees FROM conf_details WHERE conf_id = ?").get(confId) || {};
     const organizers = q("SELECT COUNT(*) n FROM conf_managers WHERE conf_id = ?").get(confId).n;
-    return { about: det.about || "", venue: det.venue || "", cfp_link: det.cfp_link || "", reg_link: det.reg_link || "",
+    return { about: det.about || "", venue: det.venue || "", cfp_link: det.cfp_link || "", reg_link: det.reg_link || "", fees: feesOf(det),
       by_organizers: organizers > 0, can_update: !!user && (user.is_admin || isManager(user.id, confId)) };
   }
 
@@ -396,7 +404,8 @@ function install(h) {
         const det = q("SELECT updated_by FROM conf_details WHERE conf_id = ?").get(c.id);
         if (!det || det.updated_by == null) {
           const keep = det ? q("SELECT * FROM conf_details WHERE conf_id = ?").get(c.id) : {};
-          saveDetails(c.id, { about: str(d.about, 3000, "about"), venue: str(d.venue, 160, "venue"), cfp_link: keep.cfp_link || "", reg_link: keep.reg_link || "" }, null);
+          saveDetails(c.id, { about: str(d.about, 3000, "about"), venue: str(d.venue, 160, "venue"), cfp_link: url(d.cfp_link, "cfp_link") || keep.cfp_link || "",
+            reg_link: url(d.reg_link, "reg_link") || keep.reg_link || "", fees: travel.cleanFees(d.fees) || feesOf(keep) }, null);
         }
         if (Array.isArray(d.talks)) onsite.applyProgramme(c, d.talks, d.tz);
         q("INSERT INTO programme_seeds (file, hash, applied_at) VALUES (?, ?, ?) ON CONFLICT(file) DO UPDATE SET hash = excluded.hash, applied_at = excluded.applied_at").run(f, hash, now());
@@ -406,7 +415,7 @@ function install(h) {
     return done;
   }
 
-  return { publicDetails, seedProgrammes, pendingCount: () => q("SELECT COUNT(*) n FROM submissions WHERE status = 'pending'").get().n };
+  return { publicDetails, feesFor: (confId) => feesOf(q("SELECT fees FROM conf_details WHERE conf_id = ?").get(confId)), seedProgrammes, pendingCount: () => q("SELECT COUNT(*) n FROM submissions WHERE status = 'pending'").get().n };
 }
 
 module.exports = { install, DL_TYPES, ROLES };

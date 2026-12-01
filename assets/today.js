@@ -216,11 +216,11 @@
   /* ============================================================ conference sub-tabs (app) */
   CN.confTabs = function (view, c) {
     var q = new URLSearchParams((location.hash.split("?")[1] || ""));
-    var names = ["about", "prepare", "schedule", "people", "discuss", "photos"];
+    var names = ["about", "schedule", "people", "discuss", "photos", "prepare"]; // travel planning is secondary to the conference itself
     var webTab = { overview: "about", trip: "prepare" }[q.get("tab")] || q.get("tab"); // the website's tab names
     var sec = names.indexOf(q.get("sec")) >= 0 ? q.get("sec") : names.indexOf(webTab) >= 0 ? webTab :
       c._status === "live" ? "schedule" : c._status === "past" ? "discuss" : "about";
-    var labels = { about: L("概览", "Overview"), prepare: L("准备", "Prepare"), schedule: L("日程", "Schedule"), people: L("同行", "Attendees"), discuss: L("讨论", "Discussion"), photos: L("相册", "Photos") };
+    var labels = { about: L("概览", "Overview"), prepare: L("出行", "Travel"), schedule: L("日程", "Schedule"), people: L("同行", "Attendees"), discuss: L("讨论", "Discussion"), photos: L("相册", "Photos") };
     var strip = document.createElement("nav");
     strip.className = "ctabs";
     strip.setAttribute("role", "tablist");
