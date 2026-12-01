@@ -275,7 +275,16 @@
     var more = view.querySelector("#about-more"), org = view.querySelector("#about-org"), badge = view.querySelector("#about-badge");
     if (!more || !det) return;
     var ext = function (u, label) { return CN.safeUrl(u) ? '<a class="gate-link" href="' + esc(u) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(label) + " ↗</a>" : ""; };
-    more.innerHTML = (det.about ? '<div class="about-text">' + det.about.split(/\n\s*\n/).map(function (p) { return "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>"; }).join("") + "</div>" : "");
+    // The organizers' own description replaces the generated summary sentence, which the facts below already cover.
+    var pr = CN.prose(det.about), panel = more.closest(".about-panel");
+    if (panel) panel.classList.toggle("has-text", !!pr.blocks.length);
+    var fold = pr.blocks.length > 2; // phones show the opening and a "Read more" button
+    more.innerHTML = pr.blocks.length || pr.theme ? '<div class="about-text prose' + (fold ? " folds" : "") + '">' +
+      (pr.theme ? '<div class="prose-theme"><span>' + esc(L("会议主题", "Conference theme")) + "</span><p>" + esc(pr.theme) + "</p></div>" : "") +
+      pr.blocks.map(function (b, i) { return '<div class="prose-block' + (i >= 1 ? " later" : "") + '">' + b + "</div>"; }).join("") +
+      (fold ? '<button type="button" class="linkbtn prose-more">' + esc(L("展开全文", "Read more")) + "</button>" : "") + "</div>" : "";
+    var moreBtn = more.querySelector(".prose-more");
+    if (moreBtn) moreBtn.addEventListener("click", function () { moreBtn.parentNode.classList.add("open"); });
     var facts = view.querySelector(".about-facts");
     if (facts) Array.prototype.forEach.call(facts.querySelectorAll(".org-fact"), function (x) { x.remove(); });
     var add = function (k, v) { if (v && facts) facts.insertAdjacentHTML("beforeend", '<div class="org-fact"><dt>' + esc(k) + "</dt><dd>" + v + "</dd></div>"); };
