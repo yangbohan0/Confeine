@@ -389,7 +389,7 @@
       if (!p.rows.length && !p.errors.length) { $("#prog-status").textContent = ""; box.innerHTML = ""; return; }
       var days = {}; p.rows.forEach(function (r) { days[r.start.slice(0, 10)] = 1; });
       $("#prog-status").textContent = CN.Lp(p.rows.length, "{n} 个报告", "{n} item", "{n} items") + " · " + CN.Lp(Object.keys(days).length, "{n} 天", "{n} day", "{n} days");
-      box.innerHTML = (p.errors.length ? '<p class="sub-err">' + esc(L("第 " + p.errors.slice(0, 8).join("、") + " 行无法识别（需要日期、开始时间和标题）。", "Line " + p.errors.slice(0, 8).join(", ") + (p.errors.length > 8 ? "…" : "") + " could not be read: each row needs a date, a start time and a title.")) + "</p>" : "") +
+      box.innerHTML = (p.errors.length ? '<p class="sub-err">' + esc(L("第 {lines} 行无法识别（需要日期、开始时间和标题）。", "Line {lines} could not be read: each row needs a date, a start time and a title.", { lines: p.errors.slice(0, 8).join(CN.lang === "zh" ? "、" : ", ") + (p.errors.length > 8 ? "…" : "") })) + "</p>" : "") +
         (p.rows.length ? '<div class="table-scroll"><table class="stable prog-mini"><thead><tr><th>' + esc(L("日期", "Date")) + "</th><th>" + esc(L("时间", "Time")) + "</th><th>" + esc(L("会场", "Room")) + "</th><th>" + esc(L("标题", "Title")) + "</th></tr></thead><tbody>" +
           p.rows.slice(0, 6).map(function (r) {
             return "<tr><td>" + esc(r.start.slice(0, 10)) + "</td><td>" + esc(r.start.slice(11) + (r.end ? "–" + r.end.slice(11) : "")) + "</td><td>" + esc(r.room) + '</td><td><b>' + esc(r.title) + "</b>" +

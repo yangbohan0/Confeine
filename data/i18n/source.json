@@ -269,7 +269,6 @@
   "zh": "{n} 天",
   "files": [
    "appviews.js",
-   "core.js",
    "deadlines.js",
    "pages.js",
    "submit.js"
@@ -285,7 +284,6 @@
   "zh": "{n} 天",
   "files": [
    "appviews.js",
-   "core.js",
    "deadlines.js",
    "pages.js",
    "submit.js"
@@ -294,7 +292,6 @@
  "{n} days left": {
   "zh": "还剩 {n} 天",
   "files": [
-   "core.js",
    "deadlines.js"
   ]
  },
@@ -1498,6 +1495,7 @@
  "All conferences": {
   "zh": "全部会议",
   "files": [
+   "app.js",
    "deadlines.js",
    "home.js",
    "pages.js"
@@ -3216,12 +3214,6 @@
    "today.js"
   ]
  },
- "DE": {
-  "zh": "繁中",
-  "files": [
-   "app.js"
-  ]
- },
  "Deadline": {
   "zh": "截止",
   "files": [
@@ -3760,12 +3752,6 @@
   "zh": "工程技术",
   "files": [
    "data:fields"
-  ]
- },
- "English": {
-  "zh": "中文",
-  "files": [
-   "core.js"
   ]
  },
  "Enter the email address you registered with and we will send you a link to choose a new password.": {
@@ -5325,8 +5311,8 @@
    "data:fields"
   ]
  },
- "Line ": {
-  "zh": " 行无法识别（需要日期、开始时间和标题）。",
+ "Line {lines} could not be read: each row needs a date, a start time and a title.": {
+  "zh": "第 {lines} 行无法识别（需要日期、开始时间和标题）。",
   "files": [
    "submit.js"
   ]
@@ -9416,8 +9402,9 @@
   ]
  },
  "Submission deadlines": {
-  "zh": "投稿日历",
+  "zh": "投稿截止日期",
   "files": [
+   "app.js",
    "deadlines.js"
   ]
  },
@@ -11654,12 +11641,6 @@
   "zh": "每次会议的报告、笔记与报销文件，集中保存。仅您本人可见。",
   "files": [
    "records.js"
-  ]
- },
- "zh-Hant": {
-  "zh": "中文",
-  "files": [
-   "app.js"
   ]
  }
 }

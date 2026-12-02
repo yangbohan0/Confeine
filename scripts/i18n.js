@@ -21,7 +21,7 @@ const SKIP = /^(admin|consult|industry|legal|qrcode)/;
 const CJK = /[㐀-鿿豈-﫿　-〿＀-￯]/;
 
 const S = String.raw`"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'`;
-const PAIR = new RegExp(`(${S})\\s*,\\s*(${S})`, "g");
+const PAIR = new RegExp(`(${S})\\s*,\\s*(${S})(?!\\s*:)`, "g"); // not an object key: { zh: "中文", "zh-Hant": … }
 const PLURAL = new RegExp(`\\bLp\\([^,()]*(?:\\([^()]*\\))?[^,()]*,\\s*(${S})\\s*,\\s*(${S})\\s*,\\s*(${S})\\s*\\)`, "g");
 const lit = (s) => JSON.parse(s[0] === "'" ? '"' + s.slice(1, -1).replace(/\\'/g, "'").replace(/"/g, '\\"') + '"' : s);
 
@@ -38,7 +38,8 @@ function extract() {
     map.set(en, e);
   };
   for (const f of sourceFiles()) {
-    const src = fs.readFileSync(path.join(ASSETS, f), "utf8");
+    // Comments mention examples such as L("中文", "English"); drop whole-line comments and /* … */ blocks.
+    const src = fs.readFileSync(path.join(ASSETS, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     let m;
     PAIR.lastIndex = 0;
     while ((m = PAIR.exec(src))) {
