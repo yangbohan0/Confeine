@@ -99,6 +99,7 @@ npm run app:shots / app:version 1.0.1             # 商店截图 / 改版本号
 
 - 运营看板：数据中心第一个标签 `#/?tab=analytics`，范围 7/30/90 天/1 年。推广链接加 `?ref=名称`（或 utm_source）即可在“访问来源”和“注册来源”里区分渠道。服务器在 Caddy 后面需要 `TRUST_PROXY=1` 才能按真实 IP 去重访客。
 - 企业合作与付费咨询目前**未上线**（Alex 2026-12-02 决定先只面向学者宣发）：代码保留，由 `server/features.js` 的 enterprise 开关控制，默认关。前端用 `CN.feature("enterprise")` 判断；新增相关入口或费用文字都要放在这个判断里。
+- 账号：忘记密码（#/forgot 发一小时有效的重置链接 → #/reset，需要邮件服务；没配置时提示联系 support@confeine.com）、设置里修改密码；users.lang 记住网站语言，提醒邮件英文用户只发英文、中文用户中文在前。服务器上 `sudo bash /opt/confeine/deploy/check.sh` 列出还缺的设置。
 - 访客转化：未登录时官网链接、加入日历、下载讲稿用 `CN.gate(reason)` 显示为带锁的灰色，点开是注册卡片（core.js）；未登录访客只看到参会人数，看不到名单（服务器只返回 counts）。`CN.guest.banner` 控制会议页底部注册条（默认关）。
 
 ## 还没做 / 待用户决定
