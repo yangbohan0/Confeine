@@ -1,0 +1,10 @@
+{
+ "conf_id": "perfik-npuc2026",
+ "tz": "Asia/Kuala_Lumpur",
+ "source": "https://umevent.um.edu.my/PERFIK-NPUC-2026%3D91e50fe1e39af2869d3336eaaeebdb43 (checked 2026-12-02)",
+ "venue": "Department of Physics, Faculty of Science, Universiti Malaya, Kuala Lumpur",
+ "about": "PERFIK-NPUC 2026 (Persidangan Fizik Kebangsaan - National Physics Undergraduate Conference) is the 2026 edition of a national conference series for undergraduate physics projects. It is hosted by the Department of Physics, Faculty of Science, Universiti Malaya, with the support of Institut Fizik Malaysia (IFM).\n\nThe three-day programme consists of oral presentations assessed by evaluation panels, together with keynote and invited talks. A Best Presenter Award is announced at the closing ceremony on 10 December 2026.\n\nScope: condensed matter, advanced materials, polymer physics and solid-state ionics; optics, photonics and laser physics; theoretical, statistical, quantum and computational physics; applied radiation, nuclear and medical physics; astrophysics, cosmology and space science; plasma physics, particle physics and instrumentation; physics education, sustainability and emerging technologies, including AI in physics.\n\nKey dates: registration 16-30 November 2026; abstract submission deadline 30 November 2026; acceptance 2 December 2026; registration fee payment deadline 4 December 2026.\n\nContact: physics@um.edu.my",
+ "reg_link": "https://umevent.um.edu.my/register/",
+ "fees": { "currency": "MYR", "source": "https://umevent.um.edu.my/PERFIK-NPUC-2026%3D91e50fe1e39af2869d3336eaaeebdb43", "checked": "2026-12-02",
+  "items": [ { "label": "Participant (per abstract)", "label_zh": "参会者（每篇摘要）", "amount": 80, "tags": [] } ] }
+}

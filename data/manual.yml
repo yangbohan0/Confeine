@@ -121,3 +121,34 @@
   rank: {"ccf": "A", "core": "A*", "thcpl": "A"}
   deadlines:
     - {type: paper, date: "2026-07-09 23:59:59", timezone: AoE, note: "Submission Deadline"}
+
+# Malaysian university-run meetings (found in the pre-launch QA report, 2026-12-02).
+# PERFIK-NPUC 2026: checked on the official event page on 2026-12-02.
+- id: perfik-npuc2026
+  acronym: "PERFIK-NPUC"
+  organizer: "Department of Physics, Faculty of Science, Universiti Malaya; supported by Institut Fizik Malaysia"
+  name: "Persidangan Fizik Kebangsaan - National Physics Undergraduate Conference"
+  field: "phys"
+  start: 2026-12-08
+  end: 2026-12-10
+  city: Kuala Lumpur
+  country: MY
+  link: https://umevent.um.edu.my/PERFIK-NPUC-2026%3D91e50fe1e39af2869d3336eaaeebdb43
+  source: https://umevent.um.edu.my/PERFIK-NPUC-2026%3D91e50fe1e39af2869d3336eaaeebdb43
+  deadlines:
+    - {type: abstract, date: "2026-11-30 23:59:59", timezone: UTC+8, note: "Abstract submission deadline"}
+# BIPS 2027: the faculty's page could not be opened from our servers on 2026-12-02. Dates are taken from the
+# QA report's reading of that page, so they stay marked "to be confirmed" until someone checks it in a browser.
+- id: bips2027
+  acronym: "BIPS"
+  organizer: "Faculty of Biotechnology and Biomolecular Sciences, Universiti Putra Malaysia"
+  name: "Biotech International Postgraduate Symposium"
+  field: "bio"
+  start: 2027-01-18
+  end: 2027-01-20
+  city: Serdang
+  country: MY
+  link: https://biotech.upm.edu.my/postgraduate/biotech_international_postgraduate_symposium_2027/about_bips2027-94470?L=en
+  source_kind: website
+  source_note: "Listed on the Faculty of Biotechnology and Biomolecular Sciences, Universiti Putra Malaysia website"
+  unconfirmed: [dates, venue]
