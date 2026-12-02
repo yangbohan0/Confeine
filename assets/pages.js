@@ -312,7 +312,7 @@
   function tripTeaser(c) {
     var href = "#/c/" + encodeURIComponent(c.id) + "?tab=trip";
     return '<a class="panel trip-teaser" data-sec="about" data-w="overview" href="' + href + '"><span class="eyebrow">' + esc(L("行前准备", "Before you travel")) + "</span><b>" +
-      esc(L("出行准备", "Travel planning")) + "</b><small>" + esc(L("签证与邀请函、费用预算、住宿与合住、结伴出行", "Visa and invitation letter, budget, accommodation and room sharing, group travel")) + '</small><span class="trip-teaser-go">' + esc(L("开始准备 →", "Start planning →")) + "</span></a>";
+      esc(L("出行准备", "Travel planning")) + "</b><small>" + esc(L("签证与邀请函、费用预算、会场位置与住宿、结伴出行", "Visa and invitation letter, budget, venue location and accommodation, group travel")) + '</small><span class="trip-teaser-go">' + esc(L("开始准备 →", "Start planning →")) + "</span></a>";
   }
   // A glimpse of the programme on the overview; the full schedule lives on its own tab.
   function programmePeek(box, c, link) {
@@ -437,7 +437,7 @@
       (canTrip ? '<section class="panel trip-panel" id="trip-panel" data-sec="prepare" data-w="trip"></section>' : "") +
       '<section class="panel" id="groups-panel" data-sec="prepare" data-w="trip"><div class="panel-head"><h2>' + esc(L("结伴出行", "Group travel")) + "</h2>" +
       '<button class="btn sun small" type="button" id="new-group-btn">' + esc(L("发起结伴", "Create a group")) + "</button></div>" +
-      '<p class="muted small">' + esc(L("与同城或同领域的学者结伴前往：协调行程、合住及会场会面。每个小组均设有群聊。", "Travel with scholars from your city or field: coordinate itineraries, shared accommodation and on-site meetings. Each group has its own chat.")) + "</p>" +
+      '<p class="muted small">' + esc(L("与同城或同领域的学者结伴前往：协调行程及会场会面。每个小组均设有群聊。", "Travel with scholars from your city or field: coordinate itineraries and on-site meetings. Each group has its own chat.")) + "</p>" +
       '<form id="group-form" class="group-form" hidden>' +
       '<label class="f wide"><span>' + esc(L("小组名称", "Group name")) + '</span><input name="title" required maxlength="80" placeholder="' + esc(L("例：北京出发，12 月 8 日同一航班", "e.g. Departing Beijing on 8 December, same flight")) + '"></label>' +
       '<label class="f"><span>' + esc(L("出发城市", "Departing from")) + '</span><input name="from_city" maxlength="60"></label>' +

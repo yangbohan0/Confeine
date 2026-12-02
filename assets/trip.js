@@ -1,7 +1,8 @@
 /* Confeine: "Plan your trip" on a conference page.
  * Three tabs: entry (visa pointers, a timeline, an invitation-letter request email), a budget estimate
- * the scholar can edit, and where to stay (hotel search links and opt-in room sharing with other attendees).
- * Data comes from /api/conferences/<id>/trip and /roomshare; everything is an estimate and says so.
+ * the scholar can edit (with a map of where the venue is once the departure country is known), and where to stay
+ * (a rough hotel price range near the venue and hotel search links). Data comes from /api/conferences/<id>/trip;
+ * everything is an estimate and says so.
  * Confeine never issues invitation letters, and the passport number typed into the letter form stays in the browser. */
 (function () {
   "use strict";
@@ -35,7 +36,7 @@
       needVisa && { k: "visa", t: L("递交签证申请", "Submit the visa application"), by: v.applyBy },
       { k: "register", t: L("完成会议注册（注意早鸟截止日期）", "Register for the conference (note the early-bird deadline)"), by: null },
       { k: "flight", t: L("订机票", "Book flights"), by: offset(-56) },
-      { k: "hotel", t: L("预订住宿或寻找合住者", "Book accommodation or find a roommate"), by: offset(-42) },
+      { k: "hotel", t: L("预订住宿", "Book accommodation"), by: offset(-42) },
       { k: "insurance", t: L("购买旅行保险", "Purchase travel insurance"), by: offset(-14) },
     ].filter(Boolean);
   }
@@ -53,15 +54,16 @@
   }
 
   CN.tripPanel = function (root, conf) {
-    var id = conf.id, data = null, tab = "entry", plan = {}, saveTimer = null, rooms = null;
+    var id = conf.id, data = null, tab = "entry", plan = {}, saveTimer = null;
     var store = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
     tab = store("confeine.tripTab") || "entry";
+    if (["entry", "budget", "stay"].indexOf(tab) < 0) tab = "entry";
 
     root.innerHTML =
       '<div class="panel-head"><div><h2>' + esc(L("出行准备", "Travel planning")) + '</h2><p class="muted small trip-sub">' +
-      esc(L("出发前一并办理签证、预算、住宿与合住事宜。", "Visa, budget, accommodation and room sharing, all arranged before departure.")) + "</p></div>" +
+      esc(L("出发前一并办理签证、预算与住宿事宜。", "Visa, budget and accommodation, all arranged before departure.")) + "</p></div>" +
       '<div class="trip-tabs" role="tablist">' +
-      [["entry", L("签证与邀请函", "Visa and invitation letter")], ["budget", L("预算", "Budget")], ["stay", L("住宿与合住", "Accommodation and room sharing")]].map(function (t) {
+      [["entry", L("签证与邀请函", "Visa and invitation letter")], ["budget", L("预算", "Budget")], ["stay", L("住宿", "Accommodation")]].map(function (t) {
         return '<button type="button" role="tab" data-trip-tab="' + t[0] + '">' + esc(t[1]) + "</button>";
       }).join("") + "</div></div>" +
       '<div class="trip-body" id="trip-body"><div class="boot small"><span class="boot-sun"></span></div></div>';
@@ -89,7 +91,7 @@
       var body = $("#trip-body", root);
       if (tab === "entry") body.innerHTML = entryHtml();
       else if (tab === "budget") body.innerHTML = budgetHtml();
-      else { body.innerHTML = stayHtml(); loadRooms(); }
+      else body.innerHTML = stayHtml();
     }
 
     /* ---------- entry: visa + timeline + letter ---------- */
@@ -198,7 +200,7 @@
         nights: plan.nights !== undefined ? plan.nights : data.budget.nights, days: plan.days !== undefined ? plan.days : data.budget.days };
     }
     function total(a) {
-      var hotel = (a.hotel || 0) * (a.nights || 0) / (plan.share_room ? 2 : 1);
+      var hotel = (a.hotel || 0) * (a.nights || 0);
       return { hotel: hotel, meals: (a.daily || 0) * (a.days || 0), sum: (a.registration || 0) + (a.flight || 0) + hotel + (a.daily || 0) * (a.days || 0) + (a.visa || 0) + (a.other || 0) };
     }
     function feeLabel(x) { return CN.lang === "zh" && x.label_zh ? x.label_zh : x.label; }
@@ -232,11 +234,11 @@
       return '<div class="trip-budget"><div class="b-table">' +
         '<div class="b-top"><label class="f"><span>' + esc(L("出发地", "Departing from")) + '</span><input id="trip-home" maxlength="80" value="' + esc(data.home.city || "") + '" placeholder="' + esc(L("城市", "City")) + '"></label>' +
         '<label class="f"><span>' + esc(L("国家/地区", "Country")) + '</span><select id="trip-home-country"><option value="">—</option>' + CN.countryOptions(data.home.country) + "</select></label>" +
-        '<label class="f"><span>' + esc(L("币种", "Currency")) + '</span><select id="trip-cur">' + curs.map(function (c) { return '<option' + (c === cur ? " selected" : "") + ">" + c + "</option>"; }).join("") + "</select></label></div>" +
+        '<label class="f"><span>' + esc(L("币种", "Currency")) + '</span><select id="trip-cur">' + curs.map(function (c) { return '<option' + (c === cur ? " selected" : "") + ">" + c + "</option>"; }).join("") + "</select></label></div>" + routeHtml() +
         regRow(a, b, cur) +
         row("flight", L("机票", "Flights"), flightHint, data.links.flights && !b.local ? '<a class="b-link" href="' + esc(data.links.flights) + '" target="_blank" rel="noopener">' + esc(L("查询实时票价 ↗", "Check current fares ↗")) + "</a>" : "") +
-        row("hotel", L("住宿（每晚）", "Accommodation (per night)"), b.local ? L("您在会议举办城市，默认不计住宿", "Not included: you are based in the host city") : L("市中心中档酒店参考价", "Typical mid-range hotel rate in the city centre"),
-          count("nights", a.nights, L("晚", "nights")) + '<label class="b-toggle"><input type="checkbox" id="trip-share"' + (plan.share_room ? " checked" : "") + "> " + esc(L("合住（÷2）", "Shared room (÷2)")) + "</label>") +
+        row("hotel", L("住宿（每晚）", "Accommodation (per night)"), b.local ? L("您在会议举办城市，默认不计住宿", "Not included: you are based in the host city") : L("会场周边中档酒店约 {range}／晚（粗略估算）", "Mid-range hotels near the venue: about {range} a night (rough estimate)", { range: hotelRange(cur) }),
+          count("nights", a.nights, L("晚", "nights"))) +
         row("daily", L("餐饮及市内交通（每天）", "Meals and local transport (per day)"), b.local ? L("会议期间的餐饮及往返交通", "Meals and travel to the venue on conference days") : L("当地中等消费水平参考", "Typical local spending"), count("days", a.days, L("天", "days"))) +
         row("visa", L("签证费", "Visa fee"), L("如需签证，请按官网金额填写", "If required, enter the fee from the official website")) +
         row("other", L("其他", "Other"), L("保险、会议晚宴、海报印刷等", "Insurance, conference dinner, poster printing, etc.")) +
@@ -259,83 +261,79 @@
       if (fresh && old) old.replaceWith(fresh);
     }
 
-    /* ---------- stay: links + room sharing ---------- */
+    /* ---------- where the venue is ---------- */
+    // An OpenStreetMap view framing the given box, with a pin on the venue. Only the coordinates are sent.
+    function osm(box, pin, title) {
+      var src = "https://www.openstreetmap.org/export/embed.html?bbox=" + box.map(function (x) { return x.toFixed(3); }).join("%2C") +
+        "&layer=mapnik&marker=" + pin.lat.toFixed(4) + "%2C" + pin.lon.toFixed(4);
+      return '<div class="trip-map"><iframe title="' + esc(title) + '" src="' + esc(src) + '" loading="lazy" referrerpolicy="no-referrer"></iframe></div>';
+    }
+    function venueText() {
+      var c = data.conf, p = data.place || {};
+      return [p.venue_name, c.placeText || [c.city, regionName(c.country)].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
+    }
+    function venueSearch() {
+      var c = data.conf, p = data.place || {};
+      return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([p.venue_name, c.placeText || c.city].filter(Boolean).join(", "));
+    }
+    function venueHead(eyebrow, line) {
+      var rough = data.place.venue.basis === "country";
+      return '<div class="route-text"><span class="eyebrow">' + esc(eyebrow) + "</span><b>" + esc(venueText()) + "</b>" + (line ? "<span>" + esc(line) + "</span>" : "") +
+        '<a class="b-link" href="' + esc(venueSearch()) + '" target="_blank" rel="noopener">' + esc(L("在 Google 地图中查看 ↗", "Open in Google Maps ↗")) + "</a>" +
+        (rough ? '<small class="muted">' + esc(L("暂无会场城市坐标，地图显示的是该国主要城市，仅供参考。", "The venue city is not on our map yet, so the pin shows the country's main city. For reference only.")) + "</small>" : "") + "</div>";
+    }
+    // Budget tab: once the departure country is known, where the venue is and how far.
+    function routeHtml() {
+      var p = data.place || {}, v = p.venue, b = data.budget;
+      if (!v) return "";
+      if (!data.home.country) return '<p class="route-hint">' + esc(L("选择出发国家/地区后，可在地图上查看会场位置及距离。", "Choose the country you are departing from to see on a map where the venue is and how far it is.")) + "</p>";
+      var f = p.from, from = data.home.city || regionName(data.home.country), line = "";
+      if (b.local) line = L("会场在您所在的城市", "The venue is in your city");
+      else if (p.km !== null && p.km !== undefined && p.hours === null) line = L("距 {from} 约 {km} 公里（直线），可乘车或火车前往", "About {km} km from {from} in a straight line, reachable by road or rail", { from: from, km: p.km.toLocaleString() });
+      else if (p.km !== null && p.km !== undefined) line = L("距 {from} 约 {km} 公里（直线），直飞约 {hours} 小时", "About {km} km from {from} in a straight line; roughly {hours} h by direct flight", { from: from, km: p.km.toLocaleString(), hours: p.hours });
+      var box;
+      if (f && !b.local && Math.abs(f.lon - v.lon) <= 180) {
+        var padLat = Math.max(0.3, Math.abs(f.lat - v.lat) * 0.25), padLon = Math.max(0.4, Math.abs(f.lon - v.lon) * 0.25);
+        box = [Math.min(f.lon, v.lon) - padLon, Math.max(-80, Math.min(f.lat, v.lat) - padLat), Math.max(f.lon, v.lon) + padLon, Math.min(80, Math.max(f.lat, v.lat) + padLat)];
+      } else if (f && !b.local) box = [v.lon - 40, Math.max(-80, v.lat - 25), v.lon + 40, Math.min(80, v.lat + 25)];
+      else box = [v.lon - 0.12, v.lat - 0.08, v.lon + 0.12, v.lat + 0.08];
+      return '<div class="trip-route">' + venueHead(L("会场位置", "Where the venue is"), line) + osm(box, v, L("会场位置地图", "Map of the venue location")) + "</div>";
+    }
+    // The hotel range in the currency shown, e.g. "RM 210–500".
+    function hotelRange(cur) {
+      var h = data.budget.hotels, r = rate(cur);
+      if (!h) return "—";
+      return money(round(h.lo * r, cur), cur) + "–" + money(round(h.hi * r, cur), cur).replace(/^[^0-9]*/, "");
+    }
+
+    /* ---------- stay: price range, the area and search links ---------- */
     function stayHtml() {
-      var k = data.links;
-      return '<div class="trip-stay"><div class="stay-dates"><div><small>' + esc(L("入住", "Check in")) + "</small><b>" + esc(dayText(k.checkIn)) + '</b></div><span class="stay-arrow">→</span><div><small>' +
-        esc(L("退房", "Check out")) + "</small><b>" + esc(dayText(k.checkOut)) + '</b></div><p class="muted small">' + esc(L("按会议前一天抵达、会议后一天离开计算。", "Assumes arrival the day before and departure the day after the conference.")) + "</p></div>" +
+      var k = data.links, h = data.budget.hotels, cur = plan.currency || data.currency, v = data.place && data.place.venue;
+      var price = h ? '<div class="stay-price"><span class="eyebrow">' + esc(L("会场周边住宿参考价", "Hotels near the venue")) + "</span><b>" +
+        esc(L("约 {range}／晚", "About {range} a night", { range: hotelRange(cur) })) + "</b><small>" +
+        esc(h.basis === "city" ? L("中档酒店的大致平均区间，仅为粗略估算；实际价格随日期和会议期间需求浮动。", "A rough average range for mid-range hotels. Actual prices vary with dates and demand during the conference.")
+          : L("按{country}中档酒店的一般水平粗略估算；实际价格随日期和会议期间需求浮动。", "A rough estimate from typical mid-range hotel rates in {country}. Actual prices vary with dates and demand during the conference.", { country: regionName(data.conf.country) })) +
+        "</small></div>" : "";
+      return '<div class="trip-stay"><div class="stay-top">' + price + '<div class="stay-dates"><div><small>' + esc(L("入住", "Check in")) + "</small><b>" + esc(dayText(k.checkIn)) + '</b></div><span class="stay-arrow">→</span><div><small>' +
+        esc(L("退房", "Check out")) + "</small><b>" + esc(dayText(k.checkOut)) + '</b></div><p class="muted small">' + esc(L("按会议前一天抵达、会议后一天离开计算。", "Assumes arrival the day before and departure the day after the conference.")) + "</p></div></div>" +
+        (v ? '<div class="trip-route">' + venueHead(L("会场周边", "Around the venue"), "") + osm([v.lon - 0.06, v.lat - 0.04, v.lon + 0.06, v.lat + 0.04], v, L("会场周边地图", "Map of the area around the venue")) + "</div>" : "") +
         '<div class="stay-links">' +
         [[k.booking, "Booking.com", L("酒店", "Hotels")], [k.airbnb, "Airbnb", L("民宿及公寓", "Homes and apartments")], [k.google, "Google Hotels", L("比价", "Compare prices")], [k.maps, "Google Maps", L("查看会场周边", "View the area around the venue")]].map(function (x) {
           return '<a class="stay-link" href="' + esc(x[0]) + '" target="_blank" rel="noopener"><b>' + esc(x[1]) + " ↗</b><small>" + esc(x[2]) + "</small></a>";
         }).join("") + "</div>" +
-        '<p class="muted small">' + esc(L("提示：许多会议在官网的 Venue / Accommodation 页面提供协议酒店及优惠价格，建议优先查看。Confeine 与以上网站均无佣金合作。", "Note: many conferences list partner hotels with discounted rates on the Venue or Accommodation page of their website. Confeine has no commercial arrangements with these sites.")) + "</p>" +
-        '<div class="rooms" id="rooms"><div class="boot small"><span class="boot-sun"></span></div></div></div>';
-    }
-    function loadRooms() {
-      var el = $("#rooms", root);
-      if (!el) return;
-      if (!CN.me) { el.innerHTML = roomsIntro() + '<p class="muted">' + esc(L("登录后可寻找合住的参会学者。", "Sign in to find attendees to share a room with.")) + '</p><button class="btn small" type="button" data-trip-login>' + esc(L("登录", "Sign in")) + "</button>"; return; }
-      CN.api("GET", "/api/conferences/" + encodeURIComponent(id) + "/roomshare").then(function (j) { rooms = j; renderRooms(); })
-        .catch(function (e) { el.innerHTML = '<p class="muted">' + esc(CN.errText(e)) + "</p>"; });
-    }
-    function roomsIntro() {
-      return '<div class="panel-head"><h3 class="trip-h">' + esc(L("寻找合住者", "Find a roommate")) + "</h3></div>" +
-        '<p class="muted small">' + esc(L("自愿登记，仅关注本次会议的学者可见；存在拉黑关系的双方互不可见。", "Listing is voluntary and visible only to scholars following this conference. People who have blocked each other cannot see each other.")) + "</p>";
-    }
-    var GENDER = function () { return [["", L("不愿透露", "Prefer not to say")], ["woman", L("女", "Woman")], ["man", L("男", "Man")], ["nonbinary", L("非二元", "Non-binary")]]; };
-    function renderRooms() {
-      var el = $("#rooms", root), r = rooms;
-      if (!el) return;
-      if (!r.attending) {
-        el.innerHTML = roomsIntro() + '<p class="rooms-gate">' + esc(r.count ? CN.Lp(r.count, "已有 {n} 位学者在找室友。", "{n} scholar is looking for a roommate. ", "{n} scholars are looking for a roommate. ") : "") +
-          esc(L("请先在上方选择“我会参加”或“感兴趣”，即可查看并登记合住信息。", "Select “I will attend” or “Interested” above to view and add room-sharing listings.")) + "</p>";
-        return;
-      }
-      var m = r.mine, s = m || { check_in: r.stay.checkIn, check_out: r.stay.checkOut, gender: "", same_gender: false, budget_usd: null, note: "" };
-      var form = '<form class="room-form" id="room-form"' + (m ? " hidden" : "") + ">" +
-        '<label class="f"><span>' + esc(L("入住", "Check in")) + '</span><input type="date" name="check_in" required value="' + esc(s.check_in) + '"></label>' +
-        '<label class="f"><span>' + esc(L("退房", "Check out")) + '</span><input type="date" name="check_out" required value="' + esc(s.check_out) + '"></label>' +
-        '<label class="f"><span>' + esc(L("每晚预算（美元，选填）", "Budget per night in USD (optional)")) + '</span><input type="number" name="budget_usd" min="0" max="5000" value="' + (s.budget_usd || "") + '"></label>' +
-        '<label class="f"><span>' + esc(L("性别（选填）", "Gender (optional)")) + '</span><select name="gender">' + GENDER().map(function (g) { return '<option value="' + g[0] + '"' + (s.gender === g[0] ? " selected" : "") + ">" + esc(g[1]) + "</option>"; }).join("") + "</select>" +
-        "<small>" + esc(L("仅用于筛选，不会向任何人显示", "Used only for matching and never shown to anyone")) + "</small></label>" +
-        '<label class="f check wide"><input type="checkbox" name="same_gender"' + (s.same_gender ? " checked" : "") + "><span>" + esc(L("仅与同性别者合住", "Same-gender roommates only")) + "</span></label>" +
-        '<label class="f wide"><span>' + esc(L("个人简介（选填）", "A short note about yourself (optional)")) + '</span><input name="note" maxlength="300" value="' + esc(s.note || "") + '" placeholder="' + esc(L("例：不吸烟，作息规律，希望住在会场步行范围内", "e.g. Non-smoker, early riser, prefer walking distance to the venue")) + '"></label>' +
-        '<div class="row-actions wide"><button class="btn sun small" type="submit">' + esc(m ? L("保存", "Save") : L("登记寻找合住者", "List me as seeking a roommate")) + "</button>" +
-        (m ? '<button class="btn ghost small" type="button" id="room-cancel">' + esc(L("取消", "Cancel")) + "</button>" : "") + "</div></form>";
-      var mine = m ? '<div class="room-mine"><div><b>' + esc(L("您已登记寻找合住者", "You are listed as seeking a roommate")) + "</b><small>" + esc(shortDay(m.check_in) + " – " + shortDay(m.check_out)) +
-        (m.same_gender ? " · " + esc(L("仅限同性别", "same gender only")) : "") + (m.budget_usd ? " · " + esc(L("每晚 ≤ ${budget_usd}", "≤ ${budget_usd}/night", { budget_usd: m.budget_usd })) : "") + "</small></div>" +
-        '<div class="row-actions"><button class="btn ghost small" type="button" id="room-edit">' + esc(L("修改", "Edit")) + '</button><button class="linkbtn small muted" type="button" id="room-remove">' + esc(L("取消登记", "Remove listing")) + "</button></div></div>" : "";
-      var list = r.matches.length ? '<ul class="room-list">' + r.matches.map(function (x) {
-        var u = x.user;
-        return '<li class="room-match"><a href="#/u/' + u.id + '">' + CN.avatar(u, 40) + '</a><div class="rm-who"><a href="#/u/' + u.id + '"><b>' + esc(u.name) + "</b></a>" +
-          '<small>' + esc(u.institution || "") + "</small>" +
-          '<span class="room-meta">' + esc(shortDay(x.check_in) + " – " + shortDay(x.check_out)) + " · " + esc(CN.Lp(x.nights, "重合 {n} 晚", "{n} night overlap", "{n} nights overlap")) +
-          (x.budget_usd ? " · " + esc(L("每晚 ≤ ${budget_usd}", "≤ ${budget_usd}/night", { budget_usd: x.budget_usd })) : "") + (x.same_gender ? " · " + esc(L("仅限同性别", "same gender only")) : "") + "</span>" +
-          (x.note ? '<p class="room-note">' + esc(x.note) + "</p>" : "") + "</div>" +
-          '<div class="row-actions"><button class="btn small" type="button" data-room-dm="' + u.id + '">' + esc(L("发消息", "Message")) + '</button><button class="linkbtn small muted" data-report="user:' + u.id + '">' + esc(L("举报", "Report")) + "</button></div></li>";
-      }).join("") + "</ul>" : '<p class="muted small rooms-empty">' + esc(m ? L("暂无日期匹配的学者。有新登记时将显示在此处。", "No one with matching dates yet. New listings will appear here.") : L("暂无登记。您可以率先登记，日期重叠的学者将看到您的信息。", "No listings yet. You may be the first; people with overlapping dates will see your listing.")) + "</p>";
-      el.innerHTML = roomsIntro() + mine + form + (m || r.matches.length ? '<h4 class="sub-h">' + esc(L("日期匹配的学者", "Matching dates")) + (r.matches.length ? " · " + r.matches.length : "") + "</h4>" + list : list);
+        '<p class="muted small">' + esc(L("提示：许多会议在官网的 Venue / Accommodation 页面提供协议酒店及优惠价格，建议优先查看。Confeine 与以上网站均无佣金合作。", "Note: many conferences list partner hotels with discounted rates on the Venue or Accommodation page of their website. Confeine has no commercial arrangements with these sites.")) + "</p></div>";
     }
 
     /* ---------- events ---------- */
     root.addEventListener("click", function (e) {
       var t = e.target.closest("[data-trip-tab]");
       if (t) { tab = t.dataset.tripTab; store("confeine.tripTab", tab); render(); return; }
-      if (e.target.closest("[data-trip-login]")) { CN.requireLogin(); return; }
       if (e.target.id === "trip-reset") { delete plan.amounts; delete plan.nights; delete plan.days; delete plan.student; delete plan.fee; save(); load(); return; }
       if (e.target.id === "letter-copy") {
         var ta = $("#letter-text", root); ta.select();
         (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(function () { CN.toast(L("已复制", "Copied")); }, function () { document.execCommand("copy"); CN.toast(L("已复制", "Copied")); });
         return;
       }
-      if (e.target.id === "room-edit") { $("#room-form", root).hidden = false; $(".room-mine", root).hidden = true; return; }
-      if (e.target.id === "room-cancel") { renderRooms(); return; }
-      if (e.target.id === "room-remove") {
-        CN.api("DELETE", "/api/conferences/" + encodeURIComponent(id) + "/roomshare").then(function () { CN.toast(L("已取消登记", "Listing removed")); loadRooms(); });
-        return;
-      }
-      var dm = e.target.closest("[data-room-dm]");
-      if (dm) { CN.api("POST", "/api/dm/" + dm.dataset.roomDm).then(function (j) { location.hash = "#/messages/" + encodeURIComponent(j.room); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); }); }
     });
     root.addEventListener("change", function (e) {
       var el = e.target;
@@ -353,8 +351,7 @@
         save(); load({ home_city: plan.home_city, home_country: plan.home_country }); return;
       }
       if (el.id === "trip-fee") { plan.fee = +el.value; if (plan.amounts) delete plan.amounts.registration; save(); load({ fee: el.value }); return; }
-      if (el.id === "trip-student") { delete plan.fee; plan.student = el.checked; if (plan.amounts) delete plan.amounts.registration; save(); load({ student: el.checked ? "1" : "0", fee: "" }); return; }
-      if (el.id === "trip-share") { plan.share_room = el.checked; save(); refreshSum(); }
+      if (el.id === "trip-student") { delete plan.fee; plan.student = el.checked; if (plan.amounts) delete plan.amounts.registration; save(); load({ student: el.checked ? "1" : "0", fee: "" }); }
     });
     root.addEventListener("input", function (e) {
       var el = e.target;
@@ -373,16 +370,7 @@
         $("#letter-mail", root).href = "mailto:?subject=" + encodeURIComponent("Request for a visa invitation letter: " + (conf.acronym || "") + " " + conf.year + " (" + v.name + ")") + "&body=" + encodeURIComponent(text);
         return;
       }
-      if (f.id === "room-form") {
-        var b = {}; new FormData(f).forEach(function (val, k) { b[k] = String(val); });
-        b.same_gender = !!f.elements.same_gender.checked;
-        if (b.same_gender && !b.gender) { CN.toast(L("选择“仅与同性别者合住”时须填写性别", "Please specify your gender to limit matches to the same gender"), "bad"); return; }
-        CN.api("PUT", "/api/conferences/" + encodeURIComponent(id) + "/roomshare", b).then(function () { CN.toast(L("登记成功，日期重叠的学者可查看您的信息", "You are listed. People with overlapping dates can now see your listing.")); loadRooms(); })
-          .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
-      }
     });
-    // Going / interested changed on the page: room sharing depends on it.
-    root.addEventListener("cn:attend", function () { if (tab === "stay") loadRooms(); });
 
     load();
   };

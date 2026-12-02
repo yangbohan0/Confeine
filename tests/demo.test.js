@@ -18,7 +18,7 @@ test("demo data: add fills every section, add again replaces it, remove leaves r
     const db = new DatabaseSync(path.join(dir, "confeine.db"));
     const n = (t) => db.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n;
     const tables = ["users", "friends", "placeholders", "attendance", "groups", "messages", "invites", "photos", "photo_tags", "talks", "talk_saves",
-      "talk_changes", "presence", "meetings", "card_contacts", "trip_plans", "room_shares", "cfp_follows", "forum_topics", "forum_posts", "forum_files",
+      "talk_changes", "presence", "meetings", "card_contacts", "trip_plans", "cfp_follows", "forum_topics", "forum_posts", "forum_files",
       "forum_votes", "forum_notes", "reports", "submissions"];
     for (const t of tables) assert.ok(n(t) > 0, t + " is empty");
     const users = n("users");

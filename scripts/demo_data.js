@@ -428,25 +428,13 @@ function add() {
     card.run(id.dewi, me, L.id, "link", "", ago(400));
     card.run(id.james, me, L.id, "link", "", ago(350));
 
-    /* ---------- trip prep: plans and room sharing ---------- */
+    /* ---------- trip prep: saved plans ---------- */
     const plan = q(`INSERT INTO trip_plans (user_id, conf_id, plan, updated_at) VALUES (?, ?, ?, ?)`);
-    plan.run(me, U[0].id, JSON.stringify({ passport: "MY", home_city: "Kuala Lumpur", home_country: "MY", currency: "MYR", share_room: true, student: false,
+    plan.run(me, U[0].id, JSON.stringify({ passport: "MY", home_city: "Kuala Lumpur", home_country: "MY", currency: "MYR", student: false,
       checks: { register: true, letter: true, visa: true, flight: true } }), ago(60 * 24 * 3));
     if (U[1]) plan.run(me, U[1].id, JSON.stringify({ passport: "MY", home_city: "Kuala Lumpur", home_country: "MY", currency: "MYR", checks: { register: true } }), ago(60 * 24 * 2));
-    plan.run(id.haziq, U[0].id, JSON.stringify({ passport: "MY", home_city: "Kuala Lumpur", home_country: "MY", student: true, share_room: true, checks: { register: true, letter: true } }), ago(60 * 24));
+    plan.run(id.haziq, U[0].id, JSON.stringify({ passport: "MY", home_city: "Kuala Lumpur", home_country: "MY", student: true, checks: { register: true, letter: true } }), ago(60 * 24));
     plan.run(id.oluwaseun, U[0].id, JSON.stringify({ passport: "NG", home_city: "Lagos", home_country: "NG", checks: { register: true, letter: true } }), ago(60 * 24 * 4));
-    const share = q(`INSERT INTO room_shares (user_id, conf_id, check_in, check_out, gender, same_gender, budget_usd, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-    const ci = addDays(U[0].start, -1), co = addDays(U[0].end, 1);
-    [["aina", ci, co, "woman", 1, 120, "Prefer somewhere within walking distance of the venue. Quiet, early riser, non-smoker."],
-     ["weiling", ci, co, "woman", 1, 90, "PhD student budget 🙏 Happy to share a twin room."],
-     ["oluwaseun", addDays(ci, 1), co, "woman", 1, 110, "Arriving a day later. Tidy and friendly!"],
-     ["chiamaka", ci, addDays(co, -1), "woman", 0, 100, "Any hotel near the metro is fine."],
-     ["lukas", ci, co, "man", 0, 95, "Night owl, but I promise to be quiet."],
-     ["minh", ci, co, "man", 1, 70, "Student, looking for the cheapest option."],
-     ["rafael", addDays(ci, -1), co, "man", 0, 120, ""],
-     ["youssef", ci, co, "", 0, null, "Flexible on dates."]].forEach(([k, a, b, g, same, usd, note], i) => share.run(id[k], U[0].id, a, b, g, same, usd, note, ago(60 * (50 + i * 30))));
-    if (U[1]) [["sofia", "woman", 0, 95, "Organising a shared house, see the travel group!"], ["ananya", "woman", 1, 90, ""], ["james", "man", 0, 100, ""]]
-      .forEach(([k, g, same, usd, note], i) => share.run(id[k], U[1].id, addDays(U[1].start, -1), addDays(U[1].end, 1), g, same, usd, note, ago(60 * (200 + i * 40))));
 
     /* ---------- submission deadlines ---------- */
     const series = (c) => c && c.series;

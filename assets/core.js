@@ -749,7 +749,7 @@
       [L("会议官网与征稿通知", "Official websites and calls for papers"), L("直接访问会议官方网站及征稿信息", "Direct access to official conference information")],
       [L("截稿提醒", "Deadline reminders"), L("摘要及论文截止日期前，通过邮件发送提醒", "Email notifications ahead of abstract and paper deadlines")],
       [L("参会学者", "Attendees"), L("查看同行、导师及同门的参会安排", "See which colleagues, advisors and lab-mates plan to attend")],
-      [L("结伴出行与会面", "Travel and meetings"), L("组织结伴出行、合住及会场会面", "Arrange shared travel, accommodation and on-site meetings")],
+      [L("结伴出行与会面", "Travel and meetings"), L("组织结伴出行及会场会面", "Arrange shared travel and on-site meetings")],
     ];
     var d = document.createElement("dialog");
     d.className = "join-dialog";
