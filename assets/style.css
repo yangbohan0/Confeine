@@ -50,13 +50,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--blue-2); outline-offset: 2px; }
 [hidden] { display: none !important; }
 h1, h2, h3 { text-wrap: balance; }
-/* Paragraphs of running text are set flush on both edges (justified; English is hyphenated so gaps stay small).
-   Opt-in by container, so names, meta lines and centred blocks keep their own alignment. */
-:where(.prose, .legal, .page-head, .wl-head, .org-benefit, .org-card, .ab-contact-head, .trip-body) :where(p, dd),
-:where(.auth-card, .panel) > :where(p),
-:where(.lede, .org-lead, .org-policy, .bio, .about-lead, .trip-fine) { text-align: justify; hyphens: auto; -webkit-hyphens: auto; text-wrap: pretty; }
-:where(.prose-theme p, .prose-roles dd, aside .panel > p, .center p, .fb-done > p, .sub-done > p, .start-reading > p) { text-align: inherit; }
-:where(:lang(zh)) :is(p, dd) { hyphens: manual; -webkit-hyphens: manual; }
+p { text-wrap: pretty; } /* no lone last word; no stretching */
+/* Justify only long-form prose in wide columns (conference About, legal pages). UI text such as subtitles,
+   descriptions and cards stays left-aligned: justifying short lines leaves wide gaps between words. */
+@media (min-width: 720px) {
+  :where(.prose, .legal .panel) :where(p):not(:where(.prose-theme p, .center, .muted, .small)) { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+  :where(:lang(zh), :lang(ja), :lang(ko)) :where(.prose, .legal .panel) p { hyphens: manual; -webkit-hyphens: manual; }
+}
 .wrap { max-width: 1240px; margin: 0 auto; padding-inline-start: max(18px, env(safe-area-inset-left, 0px)); padding-inline-end: max(18px, env(safe-area-inset-right, 0px)); }
 .muted { color: var(--muted); }
 .small { font-size: var(--s-1); }
@@ -351,7 +351,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .page.narrow { max-width: 880px; }
 .page-head { margin-bottom: 18px; }
 .page-head h1, .rank-hero h1 { margin: 0 0 6px; font: 700 var(--s3)/1.15 var(--serif); }
-.page-head p { margin: 0 0 6px; max-width: 60ch; }
+.page-head p { margin: 0 0 6px; max-width: 90ch; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .tabs a { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-weight: 600; font-size: var(--s-1); }
 .tabs a:hover { text-decoration: none; border-color: var(--blue-2); }
