@@ -79,6 +79,7 @@ DEPLOY.md              服务器上线手册（中文）    APP.md  上架 App S
 npm test                         # 全部测试（不需要联网）
 npm run demo                     # 本地带测试数据启动（38 位虚构学者，主账号 aina@confeine-demo.invalid，密码 demo12345）
 node --no-warnings scripts/demo_data.js remove   # 删除全部测试数据（正式服务器用 deploy/demo-data.sh add|remove|status）
+node --no-warnings scripts/remove_test_data.js   # 上线清理：默认只列清单；--confirm 先备份再删测试账号（保留 Gong Jiankun、管理员、真实用户、全部会议；服务器用 deploy/remove-demo-data.sh）
 npm start                        # 启动（PORT、DATA_DIR、ADMIN_EMAILS、ADMIN_PATH 等见 README）
 python3 scripts/build_data.py    # 重新生成 data/conferences.json
 node --no-warnings scripts/fetch_city_images.js   # 补城市照片
