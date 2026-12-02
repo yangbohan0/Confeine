@@ -41,6 +41,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "script-src 'self'",
   "font-src 'self'",
+  "frame-src https://www.openstreetmap.org",
 ].join("; ");
 html = html
   .replace("<head>", `<head>\n<meta http-equiv="Content-Security-Policy" content="${csp}">`)

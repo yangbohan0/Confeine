@@ -1771,6 +1771,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     if ("mode" in b) out.mode = ["in-person", "hybrid", "online"].includes(b.mode) ? b.mode : "in-person";
     if ("link" in b) out.link = url(b.link, "link") || null;
     if ("deadline" in b) out.deadlines = b.deadline ? [{ type: "paper", utc: aoe(str(b.deadline, 10, "deadline")), note: "" }] : [];
+    // No website: what the facts were checked against (a page, poster or PDF link in "source"), and how to reach the organizers.
+    if ("source" in b) out.verified_source = url(b.source, "source") || null;
+    if ("notice" in b) out.notice = registry.cleanNotice(b.notice);
     return out;
   }
 
@@ -1818,7 +1821,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const b = await json(req);
     const s = cleanSeries(Object.assign({ acronym: "", name: "", field: "" }, b));
     const id = registry.createSeries(db, Object.assign(s, { origin: "manual" }));
-    if (b.edition) registry.saveEdition(db, id, Object.assign(cleanEdition(b.edition), { verified_source: b.edition.link || null }), "admin");
+    if (b.edition) { const e = cleanEdition(b.edition); registry.saveEdition(db, id, Object.assign(e, { verified_source: e.verified_source || e.link || null }), "admin"); }
     touchRegistry();
     return { id };
   }, true);
@@ -1841,7 +1844,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const e = cleanEdition(b);
     if (b.id) e.id = str(b.id, 60, "id");
     if (b.status) e.status = ["confirmed", "tentative", "cancelled"].includes(b.status) ? b.status : "confirmed";
-    const id = registry.saveEdition(db, +m[1], Object.assign(e, { verified_source: e.link || null }), "admin");
+    const id = registry.saveEdition(db, +m[1], Object.assign(e, { verified_source: e.verified_source || e.link || null }), "admin");
     touchRegistry();
     return { id };
   }, true);
@@ -2030,13 +2033,12 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       join("conf:" + id, ctx.user.id);
     } else {
       q("DELETE FROM attendance WHERE user_id = ? AND conf_id = ?").run(ctx.user.id, id);
-      q("DELETE FROM room_shares WHERE user_id = ? AND conf_id = ?").run(ctx.user.id, id); // the room-share listing goes with it
     }
     invalidateStats();
     return { status: b.status === "going" || b.status === "interested" ? b.status : null };
   }, true);
 
-  /* ---------------- trip planner: visa, budget, lodging, room sharing ----------------
+  /* ---------------- trip planner: visa, budget, lodging ----------------
      Estimates only (server/travel.js). Signed-out visitors get the defaults; a scholar's edits are saved per conference. */
   function tripContext(ctx, id, query) {
     const c = conf(id);
@@ -2067,6 +2069,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       passport: t.passport, home: { city: t.home.city, country: t.home.country },
       visa: travel.visa(c, t.passport, hostName),
       budget: travel.budget(c, t.home, { student: t.student, fees: organizers.feesFor(c.id), fee: t.fee }),
+      place: Object.assign(travel.placeOf(c, t.home) || {}, { venue_name: organizers.publicDetails(c.id).venue || "" }),
       links: travel.links(c, t.home),
       currency: t.plan.currency || travel.currencyFor(t.home.country || (ctx.user && ctx.user.country)),
       rates: travel.rates, ratesUpdated: travel.ratesUpdated,
@@ -2081,64 +2084,6 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     q(`INSERT INTO trip_plans (user_id, conf_id, plan, updated_at) VALUES (?, ?, ?, ?)
        ON CONFLICT(user_id, conf_id) DO UPDATE SET plan = excluded.plan, updated_at = excluded.updated_at`).run(ctx.user.id, id, JSON.stringify(plan), now());
     return { plan };
-  }, true);
-
-  // Two listings fit when their nights overlap and, if either asked for same-gender roommates, both gave the same gender.
-  function roomFits(a, b) {
-    if ((a.same_gender || b.same_gender) && !(a.gender && a.gender === b.gender)) return false;
-    return a.check_in < b.check_out && b.check_in < a.check_out;
-  }
-  function nightsOverlap(a, b) {
-    const s = Math.max(Date.parse(a.check_in), Date.parse(b.check_in)), e = Math.min(Date.parse(a.check_out), Date.parse(b.check_out));
-    return Math.max(0, Math.round((e - s) / 864e5));
-  }
-  route("GET", "/api/conferences/([^/]+)/roomshare", (req, res, ctx, m) => {
-    const id = decodeURIComponent(m[1]);
-    const c = conf(id);
-    const attending = !!q("SELECT 1 FROM attendance WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id);
-    const mine = q("SELECT * FROM room_shares WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id) || null;
-    const hidden = blockedSet(ctx.user.id);
-    // Only listings from scholars still following the conference, and never across a block.
-    const rows = q(`SELECT r.*, ${USER_COLS} FROM room_shares r JOIN users u ON u.id = r.user_id
-                    JOIN attendance a ON a.user_id = r.user_id AND a.conf_id = r.conf_id
-                    WHERE r.conf_id = ? AND r.user_id != ? AND u.banned = 0 ORDER BY r.created_at`).all(id, ctx.user.id)
-      .filter((r) => !hidden.has(r.user_id));
-    const s = travel.stay(c);
-    const me = mine || { check_in: s.checkIn, check_out: s.checkOut, gender: "", same_gender: 0 };
-    const fits = rows.filter((r) => roomFits(me, r));
-    if (!attending) return { attending, mine: null, count: fits.length, matches: [], stay: s };
-    return {
-      attending, stay: s,
-      mine: mine && { check_in: mine.check_in, check_out: mine.check_out, gender: mine.gender, same_gender: !!mine.same_gender, budget_usd: mine.budget_usd, note: mine.note },
-      count: fits.length,
-      matches: fits.map((r) => ({ user: publicUser(r), check_in: r.check_in, check_out: r.check_out, nights: nightsOverlap(me, r),
-        same_gender: !!r.same_gender, budget_usd: r.budget_usd, note: r.note }))
-        .sort((a, b) => b.nights - a.nights),
-    };
-  }, true);
-  route("PUT", "/api/conferences/([^/]+)/roomshare", async (req, res, ctx, m) => {
-    limit(req, "roomshare", 30, 3600e3);
-    const id = decodeURIComponent(m[1]);
-    const c = conf(id);
-    if (!q("SELECT 1 FROM attendance WHERE user_id = ? AND conf_id = ?").get(ctx.user.id, id)) throw new HttpError(403, "attend_first");
-    const b = await json(req);
-    const lo = new Date(Date.parse(c.start) - 14 * 864e5).toISOString().slice(0, 10);
-    const hi = new Date(Date.parse(c.end || c.start) + 14 * 864e5).toISOString().slice(0, 10);
-    if (!isDay(b.check_in) || !isDay(b.check_out) || b.check_in >= b.check_out || b.check_in < lo || b.check_out > hi) throw new HttpError(400, "invalid_dates");
-    const gender = ["woman", "man", "nonbinary"].includes(b.gender) ? b.gender : "";
-    const same = b.same_gender ? 1 : 0;
-    if (same && !gender) throw new HttpError(400, "gender_needed");
-    const note = String(b.note || "").trim().slice(0, 300);
-    screen(note);
-    const budgetUsd = Number.isFinite(+b.budget_usd) && +b.budget_usd > 0 ? Math.min(Math.round(+b.budget_usd), 5000) : null;
-    q(`INSERT INTO room_shares (user_id, conf_id, check_in, check_out, gender, same_gender, budget_usd, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(conf_id, user_id) DO UPDATE SET check_in = excluded.check_in, check_out = excluded.check_out, gender = excluded.gender,
-       same_gender = excluded.same_gender, budget_usd = excluded.budget_usd, note = excluded.note`).run(ctx.user.id, id, b.check_in, b.check_out, gender, same, budgetUsd, note);
-    return { ok: true };
-  }, true);
-  route("DELETE", "/api/conferences/([^/]+)/roomshare", (req, res, ctx, m) => {
-    q("DELETE FROM room_shares WHERE user_id = ? AND conf_id = ?").run(ctx.user.id, decodeURIComponent(m[1]));
-    return { ok: true };
   }, true);
 
   route("POST", "/api/conferences/([^/]+)/groups", async (req, res, ctx, m) => {
@@ -2638,7 +2583,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
     res.setHeader("Content-Security-Policy",
-      "default-src 'self'; img-src 'self' data: blob: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'");
+      "default-src 'self'; img-src 'self' data: blob: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src https://www.openstreetmap.org; frame-ancestors 'self'");
     const u = new URL(req.url, "http://x");
     const origin = req.headers.origin;
     // Uploaded photos too, so the app can draw avatars onto a share image without tainting the canvas.

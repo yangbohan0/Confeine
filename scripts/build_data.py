@@ -531,6 +531,16 @@ def load_manual(path: str, today: dt.date, label: str = "manual"):
             "verifiedAt": c.get("source"),
             "source": label,
         })
+        # No official website: say where the facts come from, what is unconfirmed, and how to reach the organizers.
+        notice = {k: v for k, v in {
+            "kind": c.get("source_kind"),
+            "note": c.get("source_note"),
+            "contact": c.get("contact"),
+            "unconfirmed": [x.strip() for x in (c.get("unconfirmed") or []) if str(x).strip()] if isinstance(c.get("unconfirmed"), list)
+            else [x.strip() for x in str(c.get("unconfirmed") or "").split(",") if x.strip()],
+        }.items() if v}
+        if notice:
+            out[-1]["notice"] = notice
     return out, warnings
 
 

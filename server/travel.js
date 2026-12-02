@@ -84,12 +84,40 @@ function pickFee(fees, { local, student }) {
   return best;
 }
 
+// A rough nightly range for mid-range hotels near the venue, in USD. A known conference city has its own range;
+// elsewhere it spreads around the country figure. Never presented as a quote: the page labels it an estimate.
+const r10 = (n) => Math.round(n / 10) * 10;
+function hotelRange(c) {
+  const cc = String(c.country || "").toUpperCase(), city = norm(c.city).replace(/,.*$/, "");
+  const H = T.hotelCities || {};
+  const hit = H[city + "|" + cc] || H[plain(city) + "|" + cc];
+  if (hit) return { lo: hit[0], hi: hit[1], basis: "city" };
+  const k = T.countries[cc];
+  const mid = k ? k[2] : 150;
+  return { lo: r10(mid * 0.7), hi: r10(mid * 1.35), basis: k ? "country" : "none" };
+}
+// Where the venue is and how far it is from home: straight-line distance and a rough flying time (cruise ~800 km/h
+// plus about an hour for take-off, landing and taxiing). Under 150 km it is a road or rail trip, so no flying time.
+function placeOf(c, home) {
+  const to = locate(c.city, c.country);
+  if (!to) return null;
+  const out = { venue: { lat: to.lat, lon: to.lon, basis: to.basis }, from: null, km: null, hours: null };
+  const from = home && home.country ? locate(home.city, home.country) : null;
+  if (from) {
+    out.from = { lat: from.lat, lon: from.lon, basis: from.basis };
+    out.km = km(from, to);
+    out.hours = out.km < 150 ? null : Math.max(1, Math.round((out.km / 800 + 1) * 2) / 2);
+  }
+  return out;
+}
+
 // Within this distance the scholar is treated as local: no flight, no hotel, and only meals and local transport.
 const LOCAL_KM = 60;
 
 function budget(c, home, opts = {}) {
   const k = T.countries[c.country] || [0, 0, 150, 55];
   const s = stay(c);
+  const hotels = hotelRange(c);
   let flight = null, dist = null, basis = null;
   const from = home && home.country ? locate(home.city, home.country) : null;
   const to = locate(c.city, c.country);
@@ -111,8 +139,8 @@ function budget(c, home, opts = {}) {
     registration = fees.items[fee].amount / T.usdRates[fees.currency];
   }
   return {
-    usd: { registration, flight: local ? 0 : flight, hotel: local ? 0 : k[2], daily: local ? Math.round(k[3] / 2) : k[3], visa: 0, other: 0 },
-    nights: local ? 0 : s.nights, days: s.days, km: dist, basis, student, local,
+    usd: { registration, flight: local ? 0 : flight, hotel: local ? 0 : r10((hotels.lo + hotels.hi) / 2), daily: local ? Math.round(k[3] / 2) : k[3], visa: 0, other: 0 },
+    nights: local ? 0 : s.nights, days: s.days, km: dist, basis, student, local, hotels,
     fees: fees ? Object.assign({}, fees, { usd: fees.items.map((x) => x.amount / T.usdRates[fees.currency]) }) : null, fee,
   };
 }
@@ -179,7 +207,6 @@ function cleanPlan(b) {
   if (typeof b.home_city === "string") p.home_city = b.home_city.trim().slice(0, 80);
   if (typeof b.home_country === "string" && T.countries[b.home_country]) p.home_country = b.home_country;
   if (b.student !== undefined) p.student = !!b.student;
-  if (b.share_room !== undefined) p.share_room = !!b.share_room;
   if (b.fee !== undefined && b.fee !== null && Number.isInteger(+b.fee) && +b.fee >= 0 && +b.fee < 12) p.fee = +b.fee;
   const n = (x, max) => (Number.isFinite(+x) && +x >= 0 ? Math.min(Math.round(+x * 100) / 100, max) : undefined);
   if (b.amounts && typeof b.amounts === "object") {
@@ -194,5 +221,5 @@ function cleanPlan(b) {
   return p;
 }
 
-module.exports = { cleanFees, FEE_TAGS, locate, km, flightUsd, stay, budget, visa, links, cleanPlan, currencyFor, isStudent,
+module.exports = { cleanFees, FEE_TAGS, locate, km, flightUsd, stay, budget, hotelRange, placeOf, visa, links, cleanPlan, currencyFor, isStudent,
   rates: T.usdRates, ratesUpdated: T.updated, passports: T.passports, hasCountry: (cc) => !!T.countries[cc] };

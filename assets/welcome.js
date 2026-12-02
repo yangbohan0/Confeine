@@ -250,7 +250,7 @@
     var groups = [
       [L("会前", "Before"), [
         ["flag", L("截稿日历与提醒", "Deadline calendar"), L("关注会议的投稿截止提前 7 天和 1 天提醒，可同步到 Google、Apple、Outlook 日历。", "Reminders 7 days and 1 day before each deadline, synced to Google, Apple or Outlook Calendar."), "/deadlines"],
-        ["plane", L("出行准备", "Travel planning"), L("签证办理入口与时间线、邀请函申请邮件、预算估算、住宿搜索与参会者拼房。", "Visa guidance and timeline, invitation-letter requests, budget estimates, lodging and room sharing."), at("trip")],
+        ["plane", L("出行准备", "Travel planning"), L("签证办理入口与时间线、邀请函申请邮件、预算估算、会场位置与周边住宿参考价。", "Visa guidance and timeline, invitation-letter requests, budget estimates, venue location and nearby hotel prices."), at("trip")],
         ["group", L("结伴参会", "Travel together"), L("查看同行、导师和同门要去哪些会议，组建结伴小组，或邀请同事一同参会。", "See where colleagues, advisors and lab-mates are going, form a travel group or invite colleagues."), conf || "/"],
       ]],
       [L("会中", "During"), [

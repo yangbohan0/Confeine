@@ -246,6 +246,18 @@
           '<form id="eform" class="form-grid one"><h3 class="sub-h">' + esc(L("添加 / 修改一届", "Add or update an edition")) + "</h3>" +
           '<div class="inline-form wrapy"><input name="start" type="date" required><input name="end" type="date" required><input name="city" placeholder="' + esc(L("城市", "City")) + '">' +
           '<select name="country"><option value="">—</option>' + CN.countryOptions("") + '</select><input name="link" placeholder="https://"><input name="deadline" type="date" title="' + esc(L("投稿截止", "Paper deadline")) + '"></div>' +
+          // Conferences without an official website (often university-run): where the facts come from and how to reach the organizers.
+          '<details class="ed-notice"><summary>' + esc(L("没有官网？填写信息来源", "No official website? Say where the facts come from")) + "</summary>" +
+          '<div class="inline-form wrapy"><select name="source_kind"><option value="">' + esc(L("信息来源类型", "Source type")) + "</option>" +
+          [["news", L("学校/学院新闻或活动页", "University news or events page")], ["poster", L("征稿海报或 PDF", "Call-for-papers poster or PDF")], ["email", L("主办方通知邮件", "Announcement email")],
+            ["social", L("社交媒体帖子", "Social media post")], ["form", L("报名表单", "Registration form")], ["organizer", L("主办方提供的材料", "Documents from the organizers")]].map(function (k) {
+            return '<option value="' + k[0] + '">' + esc(k[1]) + "</option>"; }).join("") + "</select>" +
+          '<input name="source" placeholder="' + esc(L("来源链接（可公开时填写）", "Source link, if public")) + '">' +
+          '<input name="source_note" maxlength="200" placeholder="' + esc(L("来源说明（公开显示，英文）", "Public note, e.g. Call-for-papers poster, Nov 2026")) + '">' +
+          '<input name="contact" placeholder="' + esc(L("报名链接或主办方公开邮箱", "Registration link or organizers' public email")) + '"></div>' +
+          '<div class="inline-form wrapy"><span class="muted small">' + esc(L("待确认：", "Still to be confirmed: ")) + "</span>" +
+          [["dates", L("日期", "Dates")], ["venue", L("地点", "Venue")], ["deadlines", L("截止日期", "Deadlines")], ["fees", L("费用", "Fees")]].map(function (k) {
+            return '<label class="f-check"><input type="checkbox" name="unconfirmed" value="' + k[0] + '"><span>' + esc(k[1]) + "</span></label>"; }).join("") + "</div></details>" +
           '<div class="row-actions"><button class="btn small" type="submit">' + esc(L("保存这一届", "Save edition")) + "</button></div></form>" +
           '<h3 class="sub-h">' + esc(L("最近的追踪记录", "Recent tracker checks")) + '</h3><ul class="admin-list small">' + (j.checks.length ? j.checks.map(function (c) {
             return "<li><span>" + esc(c.fetched_at.slice(0, 16).replace("T", " ")) + " · " + esc(c.outcome) + "<small>" + esc(c.url) + "</small></span></li>";
@@ -290,7 +302,11 @@
         $("#eform").onsubmit = function (e) {
           e.preventDefault();
           var fm = e.target;
-          CN.api("POST", "/api/admin/series/" + id + "/editions", { start: fm.start.value, end: fm.end.value, city: fm.city.value, country: fm.country.value, link: fm.link.value, deadline: fm.deadline.value })
+          var body = { start: fm.start.value, end: fm.end.value, city: fm.city.value, country: fm.country.value, link: fm.link.value, deadline: fm.deadline.value };
+          var un = Array.prototype.filter.call(fm.querySelectorAll('[name="unconfirmed"]'), function (x) { return x.checked; }).map(function (x) { return x.value; });
+          if (fm.source_kind.value || fm.contact.value.trim() || un.length) body.notice = { kind: fm.source_kind.value, note: fm.source_note.value, contact: fm.contact.value.trim(), unconfirmed: un };
+          if (fm.source.value.trim()) body.source = fm.source.value.trim();
+          CN.api("POST", "/api/admin/series/" + id + "/editions", body)
             .then(function () { CN.toast(L("已保存这一届", "Edition saved")); CN.reloadData(); detail(id); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
         };
         $("#check-now").onclick = function () {

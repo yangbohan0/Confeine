@@ -303,16 +303,23 @@ function createSeo({ root, conferences, details, base, now = () => Date.now() })
       .concat(c.country && c.mode !== "online" ? [[d.countryName(c.country), "/conferences/country/" + d.countrySlug(c.country)]] : f ? [[f.name, "/conferences/field/" + f.slug]] : [])
       .concat([[name, p]]);
     const ranks = Object.entries(c.rank || {}).filter(([, v]) => v).map(([k, v]) => ({ ccf: "CCF", core: "CORE", thcpl: "TH-CPL" }[k] || k.toUpperCase()) + " " + v);
-    const facts = [["Dates", when], ["Location", where], ["Format", MODE[c.mode] || ""],
+    // Listed from a poster, an email or a news page: say so, mark what is still unconfirmed, and give the registration or contact route.
+    const n = c.notice || {}, un = (what) => ((n.unconfirmed || []).includes(what) ? " (to be confirmed)" : "");
+    const SOURCE = { news: "the university's announcement", poster: "the organizers' call-for-papers poster", email: "the organizers' announcement email",
+      social: "the organizers' post", form: "the organizers' registration form", organizer: "documents from the organizers" };
+    const contact = n.contact && !c.link ? (/@/.test(n.contact) && !/^https?:/i.test(n.contact)
+      ? '<a href="mailto:' + esc(n.contact) + '">' + esc(n.contact) + "</a>" : '<a href="' + esc(n.contact) + '" rel="nofollow noopener">Registration form</a>') : "";
+    const facts = [["Dates", when + un("dates")], ["Location", where + un("venue")], ["Format", MODE[c.mode] || ""],
       ["Field", f ? '<a href="/conferences/field/' + f.slug + '">' + esc(f.name) + "</a>" + (s ? ' · <a href="/conferences/field/' + f.slug + "/" + s.slug + '">' + esc(s.name) + "</a>" : "") : "", true],
-      ["Organizer", c.organizer || ""], ["Venue", det.venue || ""], ["Ranking", ranks.join(", ")]].filter((x) => x[1]);
+      ["Organizer", c.organizer || ""], ["Venue", det.venue || ""], ["Ranking", ranks.join(", ")],
+      ["Registration or enquiries", contact, true], ["Source", SOURCE[n.kind] ? "Dates checked against " + SOURCE[n.kind] + (n.note ? ". " + n.note : "") : ""]].filter((x) => x[1]);
     const related = (key, pred) => {
       const list = upcoming(d.all).filter((x) => x.id !== c.id && pred(x)).slice(0, 8);
       return list.length ? "<h2>" + esc(key) + '</h2><ul class="ssr-list">' + list.map((x) => item(x, d)).join("") + "</ul>" : "";
     };
     const body = wrap(crumbs(crumbList) + "<h1>" + esc(name) + "</h1>" + (c.acronym && c.name !== c.acronym ? '<p class="ssr-lead">' + esc(c.name) + "</p>" : "") +
       "<dl class=\"ssr-facts\">" + facts.map((x) => "<dt>" + esc(x[0]) + "</dt><dd>" + (x[2] ? x[1] : esc(x[1])) + "</dd>").join("") + "</dl>" +
-      (dls.length ? "<h2>Important dates</h2><ul class=\"ssr-list\">" + dls.map((x) => "<li><b>" + esc(DL_LABEL[x.type]) + "</b> · " + esc(dlText(x, c)) + (x.note ? " (" + esc(x.note) + ")" : "") + "</li>").join("") +
+      (dls.length ? "<h2>Important dates</h2><ul class=\"ssr-list\">" + dls.map((x) => "<li><b>" + esc(DL_LABEL[x.type]) + "</b> · " + esc(dlText(x, c) + un("deadlines")) + (x.note ? " (" + esc(x.note) + ")" : "") + "</li>").join("") +
         "<li><b>Conference</b> · " + esc(when) + "</li></ul>" : "") +
       (about ? "<h2>About the conference</h2>" + about.split(/\n\s*\n/).slice(0, 8).map((x) => "<p>" + esc(x.trim()) + "</p>").join("") : "") +
       '<p><a href="/#/c/' + encodeURIComponent(c.id) + '">Open in Confeine</a> to follow this conference, receive deadline reminders, see which colleagues are attending and plan your trip.</p>' +

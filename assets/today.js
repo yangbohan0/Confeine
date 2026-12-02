@@ -141,7 +141,7 @@
       '<span class="t-chip">' + esc(n === 0 ? L("今日开始", "Starts today") : L("{n} 天后出发", "Going · in {n} days", { n: n })) + "</span>" +
       '<span class="t-cover-text"><small>' + esc(CN.fmtRange(c) + " " + c.start.slice(0, 4) + " · " + place(c)) + "</small><b>" + esc(title(c)) + "</b></span></a>" +
       '<div class="t-next" id="t-next"><div class="t-progress"><span>' + esc(L("出行准备", "Travel planning")) + '</span><small></small></div><div class="t-bar"><i style="width:0"></i></div>' +
-      '<a class="t-step" href="' + confHref(c, "prepare") + '"><span class="t-grow"><b>' + esc(L("签证、预算、住宿与合住", "Visa, budget, accommodation")) + "</b></span><span class=\"btn small\">" + esc(L("开始", "Start")) + "</span></a></div></section>";
+      '<a class="t-step" href="' + confHref(c, "prepare") + '"><span class="t-grow"><b>' + esc(L("签证、预算与住宿", "Visa, budget, accommodation")) + "</b></span><span class=\"btn small\">" + esc(L("开始", "Start")) + "</span></a></div></section>";
   }
 
   // The first unticked step of the trip plan, from the same list as the Prepare tab (assets/trip.js).

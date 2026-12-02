@@ -1,5 +1,5 @@
 "use strict";
-// Trip planner: visa pointers, budget estimate, saved plans and room sharing.
+// Trip planner: visa pointers, budget estimate, hotel price range, where the venue is, saved plans.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -149,41 +149,26 @@ test("trip: ICMET 2026 uses the organizers' published rates", async () => {
   assert.equal((await call("nobody", "GET", T + "/trip?home_country=MY")).json.budget.usd.registration, null);
 });
 
-test("room sharing: attendees only, dates overlap, same-gender filter, blocks hide both ways", async () => {
-  const s = travel.stay(CONF);
-  const listing = (extra = {}) => Object.assign({ check_in: s.checkIn, check_out: s.checkOut }, extra);
-  const ana = await register("ana");
-  const ben = await register("ben");
-  const cai = await register("cai");
-  const dee = await register("dee");
-  // Not attending: can't list, sees only a count.
-  assert.equal((await call("ana", "PUT", T + "/roomshare", listing())).status, 403);
-  for (const who of ["ana", "ben", "cai", "dee"]) await call(who, "POST", T + "/attend", { status: "interested" });
-  assert.equal((await call("ana", "PUT", T + "/roomshare", listing({ gender: "woman", same_gender: true, note: "early riser" }))).status, 200);
-  assert.equal((await call("ben", "PUT", T + "/roomshare", listing({ gender: "man" }))).status, 200);
-  assert.equal((await call("cai", "PUT", T + "/roomshare", listing({ gender: "woman" }))).status, 200);
-  // Same-gender needs a gender; bad dates are refused.
-  assert.equal((await call("dee", "PUT", T + "/roomshare", listing({ same_gender: true }))).status, 400);
-  assert.equal((await call("dee", "PUT", T + "/roomshare", { check_in: s.checkOut, check_out: s.checkIn })).status, 400);
+test("hotel price range near the venue and where the venue is", async () => {
+  // A known conference city has its own range; elsewhere it spreads around the country figure.
+  const sg = travel.hotelRange({ city: "Singapore", country: "SG" });
+  assert.deepEqual(sg, { lo: 180, hi: 320, basis: "city" });
+  const town = travel.hotelRange({ city: "Somewhere Small", country: "MY" });
+  assert.equal(town.basis, "country");
+  assert.ok(town.lo < town.hi);
+  const c = { id: "x", start: "2026-12-07", end: "2026-12-08", city: "Singapore", country: "SG" };
+  assert.equal(travel.budget(c, { city: "Tokyo", country: "JP" }).usd.hotel, 250); // middle of the range
+  // Distance and a rough flying time once the departure country is known; nothing about home before that.
+  const p = travel.placeOf(c, { city: "Kuala Lumpur", country: "MY" });
+  assert.equal(p.venue.basis, "city");
+  assert.ok(p.km > 250 && p.km < 400, String(p.km));
+  assert.equal(p.hours, 1.5);
+  assert.equal(travel.placeOf(c, { city: "", country: "" }).from, null);
+  assert.equal(travel.placeOf({ city: "Johor Bahru", country: "MY" }, { city: "Singapore", country: "SG" }).hours, null);
 
-  const names = async (who) => (await call(who, "GET", T + "/roomshare")).json.matches.map((m) => m.user.name).sort();
-  assert.deepEqual(await names("ana"), ["cai"]); // ben is a man and ana asked for women only
-  assert.deepEqual(await names("ben"), ["cai"]); // ana's listing is hidden from ben
-  assert.deepEqual(await names("cai"), ["ana", "ben"]);
-  const one = (await call("cai", "GET", T + "/roomshare")).json.matches.find((m) => m.user.name === "ana");
-  assert.equal(one.gender, undefined); // gender is never sent
-  assert.equal(one.note, "early riser");
-
-  // Blocking hides listings both ways.
-  await call("cai", "POST", "/api/blocks/" + ben.id);
-  assert.deepEqual(await names("cai"), ["ana"]);
-  assert.deepEqual(await names("ben"), []);
-  // Leaving the conference removes the listing.
-  await call("ana", "POST", T + "/attend", { status: null });
-  assert.deepEqual(await names("cai"), []);
-  const gone = await call("ana", "GET", T + "/roomshare");
-  assert.equal(gone.json.attending, false);
-  assert.equal(gone.json.mine, null);
-  assert.equal(gone.json.matches.length, 0);
-  assert.ok(ana.id && dee.id);
+  const r = await call("nobody", "GET", T + "/trip?home_country=MY&home_city=Kuala%20Lumpur");
+  assert.ok(r.json.place.venue && typeof r.json.place.venue.lat === "number");
+  assert.ok(r.json.budget.hotels.lo > 0);
+  // Room sharing is gone.
+  assert.equal((await call("nobody", "GET", T + "/roomshare")).status, 404);
 });
