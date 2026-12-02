@@ -279,7 +279,8 @@ function createApp(opts = {}) {
   }
   // Which email reminders I get (only shown to myself), and whether the server can send email at all.
   function withEmailPrefs(u) {
-    const prefs = q(`SELECT ${Object.values(EMAIL_COLUMN).join(", ")}, onboarding FROM users WHERE id = ?`).get(u.id);
+    const prefs = q(`SELECT ${Object.values(EMAIL_COLUMN).join(", ")}, onboarding, lang FROM users WHERE id = ?`).get(u.id);
+    u.lang = prefs.lang || "";
     u.onboarding = !!prefs.onboarding; // the welcome steps after sign-up are not finished yet
     u.email_prefs = Object.fromEntries(EMAIL_KINDS.map((k) => [k, !!prefs[EMAIL_COLUMN[k]]]));
     u.email_enabled = notifier.enabled();
@@ -474,6 +475,7 @@ function createApp(opts = {}) {
         str(b.sub, 20, "sub"), str(b.country, 2, "country").toUpperCase(), now(), mine.cohort, mine.degree);
     const newId = Number(r.lastInsertRowid);
     q("UPDATE users SET onboarding = 1 WHERE id = ?").run(newId); // the welcome steps come next (#/welcome)
+    if (b.lang === "en" || b.lang === "zh") q("UPDATE users SET lang = ? WHERE id = ?").run(b.lang, newId);
     deadlines.seedField(newId, str(b.field, 20, "field"), str(b.sub, 20, "sub")); // new conferences in my field, by default
     q("UPDATE users SET orcid = ?, title = ?, interests = ?, bio = ?, homepage = ? WHERE id = ?")
       .run(extra.orcid, extra.title, extra.interests, extra.bio, extra.homepage, newId);
@@ -504,6 +506,67 @@ function createApp(opts = {}) {
     const token = startSession(req, res, row.id);
     return Object.assign({ user: selfUser(row.id) }, token ? { token } : {});
   });
+
+  // Forgot password: email a one-hour link. The answer never says whether the address has an account.
+  route("POST", "/api/password/forgot", async (req) => {
+    limit(req, "pwforgot", 5, 3600e3);
+    const b = await json(req);
+    const email = str(b.email, 200, "email").toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "invalid_email");
+    if (!(mailer.configured ? mailer.configured() : false)) return { ok: true, mail: false };
+    const u = q("SELECT id, name, email, lang, is_demo, banned FROM users WHERE email = ?").get(email);
+    if (u && !u.is_demo && !u.banned) {
+      const tok = crypto.randomBytes(24).toString("base64url");
+      q("DELETE FROM password_resets WHERE user_id = ? OR expires_at < ?").run(u.id, Date.now());
+      q("INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)").run(sha(tok), u.id, Date.now() + 3600e3);
+      const origin = process.env.PUBLIC_URL || opts.publicUrl || `http://${req.headers.host}`;
+      const link = `${origin}/#/reset?token=${tok}`;
+      const en = `Dear ${u.name},\n\nWe received a request to reset the password for your Confeine account. To choose a new password, open this link within one hour:\n${link}\n\nIf you did not make this request, you can ignore this email. Your password will not change.\n`;
+      const zh = `${u.name}，您好：\n\n我们收到了重置您 Confeine 账号密码的请求。请在一小时内打开以下链接设置新密码：\n${link}\n\n如果这不是您本人的操作，请忽略本邮件，您的密码不会改变。\n`;
+      sendMail({ to: u.email, subject: u.lang === "zh" ? "Confeine：重置密码 / Reset your password" : "Confeine: reset your password",
+        text: u.lang === "zh" ? zh + "\n—\n\n" + en : en }).catch((e) => console.error("[mail] reset", e.message));
+    }
+    return { ok: true, mail: true };
+  });
+
+  route("POST", "/api/password/reset", async (req, res) => {
+    limit(req, "pwreset", 20, 3600e3);
+    const b = await json(req);
+    const password = typeof b.password === "string" ? b.password : "";
+    if (password.length < 8 || password.length > 200) throw new HttpError(400, "weak_password");
+    const row = q("SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > ?").get(sha(String(b.token || "")), Date.now());
+    if (!row) throw new HttpError(400, "invalid_token");
+    const u = q("SELECT id, banned FROM users WHERE id = ?").get(row.user_id);
+    if (!u || u.banned) throw new HttpError(400, "invalid_token");
+    q("UPDATE users SET pass_hash = ? WHERE id = ?").run(hashPassword(password), u.id);
+    q("DELETE FROM password_resets WHERE user_id = ?").run(u.id);
+    q("DELETE FROM sessions WHERE user_id = ?").run(u.id); // signed out everywhere else
+    const token = startSession(req, res, u.id);
+    return Object.assign({ user: selfUser(u.id) }, token ? { token } : {});
+  });
+
+  // Change password while signed in: needs the current one; other devices are signed out.
+  route("PUT", "/api/me/password", async (req, res, ctx) => {
+    limit(req, "pwchange", 10, 3600e3);
+    const b = await json(req);
+    const row = q("SELECT pass_hash FROM users WHERE id = ?").get(ctx.user.id);
+    if (typeof b.current !== "string" || !checkPassword(b.current, row.pass_hash)) throw new HttpError(401, "wrong_credentials");
+    const password = typeof b.password === "string" ? b.password : "";
+    if (password.length < 8 || password.length > 200) throw new HttpError(400, "weak_password");
+    q("UPDATE users SET pass_hash = ? WHERE id = ?").run(hashPassword(password), ctx.user.id);
+    const tok = sessionToken(req);
+    q("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?").run(ctx.user.id, tok ? sha(tok) : "");
+    q("DELETE FROM password_resets WHERE user_id = ?").run(ctx.user.id);
+    return { ok: true };
+  }, true);
+
+  // The language the site is shown in, so emails can be written in it.
+  route("PUT", "/api/me/lang", async (req, res, ctx) => {
+    const b = await json(req);
+    if (b.lang !== "en" && b.lang !== "zh") throw new HttpError(400, "invalid_lang");
+    q("UPDATE users SET lang = ? WHERE id = ?").run(b.lang, ctx.user.id);
+    return { ok: true };
+  }, true);
 
   route("POST", "/api/logout", (req, res) => {
     const tok = sessionToken(req);
@@ -682,7 +745,9 @@ function createApp(opts = {}) {
     const sent = await sendMail({
       to: ctx.user.work_email,
       subject: "Confeine: confirm your work email / 确认您的工作邮箱",
-      text: `${ctx.user.name}，您好：\n\n请点击以下链接确认您的工作邮箱（48 小时内有效）：\n${link}\n\nDear ${ctx.user.name},\n\nPlease confirm your work email address within 48 hours:\n${link}\n`,
+      text: ((en, zh) => (q("SELECT lang FROM users WHERE id = ?").get(ctx.user.id).lang === "zh" ? zh + "\n" + en : en + "\n" + zh))(
+        `Dear ${ctx.user.name},\n\nPlease confirm your work email address within 48 hours:\n${link}\n`,
+        `${ctx.user.name}，您好：\n\n请点击以下链接确认您的工作邮箱（48 小时内有效）：\n${link}\n`),
     });
     if (sent) return { sent: true };
     // Local development without a mail service: hand the link back so it can be opened directly.
@@ -696,7 +761,7 @@ function createApp(opts = {}) {
   const UNSUB_KIND = Object.assign({}, EMAIL_KIND_NAME, { all: ["所有提醒", "all reminders"] });
   function unsubPage(res, status, body) {
     res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-    res.end(`<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confeine</title>
+    res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confeine</title>
 <style>:root{color-scheme:light dark}body{font:16px/1.6 system-ui,sans-serif;max-width:460px;margin:12vh auto;padding:0 16px;background:Canvas;color:CanvasText}
 button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e2563b;color:#fff;cursor:pointer}a{color:#e2563b}small{opacity:.7}</style></head><body>${body}</body></html>`);
   }
@@ -707,16 +772,16 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   route("GET", "/api/email/unsubscribe", (req, res, ctx, m, query) => {
     const { u, t, k } = unsubParams(query), [zh, en] = UNSUB_KIND[k];
     const action = "/api/email/unsubscribe?" + new URLSearchParams({ u, t, k });
-    unsubPage(res, 200, `<h1>退订邮件提醒</h1><p>不再向您发送 Confeine 的${escHtml(zh)}邮件？<br><small>Stop Confeine emails about ${escHtml(en)}?</small></p>
-<form method="post" action="${escHtml(action)}"><button type="submit">退订 / Unsubscribe</button></form><p><small>以后可以在 <a href="/#/me">个人设置</a> 里重新打开。You can turn them back on in settings.</small></p>`);
+    unsubPage(res, 200, `<h1>Unsubscribe</h1><p>Stop Confeine emails about ${escHtml(en)}?<br><small>不再向您发送 Confeine 的${escHtml(zh)}邮件？</small></p>
+<form method="post" action="${escHtml(action)}"><button type="submit">Unsubscribe / 退订</button></form><p><small>You can turn them back on in <a href="/#/me">settings</a>. 以后可以在个人设置里重新打开。</small></p>`);
     return undefined;
   });
   route("POST", "/api/email/unsubscribe", (req, res, ctx, m, query) => {
     const { u, t, k } = unsubParams(query), [zh, en] = UNSUB_KIND[k];
     const ok = notifier.unsubscribe(u, t, k);
     if (ok) analytics.unsubscribed(ok, "link");
-    if (!ok) { unsubPage(res, 400, `<h1>链接无效</h1><p>请在 <a href="/#/me">个人设置</a> 里管理邮件提醒。<br><small>This link isn't valid. Manage emails in settings.</small></p>`); return undefined; }
-    unsubPage(res, 200, `<h1>已退订</h1><p>不会再收到${escHtml(zh)}邮件。<br><small>You won't get emails about ${escHtml(en)} any more.</small></p><p><small><a href="/#/me">邮件设置 / Email settings</a></small></p>`);
+    if (!ok) { unsubPage(res, 400, `<h1>Invalid link</h1><p>This link is not valid. Please manage email reminders in <a href="/#/me">settings</a>.<br><small>链接无效，请在个人设置里管理邮件提醒。</small></p>`); return undefined; }
+    unsubPage(res, 200, `<h1>Unsubscribed</h1><p>You will no longer receive emails about ${escHtml(en)}.<br><small>您将不再收到${escHtml(zh)}邮件。</small></p><p><small><a href="/#/me">Email settings / 邮件设置</a></small></p>`);
     return undefined;
   });
 
@@ -2508,7 +2573,17 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   }
 
   function serveStatic(req, res, pathname) {
-    if (pathname === "/" || pathname === "/index.html") return sendFile(res, path.join(ROOT, "index.html"), "no-cache");
+    if (pathname === "/" || pathname === "/index.html") {
+      // Link previews (WhatsApp, LinkedIn, WeChat…) need absolute addresses for og:url and og:image.
+      const origin = String(opts.publicUrl || process.env.PUBLIC_URL || "").replace(/\/+$/, "");
+      if (!origin) return sendFile(res, path.join(ROOT, "index.html"), "no-cache");
+      const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/(property="og:(?:url|image)" content=")\//g, `$1${origin}/`);
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
+      res.end(html);
+      return undefined;
+    }
+    if (pathname === "/favicon.ico") { res.writeHead(301, { Location: "/assets/icon.svg", "Cache-Control": "public, max-age=86400" }); res.end(); return undefined; }
+    if (pathname === "/robots.txt") { res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" }); res.end("User-agent: *\nDisallow: /api/\nDisallow: /uploads/\n"); return undefined; }
     // Plain addresses for app-store listings: privacy policy, terms and support.
     const SHORT = { "/privacy": "/#/privacy", "/terms": "/#/terms", "/support": "/#/support" };
     // Invitation links: confeine.com/j/<token> opens the invitation page.

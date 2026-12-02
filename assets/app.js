@@ -100,6 +100,7 @@
     renderBadge();
     $("#lang").addEventListener("click", function () {
       CN.lang = CN.lang === "zh" ? "en" : "zh"; CN.store("confeine.lang", CN.lang);
+      if (CN.me) CN.api("PUT", "/api/me/lang", { lang: CN.lang }).catch(function () {});
       document.documentElement.lang = CN.lang === "zh" ? "zh-CN" : "en";
       CN.prepare(); route(); renderFoot();
     });
@@ -129,7 +130,7 @@
     var query = new URLSearchParams(qs.split("#")[0]);
     var parts = path.split("/").filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
     var name = parts[0] || "home", arg = parts.slice(1).join("/");
-    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", organizers: "organizers", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", deadlines: "deadlines", discuss: "discuss", topic: "topic", card: "card", today: "today", record: "record", welcome: "welcome", records: "records", collab: "collab", org: "org", industry: "industry", expert: "expert", consulting: "consulting", consults: "consults" };
+    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", forgot: "forgot", reset: "reset", submit: "submit", organizers: "organizers", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", deadlines: "deadlines", discuss: "discuss", topic: "topic", card: "card", today: "today", record: "record", welcome: "welcome", records: "records", collab: "collab", org: "org", industry: "industry", expert: "expert", consulting: "consulting", consults: "consults" };
     var n = map[name] || "missing";
     if (ENTERPRISE_PAGES[n] && !CN.feature("enterprise")) n = "missing"; // not open yet: same page as any unknown address
     return { name: n, arg: arg, query: query, path: path };
@@ -171,6 +172,8 @@
       CN.me = r[0].user || null; CN.unread = r[0].unread || 0; CN.pending = r[0].pending || CN.pending; CN.myAttendance = r[0].attendance || {}; setBlocked(r[0].blocked);
       CN.stats = r[1]; CN.config = Object.assign(CN.config, r[2]);
       if (CN.me) CN.watchRooms([]);
+      // Emails follow the language the site was last used in.
+      if (CN.me && CN.me.lang !== CN.lang) { CN.me.lang = CN.lang; CN.api("PUT", "/api/me/lang", { lang: CN.lang }).catch(function () {}); }
     });
   };
 

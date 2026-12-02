@@ -198,6 +198,8 @@ const USER_COLUMNS = {
   cal_token: "TEXT NOT NULL DEFAULT ''",
   cfp_digest_at: "INTEGER NOT NULL DEFAULT 0",
   email_meet: "INTEGER NOT NULL DEFAULT 1",
+  // Language for emails: '' until the person picks one on the site, then 'en' or 'zh'.
+  lang: "TEXT NOT NULL DEFAULT ''",
   // Industry collaboration (server/industry.js): a scholar's opt-in, the kinds of collaboration welcome, and a short note.
   industry_open: "INTEGER NOT NULL DEFAULT 0",
   industry_kinds: "TEXT NOT NULL DEFAULT '[]'",
@@ -363,6 +365,13 @@ CREATE TABLE IF NOT EXISTS card_contacts (
   created_at TEXT NOT NULL,
   PRIMARY KEY (owner_id, contact_id)
 );
+-- "Forgot password" links: only a hash of the token is kept, valid for an hour, used once.
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS email_tokens (
   token_hash TEXT PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

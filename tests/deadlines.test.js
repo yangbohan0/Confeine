@@ -121,7 +121,7 @@ test("follow a conference: it shows as mine, gets one reminder per reminder day,
   await app.flushEmails(Date.now() + 1000);
   const mail = outbox.find((m) => m.to === "ann@test.org");
   assert.ok(mail, "emailed");
-  assert.match(mail.subject, /截止提醒|ZZTC/);
+  assert.match(mail.subject, /deadline reminder|ZZTC/);
   assert.match(mail.text, /ZZTC 2027/);
   assert.match(mail.text, /k=deadline/);
 });

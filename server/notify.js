@@ -68,26 +68,36 @@ function createNotifier({ db, mailer, publicUrl, delayMs, gapMs, isPending, log 
   }
   const unsubUrl = (userId, kind) => `${base}/api/email/unsubscribe?u=${userId}&t=${tokenFor(userId)}&k=${kind}`;
 
+  // English by default; people who use the site in Chinese get Chinese first with the English underneath.
   function compose(user, items) {
     const kinds = [...new Set(items.map((i) => i.kind))];
     const shown = items.slice(0, MAX_ITEMS), more = items.length - shown.length;
-    const subject = items.length === 1
-      ? `Confeine：${items[0].zh} / ${items[0].en}`
-      : kinds.every((k) => k === "deadline") ? `Confeine：${items.length} 个投稿截止提醒 / ${items.length} deadline reminders`
-      : `Confeine：您有 ${items.length} 条待处理的提醒 / You have ${items.length} pending notifications`;
-    const line = (i) => `• ${i.zh}\n  ${i.en}\n  ${base}/${i.link.replace(/^\/+/, "")}`;
-    const text = [
-      `${user.name}，您好：`, "", kinds.every((k) => k === "deadline" || k === "newconf") ? "会议和投稿提醒：" : kinds.includes("deadline") || kinds.includes("newconf") ? "以下事项需要您留意：" : "以下事项待您处理：", "",
-      shown.map(line).join("\n\n"),
-      more > 0 ? `\n……还有 ${more} 条 / and ${more} more` : null,
-      "", `打开 Confeine 处理：${base}/#/messages`,
-      "", "—", kinds.every((k) => k === "deadline") ? `Hi ${user.name}, deadlines coming up on Confeine: ${base}/#/deadlines` : `Hi ${user.name}, these are waiting for you on Confeine: ${base}/#/messages`,
-      "", "—",
-      "不想收到这类邮件？/ Don't want these emails?",
+    const zh = user.lang === "zh";
+    const onlyDeadlines = kinds.every((k) => k === "deadline");
+    const subjectEn = items.length === 1 ? items[0].en : onlyDeadlines ? `${items.length} deadline reminders` : `You have ${items.length} pending notifications`;
+    const subjectZh = items.length === 1 ? items[0].zh : onlyDeadlines ? `${items.length} 个投稿截止提醒` : `您有 ${items.length} 条待处理的提醒`;
+    const subject = zh ? `Confeine：${subjectZh} / ${subjectEn}` : `Confeine: ${subjectEn}`;
+    const link = (i) => `${base}/${i.link.replace(/^\/+/, "")}`;
+    const where = onlyDeadlines ? `${base}/#/deadlines` : `${base}/#/messages`;
+    const intro = kinds.every((k) => k === "deadline" || k === "newconf") ? ["会议和投稿提醒：", "Conference and deadline reminders:"]
+      : kinds.includes("deadline") || kinds.includes("newconf") ? ["以下事项需要您留意：", "The following items need your attention:"]
+      : ["以下事项待您处理：", "The following items are waiting for you:"];
+    const enPart = [`Dear ${user.name},`, "", intro[1], "", shown.map((i) => `• ${i.en}\n  ${link(i)}`).join("\n\n"),
+      more > 0 ? `\n… and ${more} more` : null, "", `Open Confeine: ${where}`];
+    const zhPart = [`${user.name}，您好：`, "", intro[0], "", shown.map((i) => `• ${i.zh}\n  ${i.en}\n  ${link(i)}`).join("\n\n"),
+      more > 0 ? `\n……还有 ${more} 条 / and ${more} more` : null, "", `打开 Confeine 处理：${where}`];
+    const foot = zh ? [
+      "不想收到这类邮件？/ Do not want these emails?",
       ...kinds.map((k) => `${KIND_NAME[k][0]} / ${KIND_NAME[k][1]}: ${unsubUrl(user.id, k)}`),
       `全部退订 / Unsubscribe from all: ${unsubUrl(user.id, "all")}`,
       `邮件设置 / Email settings: ${base}/#/me`,
-    ].filter((x) => x !== null).join("\n");
+    ] : [
+      "To stop these emails:",
+      ...kinds.map((k) => `${KIND_NAME[k][1].replace(/^./, (c) => c.toUpperCase())}: ${unsubUrl(user.id, k)}`),
+      `All reminders: ${unsubUrl(user.id, "all")}`,
+      `Email settings: ${base}/#/me`,
+    ];
+    const text = (zh ? zhPart : enPart).concat(["", "—"], foot).filter((x) => x !== null).join("\n");
     const one = kinds.length === 1 ? kinds[0] : "all";
     return { to: user.email, subject, text, headers: {
       "List-Unsubscribe": `<${unsubUrl(user.id, one)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click", "Auto-Submitted": "auto-generated",
@@ -102,7 +112,7 @@ function createNotifier({ db, mailer, publicUrl, delayMs, gapMs, isPending, log 
     try {
       const due = q(`SELECT user_id FROM email_queue WHERE sent_at IS NULL GROUP BY user_id HAVING MIN(created_at) <= ?`).all(nowMs - delay);
       for (const { user_id } of due) {
-        const user = q(`SELECT id, name, email, last_email_at, is_demo, banned, ${Object.values(COLUMN).join(", ")} FROM users WHERE id = ?`).get(user_id);
+        const user = q(`SELECT id, name, email, lang, last_email_at, is_demo, banned, ${Object.values(COLUMN).join(", ")} FROM users WHERE id = ?`).get(user_id);
         if (!user) continue;
         if (user.last_email_at > nowMs - gap) continue; // emailed recently: these wait for the next digest
         const items = q("SELECT * FROM email_queue WHERE user_id = ? AND sent_at IS NULL ORDER BY id").all(user_id);
