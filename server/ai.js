@@ -53,7 +53,7 @@ function conferenceSchema(fields) {
   return {
     type: "object",
     additionalProperties: false,
-    required: ["acronym", "name", "organizer", "field", "sub", "start", "end", "city", "country", "venue", "mode", "deadlines", "link", "cfp_link", "reg_link",
+    required: ["acronym", "name", "organizer", "field", "sub", "start", "end", "city", "country", "venue", "mode", "deadlines", "deadline_utc_offset", "link", "cfp_link", "reg_link",
       "about", "fees", "talks", "timezone", "unsure", "summary"],
     properties: {
       acronym: S, name: S, organizer: S,
@@ -61,6 +61,7 @@ function conferenceSchema(fields) {
       start: S, end: S, city: S, country: S, venue: S,
       mode: { type: "string", enum: ["in-person", "hybrid", "online"] },
       deadlines: { type: "object", additionalProperties: false, required: dl, properties: Object.fromEntries(dl.map((k) => [k, S])) },
+      deadline_utc_offset: S,
       link: S, cfp_link: S, reg_link: S, about: S,
       fees: {
         type: "object", additionalProperties: false, required: ["currency", "items"],
@@ -160,8 +161,11 @@ function createAi({ apiKey = process.env.ANTHROPIC_API_KEY, model = process.env.
       fields,
       "- start and end: the conference days as YYYY-MM-DD. city, and country as an ISO 3166-1 alpha-2 code. venue: the building or campus, as printed.",
       "- mode: in-person, hybrid or online.",
-      "- deadlines (YYYY-MM-DD or empty), kept apart from the conference days: submission_open (when submissions open), abstract, paper (full paper),",
+      "- deadlines (YYYY-MM-DD, or YYYY-MM-DD HH:MM in 24-hour time when the documents give a time, or empty), kept apart from the conference days:",
+      "  submission_open (when submissions open), abstract, paper (full paper),",
       "  notification (of acceptance), camera_ready (final version), registration (registration or early-bird registration closes).",
+      "- deadline_utc_offset: the time zone the documents state for the deadlines, as a UTC offset on those dates (e.g. +08:00; CET is +01:00,",
+      "  CEST +02:00), 'AoE' for Anywhere on Earth, or empty when no time zone is stated. Never guess it from the venue.",
       "- link: the official conference website. cfp_link: the call-for-papers page. reg_link: the registration page. Only full http(s) addresses that appear in the documents.",
       "- about: a formal overview for scholars in two or three short paragraphs, written in the documents' language (English if mixed):",
       "  the aims, main themes and who should attend. Then, if given, a list of topics with each line starting with '- ',",

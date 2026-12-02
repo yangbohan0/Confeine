@@ -120,6 +120,12 @@ test("programme from the printed copy: read, check, publish while the conference
   assert.equal(r.json.rows.length, 2, "the row without a real date is dropped");
   assert.equal(r.json.rows[0].start, "2025-12-02T09:00");
   assert.equal(r.json.rows[0].end, "2025-12-02T10:00", "a missing end runs to the next item");
+  assert.ok(r.json.start && r.json.end, "the conference days come back so the check can flag other dates");
+  // A programme from another event (dates far outside this conference) is refused, naming the row.
+  const wrong = r.json.rows.map((x, i) => (i === 1 ? Object.assign({}, x, { start: "2027-02-16T09:00", end: "2027-02-16T10:00" }) : x));
+  const bad = await call("eve", "POST", `/api/conferences/${EMPTY}/programme/contribute`, { rows: wrong, tz: r.json.tz });
+  assert.equal(bad.json.error, "programme_outside_dates");
+  assert.equal(bad.json.row, 2);
   const pub = await call("eve", "POST", `/api/conferences/${EMPTY}/programme/contribute`, { rows: r.json.rows, tz: r.json.tz });
   assert.equal(pub.json.added, 2, JSON.stringify(pub.json));
   const prog = await call("anon", "GET", `/api/conferences/${EMPTY}/programme`);

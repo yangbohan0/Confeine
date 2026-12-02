@@ -64,6 +64,8 @@ const MIME = {
 
 const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+const TEST_EMAIL = /@(?:[^@]+\.)?(?:example\.(?:com|org|net)|[^@.]+\.(?:test|invalid|example|localhost))$/i;
+
 class HttpError extends Error {
   constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
 }
@@ -314,7 +316,11 @@ function createApp(opts = {}) {
     const t = Date.now();
     let b = buckets.get(k);
     if (!b || b.reset < t) { b = { n: 0, reset: t + windowMs }; buckets.set(k, b); }
-    if (++b.n > max * limitFactor) throw new HttpError(429, "too_many_requests");
+    if (++b.n > max * limitFactor) {
+      const err = new HttpError(429, "too_many_requests");
+      err.extra = { retry_after: Math.max(1, Math.ceil((b.reset - t) / 1000)) }; // seconds, so the page can say when to try again
+      throw err;
+    }
     if (buckets.size > 50000) for (const [kk, v] of buckets) if (v.reset < t) buckets.delete(kk);
   }
 
@@ -457,7 +463,8 @@ function createApp(opts = {}) {
   route("GET", "/api/config", () => ({ imageProxy, features: features.flags(), contact: contactEmail }));
 
   route("POST", "/api/register", async (req, res) => {
-    limit(req, "register", 10, 3600e3);
+    // A whole lab or campus often signs up from one shared address, so this is generous per address.
+    limit(req, "register", 30, 3600e3);
     const b = await json(req);
     const email = str(b.email, 200, "email").toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "invalid_email");
@@ -481,6 +488,8 @@ function createApp(opts = {}) {
         str(b.sub, 20, "sub"), str(b.country, 2, "country").toUpperCase(), now(), mine.cohort, mine.degree);
     const newId = Number(r.lastInsertRowid);
     q("UPDATE users SET onboarding = 1 WHERE id = ?").run(newId); // the welcome steps come next (#/welcome)
+    // Addresses reserved for testing (RFC 2606/6761) can never be real scholars: keep them out of counts, analytics and emails.
+    if (TEST_EMAIL.test(email)) q("UPDATE users SET is_demo = 1 WHERE id = ?").run(newId);
     if (b.lang === "en" || b.lang === "zh") q("UPDATE users SET lang = ? WHERE id = ?").run(b.lang, newId);
     deadlines.seedField(newId, str(b.field, 20, "field"), str(b.sub, 20, "sub")); // new conferences in my field, by default
     q("UPDATE users SET orcid = ?, title = ?, interests = ?, bio = ?, homepage = ? WHERE id = ?")
@@ -1938,7 +1947,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   }
   const invalidateStats = () => { statsCache.at = 0; };
 
-  route("GET", "/api/stats", () => ({ conferences: computeStats(), scholars: q("SELECT COUNT(*) n FROM users").get().n }));
+  // The public "scholars have joined" figure: demo and test accounts are not counted.
+  const scholarCount = () => q("SELECT COUNT(*) n FROM users WHERE is_demo = 0").get().n;
+  route("GET", "/api/stats", () => ({ conferences: computeStats(), scholars: scholarCount() }));
 
   /* ---------------- public conference reads (one page at a time) ---------------- */
   const ANON_PAGES = 5;
@@ -1948,7 +1959,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const loc = str(query.get("loc"), 2, "loc").toUpperCase();
     return Object.assign({}, c.meta, {
       highlights: search.highlights(c.index, { stats: computeStats(), countries: c.meta.countries }, c.meta.countries[loc] ? loc : ""),
-      scholars: q("SELECT COUNT(*) n FROM users").get().n, anonPages: ANON_PAGES, pageSize: search.PAGE_SIZE,
+      scholars: scholarCount(), anonPages: ANON_PAGES, pageSize: search.PAGE_SIZE,
     });
   });
   route("GET", "/api/search", (req, res, ctx, m, query) => {

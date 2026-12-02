@@ -113,7 +113,7 @@
     }
     if (!mine.length) {
       html += '<section class="t-card t-empty"><h2>' + esc(L("暂无计划参加的会议", "No conferences yet")) + "</h2><p>" +
-        esc(L("在会议页选择“报名参加”或“感兴趣”，会议将显示在此处，并逐步提示您所需的准备事项。", "Select “I will attend” or “Interested” on a conference page and it will appear here, with the preparations that follow.")) +
+        esc(L("在会议页选择“我会参加”或“感兴趣”，会议将显示在此处，并逐步提示您所需的准备事项。", "Select “I will attend” or “Interested” on a conference page and it will appear here, with the preparations that follow.")) +
         '</p><div class="row-actions"><a class="btn sun" href="#/welcome?step=' + (CN.me.onboarding ? 1 : 2) + '">' + esc(L("获取会议推荐", "Get recommendations")) + '</a><a class="btn ghost" href="#/">' + esc(L("发现会议", "Explore conferences")) + "</a></div></section>";
     }
     $("#t-body").innerHTML = html;

@@ -226,7 +226,7 @@
       var a = amounts(), t = total(a), b = data.budget, cur = a.cur;
       var curs = Object.keys(data.rates);
       var flightHint = b.local ? L("您在会议举办城市，无需机票", "Not needed: you are based in the host city") :
-        b.flight === null ? L("填写出发城市后可进行估算", "Enter your departure city to see an estimate") :
+        b.km === null || b.km === undefined ? L("填写出发城市后可进行估算", "Enter your departure city to see an estimate") :
         L("按约 {toLocaleString} 公里直线距离估算的经济舱往返", "Economy round trip, estimated from ~{toLocaleString} km", { toLocaleString: b.km.toLocaleString() }) + (b.basis === "country" ? L("（按两国主要城市估算）", " (between main cities)") : "");
       function count(k, v, unit) { return '<label class="b-count"><input type="number" min="0" max="60" data-count="' + k + '" value="' + v + '"><span>' + esc(unit) + "</span></label>"; }
       return '<div class="trip-budget"><div class="b-table">' +
@@ -288,7 +288,7 @@
       if (!el) return;
       if (!r.attending) {
         el.innerHTML = roomsIntro() + '<p class="rooms-gate">' + esc(r.count ? CN.Lp(r.count, "已有 {n} 位学者在找室友。", "{n} scholar is looking for a roommate. ", "{n} scholars are looking for a roommate. ") : "") +
-          esc(L("请先在上方选择“报名参加”或“感兴趣”，即可查看并登记合住信息。", "Select “I will attend” or “Interested” above to view and add room-sharing listings.")) + "</p>";
+          esc(L("请先在上方选择“我会参加”或“感兴趣”，即可查看并登记合住信息。", "Select “I will attend” or “Interested” above to view and add room-sharing listings.")) + "</p>";
         return;
       }
       var m = r.mine, s = m || { check_in: r.stay.checkIn, check_out: r.stay.checkOut, gender: "", same_gender: false, budget_usd: null, note: "" };

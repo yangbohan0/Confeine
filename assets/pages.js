@@ -400,7 +400,7 @@
       '<p class="conf-when">' + esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) +
       (c.mode === "hybrid" ? '<span class="sep">·</span>' + esc(L("线上线下结合", "Hybrid")) : "") + "</p>" +
       submissionLine(c) +
-      '<div class="conf-actions" id="att-actions"></div></div></section>' +
+      '<div class="conf-actions" id="att-actions"></div><p class="att-note" id="att-note" hidden></p></div></section>' +
       (CN.onsite && !phone ? CN.onsite.tabStrip(c, tab, canTrip) : "") +
       '<div class="wrap conf-grid"><div class="conf-main">' +
       '<section class="panel invite-panel" id="invite-panel" hidden></section>' +
@@ -488,11 +488,16 @@
     function renderAttend() {
       var mine = detail && detail.status;
       $("#att-actions").innerHTML =
-        '<button class="btn sun' + (mine === "going" ? " on" : "") + '" data-attend="going">' + esc(mine === "going" ? L("✓ 已报名参加", "✓ Attending") : L("报名参加", "I will attend")) + "</button>" +
+        '<button class="btn sun' + (mine === "going" ? " on" : "") + '" data-attend="going">' + esc(mine === "going" ? L("✓ 我会参加", "✓ Attending") : L("我会参加", "I will attend")) + "</button>" +
         // "I'm going" includes "interested".
         '<button class="btn glass' + (mine ? " on" : "") + '" data-attend="interested">' + esc(mine ? L("✓ 感兴趣", "✓ Interested") : L("感兴趣", "Interested")) + "</button>" +
         (link ? '<a class="btn glass" href="' + esc(link) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("官网 ↗", "Website ↗")) + "</a>" : "") +
         (c._status !== "past" ? '<button class="btn glass" data-invite-open>' + esc(L("＋ 邀请同行", "+ Invite colleagues")) + "</button>" : "");
+      // "I will attend" is a plan shared on Confeine, not a registration with the organizers: say so where it is set.
+      var note = $("#att-note");
+      note.hidden = mine !== "going" || c._status === "past";
+      note.innerHTML = note.hidden ? "" : esc(L("这表示您计划参加，仅在 Confeine 上显示，并非主办方的正式注册。", "This shows colleagues on Confeine that you plan to attend. It is not a registration with the organizers.")) +
+        (link ? ' <a href="' + esc(link) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("前往官网注册 ↗", "Register on the official website ↗")) + "</a>" : "");
     }
     // My 师门 (advisors, students, 同门) and friends who are going or interested, shown above the list,
     // with a one-tap "I'll go too" and a way into their travel group.
@@ -526,7 +531,7 @@
       $("#going-count").textContent = L("{nGoing} 人参加 · {fans} 人感兴趣", "{nGoing} going · {fans} interested", { nGoing: nGoing, fans: fans });
       // Guests see how many are coming, not who: names are for members (the server sends guests counts only).
       if (detail.guest) {
-        $("#attendees").innerHTML = !fans ? '<p class="muted">' + esc(L("暂无学者报名。", "No registered attendees yet.")) + "</p>" :
+        $("#attendees").innerHTML = !fans ? '<p class="muted">' + esc(L("暂无学者表示参加。", "No attendees yet.")) + "</p>" :
           '<div class="guest-people"><div class="avatar-row blurred" aria-hidden="true">' +
           Array.apply(null, Array(Math.min(fans, 8))).map(function (x, k) { return '<span class="ghost-av g' + (k % 4) + '"></span>'; }).join("") + "</div>" +
           "<p>" + esc(nGoing ? CN.Lp(nGoing, "已有 {n} 位学者确认参会。注册后可查看参会名单并预约会面。", "{n} researcher has confirmed attendance. Register to view the list and arrange meetings.", "{n} researchers have confirmed attendance. Register to view the list and arrange meetings.")
@@ -535,7 +540,7 @@
         return;
       }
       $("#attendees").innerHTML = (g.length ? '<ul class="people">' + g.map(function (u) { return personRow(u, "", relTag(u)); }).join("") + "</ul>" :
-        '<p class="muted">' + esc(L("暂无学者报名。点击“报名参加”，让同行了解您的行程。", "No registered attendees yet. Select “I will attend” to let colleagues know you will be there.")) + "</p>") +
+        '<p class="muted">' + esc(L("暂无学者表示参加。点击“我会参加”，让同行了解您的行程。", "No attendees yet. Select “I will attend” to let colleagues know you will be there.")) + "</p>") +
         (i.length ? '<h3 class="sub-h">' + esc(g.length ? L("其他感兴趣的学者", "Also interested") : L("感兴趣", "Interested")) + "</h3>" +
           (iMine.length ? '<ul class="people">' + iMine.map(function (u) { return personRow(u, "", relTag(u)); }).join("") + "</ul>" : "") +
           (iRest.length ? '<div class="avatar-row">' + iRest.map(function (u) { return '<a href="#/u/' + u.id + '" title="' + esc(u.name) + '">' + CN.avatar(u, 32) + "</a>"; }).join("") + "</div>" : "") : "");
@@ -602,13 +607,13 @@
         // Going includes interested: un-going keeps "interested"; un-interested removes both.
         if (a.dataset.attend === "going") st = cur === "going" ? "interested" : "going";
         else {
-          if (cur === "going" && !confirm(L("取消“感兴趣”将同时取消报名，是否继续？", "Removing “Interested” will also cancel your attendance. Continue?"))) return;
+          if (cur === "going" && !confirm(L("取消“感兴趣”将同时取消“我会参加”，是否继续？", "Removing “Interested” will also remove “Attending”. Continue?"))) return;
           st = cur ? null : "interested";
         }
         CN.api("POST", "/api/conferences/" + encodeURIComponent(id) + "/attend", { status: st }).then(function (j) {
           if (j.status) CN.myAttendance[id] = j.status; else delete CN.myAttendance[id];
-          CN.toast(j.status === "going" ? L("已报名参加，您将显示在参会学者名单中", "You are registered as attending and now appear in the attendee list.") :
-            j.status ? (cur === "going" ? L("已取消报名，保留“感兴趣”", "Attendance cancelled; still marked as interested") : L("已标记感兴趣", "Marked as interested")) : L("已取消", "Cancelled"));
+          CN.toast(j.status === "going" ? L("已标记为“我会参加”，您将显示在参会学者名单中。正式注册请在主办方网站完成。", "Marked as attending; you now appear in the attendee list. Please register with the organizers separately.") :
+            j.status ? (cur === "going" ? L("已取消“我会参加”，保留“感兴趣”", "No longer marked as attending; still marked as interested") : L("已标记感兴趣", "Marked as interested")) : L("已取消", "Cancelled"));
           CN.refreshStats(); CN.circleConfs(true);
           if ($("#trip-panel")) $("#trip-panel").dispatchEvent(new CustomEvent("cn:attend"));
           return load();
@@ -665,7 +670,7 @@
         '<p class="muted small" id="invite-friends-h">' + esc(L("我的好友", "My friends")) + '</p><ul class="pick-list" id="invite-friends"><li class="muted small">…</li></ul>' +
         '<div class="row-actions"><button class="btn sun" data-invite-send>' + esc(L("发送邀请", "Send invitations")) + '</button><span class="muted small" id="invite-count"></span></div>' +
         '<h3 class="sub-h">' + esc(L("链接邀请", "Invite by link")) + "</h3>" +
-        '<p class="muted small">' + esc(L("适用于尚未注册的同事或学生：对方通过链接注册后，将自动报名该会议、加入同一小组，并与您成为好友。", "For colleagues or students not yet on Confeine: after registering through the link, they will be registered for this conference, join your group and be added as your friend.")) + "</p>" +
+        '<p class="muted small">' + esc(L("适用于尚未注册的同事或学生：对方通过链接注册后，将自动标记为会参加该会议、加入同一小组，并与您成为好友。", "For colleagues or students not yet on Confeine: after registering through the link, they will be marked as attending this conference, join your group and be added as your friend.")) + "</p>" +
         '<div class="row-actions" id="invite-link-box"><button class="btn ghost" data-invite-link>' + esc(L("生成邀请链接", "Create invitation link")) + "</button></div>";
       picked = {};
       var cl = circle ? circle.advisors.concat(circle.students, circle.siblings) : [];
@@ -913,7 +918,7 @@
           !CN.me ? '<section class="panel muted small"><p>' + esc(L("登录后可查看学者的工作邮箱。", "Sign in to view scholars' work email addresses.")) + "</p></section>" : "") +
         '<section class="panel"><h2>' + esc(L("将要参加的会议", "Upcoming conferences")) + "</h2>" + (upcoming.length ? '<ul class="mini-confs">' + upcoming.map(function (c) {
           return '<li><a href="#/c/' + encodeURIComponent(c.id) + '">' + CN.coverHtml(c, "mini") + "<span><b>" + esc(c.acronym + " " + c.year) + "</b><small>" + esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</small></span></a></li>";
-        }).join("") + "</ul>" : '<p class="muted small">' + esc(L("暂未报名会议", "No conferences yet")) + "</p>") + "</section></aside></div>";
+        }).join("") + "</ul>" : '<p class="muted small">' + esc(L("暂无参会计划", "No conferences yet")) + "</p>") + "</section></aside></div>";
       if (CN.records) CN.records.profileTalks($("#profile-talks"), u);
       if (!self && CN.consultButton && CN.feature("enterprise") && !CN.blocked[u.id]) CN.consultButton(view.querySelector(".profile-actions"), u.id);
       var bb = $("#block-btn");
@@ -1245,7 +1250,7 @@
       if (inv) {
         var iv = inv.dataset.inv.split(":");
         CN.api("POST", "/api/invites/" + iv[0] + "/" + (iv[1] === "decline" ? "decline" : "accept"), iv[1] === "decline" ? {} : { status: iv[1] }).then(function (j) {
-          CN.toast(iv[1] === "decline" ? L("已婉拒", "Declined") : j.room ? L("已报名并加入结伴小组", "You are registered as attending and have joined the travel group") : L("已添加至您的会议", "Added to your conferences"));
+          CN.toast(iv[1] === "decline" ? L("已婉拒", "Declined") : j.room ? L("已标记为会参加，并加入结伴小组", "Marked as attending; you have joined the travel group") : L("已添加至您的会议", "Added to your conferences"));
           CN.refreshUnread(); loadNotices(); loadRooms();
         }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
         return;
@@ -1287,12 +1292,23 @@
   function authShell(view, title, sub, form) {
     view.innerHTML = '<section class="auth"><div class="sunrays" aria-hidden="true"></div><div class="auth-card"><h1>' + esc(title) + '</h1><p class="muted">' + esc(sub) + "</p>" + form + "</div></section>";
   }
+  // Sign-in and sign-up: one request at a time, and any error stays visible in the form (a toast is easy to miss).
+  function authSubmit(form, run) {
+    if (form.dataset.busy) return;
+    var btn = form.querySelector('button[type="submit"]'), box = form.querySelector(".auth-error");
+    if (box) box.hidden = true;
+    form.dataset.busy = "1"; btn.disabled = true; btn.setAttribute("aria-busy", "true");
+    run().catch(function (err) {
+      if (!box) { box = document.createElement("p"); box.className = "auth-error"; box.setAttribute("role", "alert"); btn.parentNode.insertBefore(box, btn); }
+      box.textContent = CN.errText(err); box.hidden = false;
+    }).then(function () { delete form.dataset.busy; btn.disabled = false; btn.removeAttribute("aria-busy"); });
+  }
   function afterAuth(query, j, fallback) {
     CN.me = j.user;
     CN.boot().then(function () { if (CN.mobile) CN.mobile.registerPush(); location.hash = "#" + (query.get("next") || fallback); });
   }
   CN.views.login = function (view, query) {
-    authShell(view, L("欢迎回来", "Welcome back"), L("登录后可报名会议、结伴出行并与学者交流。", "Sign in to register for conferences, travel with colleagues and contact scholars."),
+    authShell(view, L("欢迎回来", "Welcome back"), L("登录后可标记参会、结伴出行并与学者交流。", "Sign in to plan your conferences, travel with colleagues and contact scholars."),
       '<form id="auth-form" class="auth-form"><label class="f"><span>' + esc(L("邮箱", "Email")) + '</span><input name="email" type="email" required autocomplete="email"></label>' +
       '<label class="f"><span>' + esc(L("密码", "Password")) + '</span><input name="password" type="password" required autocomplete="current-password"></label>' +
       '<p class="small auth-forgot"><a href="#/forgot">' + esc(L("忘记密码？", "Forgot your password?")) + "</a></p>" +
@@ -1300,14 +1316,15 @@
       '<a href="#/register' + (query.toString() ? "?" + query.toString() : "") + '">' + esc(L("免费注册", "Create a free account")) + "</a></p></form>");
     $("#auth-form").addEventListener("submit", function (e) {
       e.preventDefault();
-      CN.api("POST", "/api/login", { email: e.target.email.value, password: e.target.password.value })
+      var f = e.target;
+      authSubmit(f, function () { return CN.api("POST", "/api/login", { email: f.email.value, password: f.password.value })
         .then(function (j) {
           // Signed in from an invitation link: say yes to it.
           if (!query.get("invite")) return afterAuth(query, j, "/");
           return CN.api("POST", "/api/join/" + encodeURIComponent(query.get("invite")), { status: "going" })
             .then(function () { CN.toast(L("已加入邀请您的会议及小组", "You have joined the conference and group you were invited to")); })
             .catch(function () {}).then(function () { afterAuth(query, j, "/"); });
-        }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        }); });
     });
   };
   CN.views.forgot = function (view) {
@@ -1466,21 +1483,20 @@
     $("#auth-form").addEventListener("submit", function (e) {
       e.preventDefault();
       var f = e.target, fs = f.fieldsub.value.split(":");
-      CN.api("POST", "/api/register", { name: f.name.value, institution: f.institution.value, field: fs[0] || "", sub: fs[1] || "", email: f.email.value, password: f.password.value, accept_terms: f.terms.checked, cohort: Number(f.cohort.value) || null, degree: f.degree.value,
+      authSubmit(f, function () { return CN.api("POST", "/api/register", { name: f.name.value, institution: f.institution.value, field: fs[0] || "", sub: fs[1] || "", email: f.email.value, password: f.password.value, accept_terms: f.terms.checked, cohort: Number(f.cohort.value) || null, degree: f.degree.value,
         title: f.title.value, country: f.country.value, interests: f.interests.value, homepage: f.homepage.value, orcid: f.orcid.value || undefined,
         invite: query.get("invite") || undefined, via: CN.signupSource().via, src: CN.signupSource().src,
         advisor: f.adv_name.value.trim() ? { name: f.adv_name.value, institution: f.adv_inst.value } : undefined })
         .then(function (j) {
           // With an ORCID iD: import publications and citations from OpenAlex in the background.
           if (j.user && j.user.orcid) CN.api("POST", "/api/me/openalex", { orcid: j.user.orcid }).catch(function () {});
-          if (j.joined) CN.toast(L("欢迎加入。您已报名该会议，并与邀请人成为好友。", "Welcome. You are registered for the conference and are now connected with the person who invited you."));
+          if (j.joined) CN.toast(L("欢迎加入。您已标记为会参加该会议，并与邀请人成为好友。", "Welcome. You are marked as attending the conference and are now connected with the person who invited you."));
           // A few short welcome steps first (fields, conferences, colleagues); then wherever they were heading.
           var to = query.get("next"), q2 = new URLSearchParams();
           if (to && to !== "/") q2.set("next", to);
           query.delete("next");
           afterAuth(query, j, "/welcome" + (q2.toString() ? "?" + q2.toString() : ""));
-        })
-        .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+        }); });
     });
   };
 

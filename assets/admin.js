@@ -144,7 +144,7 @@
             (d.cfp_link ? "<div><dt>" + esc(L("征稿页", "CFP")) + "</dt><dd>" + link(d.cfp_link) + "</dd></div>" : "") +
             (d.reg_link ? "<div><dt>" + esc(L("注册页", "Registration")) + "</dt><dd>" + link(d.reg_link) + "</dd></div>" : "") +
             (d.fees ? "<div><dt>" + esc(L("注册费", "Fees")) + "</dt><dd>" + d.fees.items.map(function (x) { return esc(x.label + ": " + d.fees.currency + " " + x.amount + (x.tags.length ? " (" + x.tags.join(", ") + ")" : "")); }).join("<br>") + "</dd></div>" : "") +
-            "<div><dt>" + esc(L("投稿时间线", "Timeline")) + "</dt><dd>" + (dls.length ? dls.map(function (k) { return esc((DLN[k] || k) + " " + d.deadlines[k]); }).join("<br>") : "—") + "</dd></div>" +
+            "<div><dt>" + esc(L("投稿时间线", "Timeline")) + "</dt><dd>" + (dls.length ? dls.map(function (k) { return esc((DLN[k] || k) + " " + d.deadlines[k]); }).join("<br>") + "<br><small>" + esc(d.dl_tz ? "UTC" + d.dl_tz : L("按 AoE（UTC−12）", "AoE (UTC−12)")) + "</small>" : "—") + "</dd></div>" +
             (s.docs && s.docs.length ? "<div><dt>" + esc(L("随附材料", "Documents")) + "</dt><dd>" + s.docs.map(function (x) {
               return '<a href="/api/submission-docs/' + x.id + '" target="_blank" rel="noopener">' + esc(x.name) + " ↗</a>"; }).join("<br>") + "</dd></div>" : "") +
             "<div><dt>" + esc(L("日程", "Programme")) + "</dt><dd>" + (Array.isArray(d.talks) ? esc(L(d.talks.length + " 条", d.talks.length + " items") + (d.tz ? " · " + d.tz : "")) : "—") + "</dd></div>" +
