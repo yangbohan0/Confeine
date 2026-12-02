@@ -33,7 +33,7 @@
     { code: "ms", name: "Bahasa Melayu", en: "Malay" },
     { code: "id", name: "Bahasa Indonesia", en: "Indonesian" },
     { code: "vi", name: "Tiếng Việt", en: "Vietnamese" },
-    { code: "th", name: "ไทย", en: "Thai" },
+    { code: "th", name: "ไทย", en: "Thai", intl: "th-TH-u-ca-gregory" },
   ];
   CN.I18N = {}; // code -> { "English text": "translation" }
   // Catalogues sit next to this script (works on /conferences/… pages and inside the app).
@@ -67,11 +67,11 @@
     var info = langInfo(code) || CN.LANGS[0];
     CN.ui = info.code;
     CN.lang = info.code.indexOf("zh") === 0 ? "zh" : "en";
-    CN.locale = info.tag || info.code;
+    CN.locale = info.intl || info.tag || info.code; // Intl locale (Thai dates use the Gregorian year, as conferences do)
     CN.rtl = !!info.rtl;
     // Languages other than English and Chinese format dates and names through Intl.
     CN.intl = CN.lang === "en" && CN.ui !== "en";
-    document.documentElement.lang = CN.locale;
+    document.documentElement.lang = info.tag || info.code;
     document.documentElement.dir = CN.rtl ? "rtl" : "ltr";
   }
   applyLang(pickLang());
@@ -225,6 +225,7 @@
     if (CN.intl) {
       var f = { month: "short", day: "numeric" };
       if (c.start === c.end) return CN.dfmt(s, f);
+      if (CN.ui === "ja" || CN.ui === "ko") return CN.dfmt(s, f) + "～" + CN.dfmt(e, f); // ICU writes 02/27～03/03; 2月27日～3月3日 reads better
       try { return new Intl.DateTimeFormat(CN.locale, f).formatRange(s, e); } catch (x) { return CN.dfmt(s, f) + "–" + CN.dfmt(e, f); }
     }
     var sm = s.getMonth() + 1, em = e.getMonth() + 1, sd = s.getDate(), ed = e.getDate();
@@ -637,7 +638,7 @@
     d.className = "lang-dialog";
     var title = L("选择语言", "Choose your language");
     d.innerHTML = '<form method="dialog" class="lang-box"><div class="lang-head"><h2>' + CN.globe + "<span>" + esc(title) + "</span></h2>" +
-      (title !== "Choose your language" ? '<p class="muted small" lang="en" dir="ltr">Choose your language</p>' : "") +
+      (title !== "Choose your language" ? '<p class="muted small" lang="en">Choose your language</p>' : "") +
       '<button class="lang-x" value="close" aria-label="' + esc(L("关闭", "Close")) + '">×</button></div>' +
       '<div class="lang-list" role="listbox" aria-label="' + esc(title) + '">' + CN.LANGS.map(function (x) {
         var on = x.code === CN.ui;

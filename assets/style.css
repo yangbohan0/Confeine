@@ -2961,7 +2961,7 @@ p.about-org.muted { display: block; }
 :root:lang(th) body { line-height: 1.7; }
 /* Long compound words (German, Russian, Turkish…) hyphenate in running text and never push past their box. */
 :root:is(:lang(de), :lang(ru), :lang(tr), :lang(fr), :lang(es), :lang(it), :lang(pt), :lang(id), :lang(ms), :lang(vi)) :is(h1, h2, h3, p, li, dd) { hyphens: auto; }
-:root:not(:lang(en)):not(:lang(zh-CN)) :is(.btn, button, .chip, h1, h2, h3, a) { overflow-wrap: anywhere; }
+:root:not(:lang(en)):not(:lang(zh-CN)) :is(.btn, h1, h2, h3) { overflow-wrap: break-word; }
 
 /* Plain pages served at real addresses for search engines (server/seo.js); the app replaces them once it starts. */
 .ssr h1 { font-size: 1.8rem; margin: 0.4em 0 0.2em; }
@@ -2977,3 +2977,6 @@ p.about-org.muted { display: block; }
 .ssr .ssr-facts dd { margin: 0; }
 /* Right to left (Arabic): logical properties above mirror most layouts; these few need it said explicitly. */
 [dir="rtl"] .m-search input { background-position: right 12px center; }
+/* Bottom tab labels in longer languages: slightly smaller, centred, wrapping between words only. */
+.in-app .tabbar a, .m-web .tabbar a { min-width: 0; text-align: center; line-height: 1.15; padding-inline: 2px; }
+:root:not(:lang(en)):not(:lang(zh)) :is(.in-app, .m-web) .tabbar a { font-size: 10.5px; hyphens: auto; }
