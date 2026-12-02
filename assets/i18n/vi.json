@@ -45,6 +45,8 @@
   "{list} talks": "{list} bài báo cáo",
   "{n} advisor": "{n} người hướng dẫn",
   "{n} advisors": "{n} người hướng dẫn",
+  "{n} citations": "{n} trích dẫn",
+  "{n} cites": "{n} trích dẫn",
   "{n} conference": "{n} hội nghị",
   "{n} conferences": "{n} hội nghị",
   "{n} day": "{n} ngày",
@@ -95,6 +97,7 @@
   "{n} talks have changed, marked in amber.": "{n} bài báo cáo đã thay đổi, được đánh dấu màu vàng.",
   "{n} travel group": "{n} nhóm đồng hành",
   "{n} travel groups": "{n} nhóm đồng hành",
+  "{n}% match": "Tương đồng {n}%",
   "{n}d ago": "{n} ngày trước",
   "{n}h ago": "{n} giờ trước",
   "{n}m ago": "{n} phút trước",
@@ -865,6 +868,7 @@
   "leaves {depart_date}": "khởi hành {depart_date}",
   "Length": "Thời lượng",
   "Life Sciences": "Khoa học sự sống",
+  "Line {lines} could not be read: each row needs a date, a start time and a title.": "Không thể đọc dòng {lines}: mỗi dòng cần có ngày, giờ bắt đầu và tiêu đề.",
   "Lineage": "Phả hệ",
   "Lineage visibility": "Chế độ hiển thị phả hệ",
   "Linguistics": "Ngôn ngữ học",
@@ -1897,7 +1901,6 @@
   "Your research fields": "Lĩnh vực nghiên cứu",
   "Your role": "Vai trò",
   "Your suggestion": "Đề xuất",
-  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Bài báo cáo, ghi chú và chứng từ thanh toán của từng hội nghị, lưu ở một nơi. Chỉ chủ tài khoản xem được.",
-  "Line {lines} could not be read: each row needs a date, a start time and a title.": "Không thể đọc dòng {lines}: mỗi dòng cần có ngày, giờ bắt đầu và tiêu đề."
+  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Bài báo cáo, ghi chú và chứng từ thanh toán của từng hội nghị, lưu ở một nơi. Chỉ chủ tài khoản xem được."
  }
 }

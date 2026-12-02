@@ -45,6 +45,8 @@
   "{list} talks": "การนำเสนอ {list} รายการ",
   "{n} advisor": "อาจารย์ที่ปรึกษา {n} ท่าน",
   "{n} advisors": "อาจารย์ที่ปรึกษา {n} ท่าน",
+  "{n} citations": "อ้างอิง {n} ครั้ง",
+  "{n} cites": "อ้างอิง {n}",
   "{n} conference": "{n} การประชุม",
   "{n} conferences": "{n} การประชุม",
   "{n} day": "{n} วัน",
@@ -95,6 +97,7 @@
   "{n} talks have changed, marked in amber.": "มีการนำเสนอ {n} รายการที่เปลี่ยนแปลง ทำเครื่องหมายด้วยสีเหลืองอำพัน",
   "{n} travel group": "กลุ่มเดินทาง {n} กลุ่ม",
   "{n} travel groups": "กลุ่มเดินทาง {n} กลุ่ม",
+  "{n}% match": "ตรงกัน {n}%",
   "{n}d ago": "{n} วันที่แล้ว",
   "{n}h ago": "{n} ชั่วโมงที่แล้ว",
   "{n}m ago": "{n} นาทีที่แล้ว",
@@ -865,6 +868,7 @@
   "leaves {depart_date}": "ออกเดินทาง {depart_date}",
   "Length": "ระยะเวลา",
   "Life Sciences": "วิทยาศาสตร์ชีวภาพ",
+  "Line {lines} could not be read: each row needs a date, a start time and a title.": "ไม่สามารถอ่านบรรทัดที่ {lines} ได้ แต่ละแถวต้องมีวันที่ เวลาเริ่ม และชื่อเรื่อง",
   "Lineage": "สายตระกูลทางวิชาการ",
   "Lineage visibility": "การมองเห็นสายตระกูลทางวิชาการ",
   "Linguistics": "ภาษาศาสตร์",
@@ -1897,7 +1901,6 @@
   "Your research fields": "สาขาวิจัยของท่าน",
   "Your role": "บทบาทของท่าน",
   "Your suggestion": "ข้อเสนอแนะของท่าน",
-  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "การนำเสนอ บันทึก และเอกสารเบิกค่าใช้จ่ายของการประชุมแต่ละครั้ง รวมไว้ในที่เดียว เห็นได้เฉพาะท่านเท่านั้น",
-  "Line {lines} could not be read: each row needs a date, a start time and a title.": "ไม่สามารถอ่านบรรทัดที่ {lines} ได้ แต่ละแถวต้องมีวันที่ เวลาเริ่ม และชื่อเรื่อง"
+  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "การนำเสนอ บันทึก และเอกสารเบิกค่าใช้จ่ายของการประชุมแต่ละครั้ง รวมไว้ในที่เดียว เห็นได้เฉพาะท่านเท่านั้น"
  }
 }

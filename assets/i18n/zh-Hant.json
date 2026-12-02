@@ -45,6 +45,8 @@
   "{list} talks": "{list} 場報告",
   "{n} advisor": "指導教授 {n}",
   "{n} advisors": "指導教授 {n}",
+  "{n} citations": "被引 {n}",
+  "{n} cites": "被引 {n}",
   "{n} conference": "共 {n} 場",
   "{n} conferences": "共 {n} 場",
   "{n} day": "{n} 天",
@@ -95,6 +97,7 @@
   "{n} talks have changed, marked in amber.": "{n} 場報告有異動，已以黃色標示。",
   "{n} travel group": "{n} 個結伴小組",
   "{n} travel groups": "{n} 個結伴小組",
+  "{n}% match": "相似度 {n}%",
   "{n}d ago": "{n} 天前",
   "{n}h ago": "{n} 小時前",
   "{n}m ago": "{n} 分鐘前",
@@ -865,6 +868,7 @@
   "leaves {depart_date}": "{depart_date} 出發",
   "Length": "時長",
   "Life Sciences": "生命科學",
+  "Line {lines} could not be read: each row needs a date, a start time and a title.": "第 {lines} 行無法辨識（需要日期、開始時間和標題）。",
   "Lineage": "學術譜系",
   "Lineage visibility": "譜系可見性",
   "Linguistics": "語言學",
@@ -1897,7 +1901,6 @@
   "Your research fields": "您的研究領域",
   "Your role": "您與會議的關係",
   "Your suggestion": "您的建議",
-  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "每次會議的報告、筆記與報銷檔案，集中保存。僅您本人可見。",
-  "Line {lines} could not be read: each row needs a date, a start time and a title.": "第 {lines} 行無法辨識（需要日期、開始時間和標題）。"
+  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "每次會議的報告、筆記與報銷檔案，集中保存。僅您本人可見。"
  }
 }

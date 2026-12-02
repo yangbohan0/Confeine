@@ -45,6 +45,8 @@
   "{list} talks": "발표 {list}건",
   "{n} advisor": "지도교수 {n}명",
   "{n} advisors": "지도교수 {n}명",
+  "{n} citations": "피인용 {n}",
+  "{n} cites": "피인용 {n}",
   "{n} conference": "학회 {n}개",
   "{n} conferences": "학회 {n}개",
   "{n} day": "{n}일",
@@ -95,6 +97,7 @@
   "{n} talks have changed, marked in amber.": "발표 {n}건이 변경되어 황색으로 표시되었습니다.",
   "{n} travel group": "동행 그룹 {n}개",
   "{n} travel groups": "동행 그룹 {n}개",
+  "{n}% match": "유사도 {n}%",
   "{n}d ago": "{n}일 전",
   "{n}h ago": "{n}시간 전",
   "{n}m ago": "{n}분 전",
@@ -865,6 +868,7 @@
   "leaves {depart_date}": "{depart_date} 출발",
   "Length": "길이",
   "Life Sciences": "생명과학",
+  "Line {lines} could not be read: each row needs a date, a start time and a title.": "{lines}행을 읽을 수 없습니다. 각 행에는 날짜, 시작 시간, 제목이 필요합니다.",
   "Lineage": "계보",
   "Lineage visibility": "계보 공개 범위",
   "Linguistics": "언어학",
@@ -1897,7 +1901,6 @@
   "Your research fields": "내 연구 분야",
   "Your role": "학회와의 관계",
   "Your suggestion": "제안",
-  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "학회별 발표, 메모, 정산 문서를 한곳에 보관합니다. 본인만 볼 수 있습니다.",
-  "Line {lines} could not be read: each row needs a date, a start time and a title.": "{lines}행을 읽을 수 없습니다. 각 행에는 날짜, 시작 시간, 제목이 필요합니다."
+  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "학회별 발표, 메모, 정산 문서를 한곳에 보관합니다. 본인만 볼 수 있습니다."
  }
 }

@@ -45,6 +45,8 @@
   "{list} talks": "{list} ponencias",
   "{n} advisor": "{n} director",
   "{n} advisors": "{n} directores",
+  "{n} citations": "{n} citas",
+  "{n} cites": "{n} citas",
   "{n} conference": "{n} congreso",
   "{n} conferences": "{n} congresos",
   "{n} day": "{n} día",
@@ -95,6 +97,7 @@
   "{n} talks have changed, marked in amber.": "{n} ponencias han cambiado; se indican en ámbar.",
   "{n} travel group": "{n} grupo de viaje",
   "{n} travel groups": "{n} grupos de viaje",
+  "{n}% match": "{n} % de coincidencia",
   "{n}d ago": "hace {n} d",
   "{n}h ago": "hace {n} h",
   "{n}m ago": "hace {n} min",
@@ -865,6 +868,7 @@
   "leaves {depart_date}": "sale el {depart_date}",
   "Length": "Duración",
   "Life Sciences": "Ciencias de la vida",
+  "Line {lines} could not be read: each row needs a date, a start time and a title.": "No se pudo leer la línea {lines}: cada fila necesita una fecha, una hora de inicio y un título.",
   "Lineage": "Linaje",
   "Lineage visibility": "Visibilidad del linaje",
   "Linguistics": "Lingüística",
@@ -1897,7 +1901,6 @@
   "Your research fields": "Sus áreas de investigación",
   "Your role": "Su función",
   "Your suggestion": "Su sugerencia",
-  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Sus ponencias, notas y documentos de reembolso de cada congreso, reunidos en un solo lugar. Solo usted puede verlos.",
-  "Line {lines} could not be read: each row needs a date, a start time and a title.": "No se pudo leer la línea {lines}: cada fila necesita una fecha, una hora de inicio y un título."
+  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Sus ponencias, notas y documentos de reembolso de cada congreso, reunidos en un solo lugar. Solo usted puede verlos."
  }
 }
