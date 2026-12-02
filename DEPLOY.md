@@ -93,6 +93,15 @@ sudo bash /opt/confeine/deploy/check.sh
 - **数据更新**：每周一更新开放数据中的会议，并把 INSPIRE-HEP 新出现的物理会议放进审核队列
 - **备份**：每天凌晨 3 点做一次加密备份，保留 14 天。建议定期把 `/var/backups/confeine` 下载到你自己的电脑或阿里云 OSS
 
+## 上线前删除测试用户（一次性）
+
+```bash
+sudo bash /opt/confeine/deploy/remove-demo-data.sh             # 第一步：只列清单，什么都不改
+sudo bash /opt/confeine/deploy/remove-demo-data.sh --confirm   # 第二步：核对清单后真正删除（先自动备份数据库，删完重启网站）
+```
+
+只删除 @confeine-demo.invalid 的测试账号和它们产生的所有内容（帖子、消息、约见、照片、讲稿、演示日程等）。保留 Gong Jiankun 的账号（找不到或找到多个就停止，用 `--keep-id 编号` 指定）、管理员账号、所有其他真实账号和全部会议（含 ICMET 2026 日程）。清单里“看起来像测试账号”的只列出不删；确认要删的用 `--also-delete 编号,编号` 加上。删除前的数据库备份在 `/var/lib/confeine/backups/before-test-data-removal-时间.db`，要撤销就停服务、把它复制回 `/var/lib/confeine/confeine.db`、再启动。
+
 ## 恢复备份
 
 ```bash
