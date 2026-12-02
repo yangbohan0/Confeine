@@ -52,6 +52,10 @@ assets/trip.js         会议页“出行准备”：签证与邀请函申请邮
 assets/submit.js       主办方介绍页 #/organizers、登记/更新表单 #/submit（?conf=<id> 更新已收录会议，?sid=<n> 修改待审提交）
 assets/coaching.js     会议概览底部“投稿辅导”板块和咨询表单（存 coaching_requests，数据中心“投稿咨询”处理，邮件发 COACHING_EMAIL / ADMIN_EMAILS）
 assets/records.js      会议页“我的档案”标签 ?tab=record、日程里的“这是我的报告”和纸质日程上传、#/records 档案总览、主页“会议报告”
+server/consult.js      学者付费咨询：学者自愿开通（简介、自定服务与价格：按小时/固定/项目报价、条款含遵守学校校外工作规定、收款）、公开预约页 #/expert/<slug>（短链 /x/<slug>，三种样式 profile/menu/letter）、预约→专家接受定价→客户付款托管→专家标记完成→客户确认或 7 天自动放款；争议由数据中心放款或退款；服务费分段累退（data/consult.json）
+server/payments.js     Stripe Connect（Checkout 收款、Express 账户收款设置、transfer 放款、退款、Webhook 验签），没有 STRIPE_SECRET_KEY 时改为银行转账+数据中心手工确认
+assets/consult.js      #/expert/<slug> 预约页、#/consulting 学者开通（?setup=1，分 4 步：简介、服务与价格、条款、收款与发布；Alex 2026-12-02 选定分步）与管理、#/consults 客户预约与详情（?doc=invoice 收据 / ?doc=record 学校申报记录单）
+assets/admin-consult.js 数据中心“付费咨询”标签
 assets/industry.js     #/industry 企业合作介绍、#/org 机构账号（申请/认证/找专家/发邀请）、#/collab 学者合作意向与收到的邀请
 assets/admin-industry.js 数据中心“报告认领”“企业机构”标签
 assets/admin-analytics.js 数据中心“运营看板”标签（注册、日活/周活/月活、访客转化、关注最多的会议、来源、投稿咨询、邮件订阅）

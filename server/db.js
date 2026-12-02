@@ -559,6 +559,84 @@ CREATE TABLE IF NOT EXISTS proposals (
 );
 CREATE INDEX IF NOT EXISTS prop_to ON proposals(to_user, status);
 CREATE INDEX IF NOT EXISTS prop_org ON proposals(org_id, created_at);
+-- Paid expert consultations (server/consult.js). A scholar opts in, sets their own services and prices and gets a
+-- public booking page (/x/<slug>). Payout details live with the payment provider (payout_acct is its account id).
+CREATE TABLE IF NOT EXISTS experts (
+  user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  slug          TEXT NOT NULL UNIQUE,
+  status        TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','active','paused','suspended')),
+  headline      TEXT NOT NULL DEFAULT '',
+  expertise     TEXT NOT NULL DEFAULT '',
+  languages     TEXT NOT NULL DEFAULT '',
+  response_days INTEGER NOT NULL DEFAULT 3,
+  currency      TEXT NOT NULL DEFAULT 'USD',
+  page_style    TEXT NOT NULL DEFAULT 'profile',
+  terms_version TEXT NOT NULL DEFAULT '',
+  terms_at      INTEGER,
+  policy_ok     INTEGER NOT NULL DEFAULT 0,
+  payout_acct   TEXT NOT NULL DEFAULT '',
+  payouts_ready INTEGER NOT NULL DEFAULT 0,
+  created_at    INTEGER NOT NULL,
+  updated_at    INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS expert_services (
+  id          INTEGER PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind        TEXT NOT NULL CHECK (kind IN ('hourly','fixed','quote')),
+  title       TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  price       INTEGER,            -- minor units (cents); per hour for 'hourly', the whole service for 'fixed', 'from' for 'quote'
+  max_hours   INTEGER NOT NULL DEFAULT 4,
+  sort        INTEGER NOT NULL DEFAULT 0,
+  created_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS esvc_user ON expert_services(user_id, sort);
+CREATE TABLE IF NOT EXISTS consults (
+  id              INTEGER PRIMARY KEY,
+  expert_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  client_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  service_id      INTEGER,
+  kind            TEXT NOT NULL,
+  service_title   TEXT NOT NULL,
+  title           TEXT NOT NULL,
+  brief           TEXT NOT NULL,
+  hours           INTEGER,
+  budget          TEXT NOT NULL DEFAULT '',
+  preferred_times TEXT NOT NULL DEFAULT '',
+  company         TEXT NOT NULL DEFAULT '',
+  company_country TEXT NOT NULL DEFAULT '',
+  billing_email   TEXT NOT NULL DEFAULT '',
+  billing_address TEXT NOT NULL DEFAULT '',
+  tax_id          TEXT NOT NULL DEFAULT '',
+  currency        TEXT NOT NULL,
+  amount          INTEGER,
+  fee             INTEGER,
+  payout          INTEGER,
+  status          TEXT NOT NULL DEFAULT 'requested' CHECK (status IN ('requested','awaiting_payment','funded','delivered','released','declined','cancelled','disputed','refunded')),
+  expert_note     TEXT NOT NULL DEFAULT '',
+  schedule_note   TEXT NOT NULL DEFAULT '',
+  delivery_note   TEXT NOT NULL DEFAULT '',
+  dispute_note    TEXT NOT NULL DEFAULT '',
+  close_reason    TEXT NOT NULL DEFAULT '',
+  provider        TEXT NOT NULL DEFAULT '',
+  checkout_id     TEXT NOT NULL DEFAULT '',
+  payment_ref     TEXT NOT NULL DEFAULT '',
+  charge_ref      TEXT NOT NULL DEFAULT '',
+  invoice_no      TEXT NOT NULL DEFAULT '',
+  payout_status   TEXT NOT NULL DEFAULT '' CHECK (payout_status IN ('','pending','paid')),
+  payout_ref      TEXT NOT NULL DEFAULT '',
+  refund_ref      TEXT NOT NULL DEFAULT '',
+  created_at      INTEGER NOT NULL,
+  accepted_at     INTEGER,
+  funded_at       INTEGER,
+  delivered_at    INTEGER,
+  release_due_at  INTEGER,
+  released_at     INTEGER,
+  paid_out_at     INTEGER,
+  closed_at       INTEGER
+);
+CREATE INDEX IF NOT EXISTS consult_expert ON consults(expert_id, status);
+CREATE INDEX IF NOT EXISTS consult_client ON consults(client_id, status);
 `;
 
 // Advisor/student relations carry the student's cohort (year they started) and degree,

@@ -78,6 +78,8 @@
       card("3", L("寻找专家并发出邀请", "Find experts and send proposals"), L("按研究方向、国家和合作类型查找专家，说明合作内容、周期与预算。", "Search by field, country and type of collaboration, and describe the work, its duration and the budget.")) +
       card("4", L("学者回复", "The scholar replies"), L("学者接受后即可直接对话；婉拒时不会透露任何信息。", "If the scholar accepts, you can talk directly; if they decline, nothing is shared.")) +
       "</div></section>" +
+      '<section class="panel cx-ind-note"><h2>' + esc(L("直接预约学者的付费咨询", "Book a paid consultation directly")) + "</h2><p>" + esc(L("许多学者在 Confeine 上开放了付费咨询，自行设定服务与价格。企业无需订阅，可在学者主页或其分享的预约链接中直接提交申请；付款由平台托管，咨询完成后才放款给学者。",
+        "Many scholars on Confeine offer paid consultations at prices they set themselves. No subscription is needed: send a request from a scholar's profile or booking link. Your payment is held by Confeine and released to the scholar only after the consultation is completed.")) + "</p></section>" +
       '<p class="muted small org-policy">' + esc(L("机构服务为付费服务，费用在认证时与您确认。学者使用 Confeine 的全部功能均免费。机构账号仅用于真实的合作洽谈，不得用于招聘群发、广告推销或收集学者信息；违者将被停用。",
         "The organisation service is a paid subscription; the fee is agreed with you during verification. Every feature of Confeine is free for scholars. Organisation accounts may be used only for genuine collaboration enquiries, not for mass recruitment, advertising or collecting scholars' information; accounts that do so are suspended.")) + "</p></div>";
   };

@@ -58,6 +58,7 @@ function install(h) {
   function mayContact(a, b) {
     const oa = orgOf(a), ob = orgOf(b);
     if (!oa && !ob) return true;
+    if (h.extraContact && h.extraContact(a, b)) return true; // e.g. an accepted paid consultation (server/consult.js)
     return !!q("SELECT 1 FROM proposals WHERE status = 'accepted' AND ((from_user = ? AND to_user = ?) OR (from_user = ? AND to_user = ?))").get(a, b, b, a);
   }
   const isOrg = (userId) => !!orgOf(userId);
