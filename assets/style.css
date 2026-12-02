@@ -50,6 +50,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--blue-2); outline-offset: 2px; }
 [hidden] { display: none !important; }
 h1, h2, h3 { text-wrap: balance; }
+/* Paragraphs of running text are set flush on both edges (justified; English is hyphenated so gaps stay small).
+   Opt-in by container, so names, meta lines and centred blocks keep their own alignment. */
+:where(.prose, .legal, .page-head, .wl-head, .org-benefit, .org-card, .ab-contact-head, .trip-body) :where(p, dd),
+:where(.auth-card, .panel) > :where(p),
+:where(.lede, .org-lead, .org-policy, .bio, .about-lead, .trip-fine) { text-align: justify; hyphens: auto; -webkit-hyphens: auto; text-wrap: pretty; }
+:where(.prose-theme p, .prose-roles dd, aside .panel > p, .center p, .fb-done > p, .sub-done > p, .start-reading > p) { text-align: inherit; }
+:where(:lang(zh)) :is(p, dd) { hyphens: manual; -webkit-hyphens: manual; }
 .wrap { max-width: 1240px; margin: 0 auto; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
 .muted { color: var(--muted); }
 .small { font-size: var(--s-1); }
@@ -642,6 +649,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 .linkbtn.muted { color: var(--muted); }
 .legal .panel p { margin: 0 0 10px; }
+.page.narrow .panel + .panel, .me-part > .panel + .panel, .me-part:not(.off) + .me-part:not(.off) > .panel:first-child { margin-top: 14px; }
 .conf-meter.late { color: var(--bad); }
 
 /* ---------- mobile app: bottom tab bar ---------- */
@@ -2294,7 +2302,7 @@ body.sheet-open { overflow: hidden; }
 .about-panel .panel-head h2 { margin-bottom: 0; }
 .about-panel.has-text .about-lead { display: none; }
 /* Organizer descriptions (CN.prose): one serif reading column, quiet headings, lists laid out as lists. */
-.prose { margin: 2px 0 22px; max-width: 70ch; font: 400 1.02rem/1.72 var(--serif); color: var(--ink); }
+.prose { margin: 2px 0 22px; max-width: none; font: 400 1.02rem/1.72 var(--serif); color: var(--ink); }
 .prose p { margin: 0 0 14px; white-space: normal; overflow-wrap: break-word; }
 .prose-block:not(.later) > p:first-child { font-size: 1.08rem; }
 .prose-block + .prose-block { margin-top: 4px; }
