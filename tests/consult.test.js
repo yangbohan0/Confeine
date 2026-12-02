@@ -234,5 +234,5 @@ test("webhook needs a valid Stripe signature", async () => {
   const t = Math.floor(Date.now() / 1000);
   const sig = crypto.createHmac("sha256", "whsec_x").update(t + "." + raw).digest("hex");
   assert.equal(s.verifyWebhook(raw, `t=${t},v1=${sig}`).type, "account.updated");
-  assert.equal(s.verifyWebhook(raw, `t=${t},v1=${sig.replace(/.$/, "0")}`), null);
+  assert.equal(s.verifyWebhook(raw, `t=${t},v1=${sig.replace(/.$/, (c) => (c === "0" ? "1" : "0"))}`), null);
 });
