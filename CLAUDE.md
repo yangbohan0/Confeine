@@ -41,6 +41,8 @@ server/records.js      参会档案：报告认领（姓名一致且账号已验
 server/industry.js     企业合作：机构账号（营业执照人工认证、paid_until 付费期和每月邀请配额由数据中心手工设置，尚未接支付）、学者自愿开放合作意向、合作邀请（接受后才能私信并看到工作邮箱）；机构不进学者列表，不能加好友或直接私信
 server/features.js     站点开关与月活里程碑：enterprise 开关（企业机构 + 付费咨询，默认关闭；关闭时相关页面、入口、费用说明全部隐藏，接口返回 404，数据中心“运营看板”一键开放）；月活学者里程碑（默认 500 / 1000，可在看板调整，首次达到时邮件通知 ADMIN_EMAILS）
 server/ai.js           调 Claude 读日程/收据/主办方会议材料；server/officedoc.js 读 .docx/.pptx 文字（ANTHROPIC_API_KEY，没有就关闭）；server/zip.js 无压缩 ZIP
+server/feedback.js     意见反馈：#/feedback（访客也可提交，可附截图，自动附带页面/浏览器/屏幕信息），截图私存 DATA_DIR/private/feedback，数据中心“用户反馈”标签处理，邮件发 FEEDBACK_EMAIL / ADMIN_EMAILS
+assets/about.js        关于我们 #/about（英文为主，附中文；不提企业/付费功能）和意见反馈页 #/feedback；公开联系邮箱来自 CONTACT_EMAIL（/api/config contact，没设置就只显示反馈表单）
 server/similarity.js   研究方向相似度；server/moderation.js 内容过滤；server/mailer.js 邮件
 assets/core.js         公共：多语言 L()、API、SSE、封面图、领域两级菜单 CN.fieldPicker
 assets/home.js         首页会议墙；assets/pages.js 其他页面（会议、学者、主页、消息、好友、邀请…）

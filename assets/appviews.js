@@ -199,7 +199,9 @@
         row("#/me?section=email", "bell", "#c98300", L("通知与邮件", "Notifications and email"), "") +
         row("#/me?section=blocked", "lock", "#11905c", L("隐私与拉黑", "Privacy and blocking"), "") +
         '<button type="button" class="a-row" id="a-lang">' + gi("lang", "#6a5ba8") + '<span class="a-grow"><b>' + esc(L("语言", "Language")) + '</b></span><span class="a-val">' + esc(CN.lang === "zh" ? "中文" : "English") + "</span>" + CHEV + "</button>" +
-        row("#/support", "help", "#5b6b85", L("帮助与支持", "Help and support"), "") + "</div>" +
+        row("#/support", "help", "#5b6b85", L("帮助与支持", "Help and support"), "") +
+        row("#/feedback", "edit", "#c0570b", L("意见反馈", "Send feedback"), "") +
+        row("#/about", "globe", "#1c4f9c", L("关于 Confeine", "About Confeine"), "") + "</div>" +
       '<div class="a-card a-group a-signout"><button type="button" class="a-row" id="a-out"><span class="a-grow"><b>' + esc(L("退出登录", "Sign out")) + "</b></span></button></div>" +
       '<p class="a-fine"><a href="#/terms">' + esc(L("用户协议", "Terms")) + '</a> · <a href="#/privacy">' + esc(L("隐私政策", "Privacy policy")) + "</a></p></div>";
     $("#a-qr").addEventListener("click", function () { if (CN.onsite && CN.onsite.qrDialog) CN.onsite.qrDialog(); else location.hash = "#/friends"; });

@@ -56,16 +56,23 @@
 
   CN.views.support = function (view) {
     page(view, L("帮助与支持", "Help & support"), [
-      [L("联系我们", "Contact us"), [
-        L("任何问题、建议或合作，请发邮件到 support@confeine.com，我们会在两个工作日内回复。", "For questions, feedback or partnerships, email support@confeine.com. We reply within two working days."),
-      ]],
       [L("常见问题", "Common questions"), [
-        L("会议信息不准确？在会议页面点“会议官网”核对后，发邮件告诉我们，或在“提交会议”里提交更正。", "Conference details wrong? Check the official website from the conference page and email us, or send a correction through \u201cSubmit a conference\u201d."),
+        L("会议信息不准确？请在会议页面点“会议官网”核对后，通过“意见反馈”告知我们；主办方也可以在“主办方登记会议”中提交更正。", "Conference details incorrect? Please check the official website from the conference page and let us know through \u201cSend feedback\u201d. Organizers can also submit a correction under \u201cFor organizers\u201d."),
         L("怎么举报或拉黑？在对方的主页、消息、照片或结伴小组上点“举报”或“拉黑”。我们会在 24 小时内处理。", "To report or block, use \u201cReport\u201d or \u201cBlock\u201d on a profile, message, photo or travel group. We review reports within 24 hours."),
         L("怎么注销账号？进入“我” → “编辑资料”，在页面底部“注销账号”。", "To delete your account, go to Me → Edit profile and use \u201cDelete account\u201d at the bottom."),
         L("学术指标从哪里来？从 OpenAlex 开放学术数据库导入，可在“编辑资料”中重新同步。", "Where do the metrics come from? They are imported from the OpenAlex open database; you can sync again from Edit profile."),
       ]],
     ]);
+    // Contact first: the feedback form (and the public address once CONTACT_EMAIL is set).
+    var contact = (CN.config && CN.config.contact) || "";
+    var box = document.createElement("section");
+    box.className = "panel support-contact";
+    box.innerHTML = "<h2>" + esc(L("联系我们", "Contact us")) + "</h2><p>" + esc(L("遇到问题、有改进建议或其他事宜，请通过意见反馈告诉我们，可附上截图。我们会阅读每一条留言，如需回复将通过邮件联系您。",
+      "If something does not work, you have a suggestion or anything else to raise, please send us feedback; you may attach a screenshot. We read every message and reply by email where needed.")) + "</p>" +
+      (contact ? '<p class="small">' + esc(L("邮箱：", "Email: ")) + '<a href="mailto:' + esc(contact) + '">' + esc(contact) + "</a></p>" : "") +
+      '<div class="row-actions"><a class="btn sun" href="#/feedback?kind=problem">' + esc(L("报告问题", "Report a problem")) + '</a><a class="btn ghost" href="#/feedback?kind=suggestion">' + esc(L("提出建议", "Suggest an improvement")) + '</a><a class="btn ghost" href="#/about">' + esc(L("关于 Confeine", "About Confeine")) + "</a></div>";
+    var head = view.querySelector(".page-head");
+    head.parentNode.insertBefore(box, head.nextSibling);
   };
 
   CN.views.privacy = function (view) {

@@ -17,7 +17,7 @@
     var tab = query.get("tab") || "review";
     // Organisation accounts and paid consultations are hidden from the public site until the switch on the Analytics tab is on.
     var off = CN.feature("enterprise") ? "" : L("（未开放）", " (off)");
-    var TABS = [["analytics", L("运营看板", "Analytics")], ["review", L("审核队列", "Review queue")], ["submissions", L("会议提交", "Submissions")], ["reports", L("举报处理", "Reports")], ["coaching", L("投稿咨询", "Coaching")], ["claims", L("报告认领", "Talk claims")], ["orgs", L("企业机构", "Organisations") + off], ["consults", L("付费咨询", "Consultations") + off], ["series", L("会议系列", "Series")],
+    var TABS = [["analytics", L("运营看板", "Analytics")], ["review", L("审核队列", "Review queue")], ["submissions", L("会议提交", "Submissions")], ["feedback", L("用户反馈", "Feedback")], ["reports", L("举报处理", "Reports")], ["coaching", L("投稿咨询", "Coaching")], ["claims", L("报告认领", "Talk claims")], ["orgs", L("企业机构", "Organisations") + off], ["consults", L("付费咨询", "Consultations") + off], ["series", L("会议系列", "Series")],
       ["new", L("新建系列", "New series")], ["sources", L("发现来源", "Discovery sources")], ["programme", L("会议日程", "Programme")], ["coverage", L("学科覆盖", "Coverage")]];
     view.innerHTML = '<div class="wrap page"><div class="page-head admin-head"><div><p class="eyebrow">Confeine</p><h1>' + esc(L("数据中心", "Data center")) +
       '</h1><p class="muted">' + esc(L("核心会议数据库：追踪程序的发现、学者投稿和会议系列都在这里管理。", "The core conference database: tracker findings, submissions and series.")) + "</p></div>" +
@@ -31,7 +31,7 @@
         function st(n, label, warn) { return '<div class="ov' + (warn && n ? " warn" : "") + '"><b>' + n + "</b><span>" + esc(label) + "</span></div>"; }
         $("#ov").innerHTML = st(o.series, L("会议系列", "series")) + st(o.tracked, L("自动追踪中", "tracked")) + st(o.upcoming, L("即将举办的届次", "upcoming editions")) +
           st(o.verified30, L("30 天内官网核实", "verified in 30 days")) + st(o.reviews, L("待审核发现", "findings to review"), true) +
-          st(o.submissions, L("待审会议提交", "submissions to review"), true) + st(o.reports, L("待处理举报", "open reports"), true) + st(o.coaching || 0, L("新的投稿咨询", "new coaching requests"), true) + st(o.claims || 0, L("待审报告认领与日程", "talk claims and programmes"), true) + st(o.orgs || 0, L("待审企业机构", "organisations to verify"), true) + st(o.checks24h, L("24 小时内检查网页", "pages checked in 24h")) + st(o.sources, L("发现来源", "discovery sources"));
+          st(o.submissions, L("待审会议提交", "submissions to review"), true) + st(o.feedback || 0, L("新的用户反馈", "new feedback"), true) + st(o.reports, L("待处理举报", "open reports"), true) + st(o.coaching || 0, L("新的投稿咨询", "new coaching requests"), true) + st(o.claims || 0, L("待审报告认领与日程", "talk claims and programmes"), true) + st(o.orgs || 0, L("待审企业机构", "organisations to verify"), true) + st(o.checks24h, L("24 小时内检查网页", "pages checked in 24h")) + st(o.sources, L("发现来源", "discovery sources"));
         if (tab === "coverage") coverage(o);
       });
     }
@@ -48,6 +48,7 @@
     else if (tab === "sources") sources();
     else if (tab === "reports") reports();
     else if (tab === "coaching") coaching(query.get("status") || "new");
+    else if (tab === "feedback") feedback(query.get("status") || "new");
     else if (tab === "programme") programme(query.get("conf"));
     else if (tab === "analytics") CN.adminAnalytics(body, query);
     else if (tab === "claims" && CN.adminClaims) CN.adminClaims(body, overview);
@@ -333,6 +334,39 @@
     }
 
     /* ---------------- reports ---------------- */
+    /* ---------------- feedback and problem reports (#/feedback on the public site, server/feedback.js) ---------------- */
+    function feedback(status) {
+      var KIND = { problem: L("问题", "Problem"), suggestion: L("建议", "Suggestion"), question: L("咨询", "Question"), other: L("其他", "Other") };
+      var ST = [["new", L("新的", "New")], ["read", L("处理中", "In progress")], ["closed", L("已处理", "Done")], ["all", L("全部", "All")]];
+      CN.api("GET", "/api/admin/feedback" + (status === "all" ? "" : "?status=" + status)).then(function (j) {
+        var head = '<div class="chips coach-filter">' + ST.map(function (s) { var n = s[0] === "all" ? "" : (j.counts[s[0]] || 0); return '<a class="chip' + (s[0] === status ? " chip-top" : "") + '" href="#/?tab=feedback&status=' + s[0] + '">' + esc(s[1]) + (n !== "" ? " " + n : "") + "</a>"; }).join("") + "</div>";
+        if (!j.items.length) { body.innerHTML = head + '<div class="empty"><h3>' + esc(L("没有反馈", "No feedback")) + "</h3><p>" + esc(L("用户在网站或 App 的“意见反馈”页提交的内容会出现在这里，同时发邮件到 FEEDBACK_EMAIL（未设置时发给 ADMIN_EMAILS）。", "Messages sent from \u201cSend feedback\u201d on the site or in the app show up here and are emailed to FEEDBACK_EMAIL (or ADMIN_EMAILS).")) + "</p></div>"; return; }
+        body.innerHTML = head + '<div class="review-list">' + j.items.map(function (r) {
+          var days = Math.floor((Date.now() - Date.parse(r.created_at.replace(" ", "T") + "Z")) / 864e5);
+          var who = r.user ? '<a href="/#/u/' + r.user.id + '" target="_blank" rel="noopener">' + esc(r.user.name) + "</a>" : esc(r.name || L("未登录访客", "Guest"));
+          var subject = encodeURIComponent("Re: your feedback to Confeine (#" + r.id + ")");
+          return '<article class="review fb-item" data-fid="' + r.id + '"><div class="review-top"><span class="chip ' + (r.status === "new" ? "warn-chip" : "") + '">' + esc(KIND[r.kind] || r.kind) + "</span>" +
+            "<b>" + who + '</b><span class="muted small">#' + r.id + " · " + esc(r.lang === "zh" ? "中文" : "English") + "</span>" +
+            '<span class="conf-meter">' + esc(days ? L(days + " 天前", days + "d ago") : L("今天", "today")) + "</span></div>" +
+            '<div class="review-body"><blockquote>' + esc(r.message) + "</blockquote>" +
+            (r.screenshot ? '<a class="fb-shot-thumb" href="/api/admin/feedback/' + r.id + '/screenshot" target="_blank" rel="noopener"><img src="/api/admin/feedback/' + r.id + '/screenshot" alt="' + esc(L("截图", "Screenshot")) + '" loading="lazy"></a>' : "") +
+            '<p class="muted small fb-meta">' + esc(L("页面：", "Page: ")) + (/^#\//.test(r.page) ? '<a href="/' + esc(r.page) + '" target="_blank" rel="noopener">' + esc(r.page) + "</a>" : esc(r.page || "—")) + " · " + esc(r.screen || "") + "<br>" + esc(r.agent || "") + "</p>" +
+            (r.email ? '<p><a href="mailto:' + esc(r.email) + "?subject=" + subject + '">' + esc(r.email) + "</a></p>" : '<p class="muted small">' + esc(L("未留下邮箱", "No reply address")) + "</p>") +
+            '<label class="f"><span>' + esc(L("内部备注", "Internal note")) + '</span><input data-fnote maxlength="1000" value="' + esc(r.admin_note || "") + '"></label></div>' +
+            '<div class="row-actions">' + (r.status === "new" ? '<button class="btn small" data-fact="read">' + esc(L("标为处理中", "Mark in progress")) + "</button>" : "") +
+            (r.status !== "closed" ? '<button class="btn ghost small" data-fact="closed">' + esc(L("标为已处理", "Mark done")) + "</button>" : '<button class="btn ghost small" data-fact="new">' + esc(L("重新打开", "Reopen")) + "</button>") +
+            '<button class="btn ghost small" data-fact="note">' + esc(L("保存备注", "Save note")) + "</button></div></article>";
+        }).join("") + "</div>";
+      }).catch(function (err) { body.innerHTML = '<p class="muted">' + esc(CN.errText(err)) + "</p>"; });
+      body.onclick = function (e) {
+        var b = e.target.closest("[data-fact]"); if (!b) return;
+        var card = b.closest(".review"), act = b.dataset.fact, note = card.querySelector("[data-fnote]").value;
+        CN.api("POST", "/api/admin/feedback/" + card.dataset.fid, act === "note" ? { note: note } : { status: act, note: note }).then(function () {
+          CN.toast(L("已保存", "Saved")); overview(); if (act !== "note") feedback(status);
+        }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+      };
+    }
+
     /* ---------------- submission coaching inquiries (from conference pages) ---------------- */
     function coaching(status) {
       var STAGE = { idea: L("还在构思", "Idea or outline"), drafting: L("正在写", "Writing"), draft_ready: L("初稿已完成", "Draft ready"), revising: L("修改或重投", "Revising"), accepted: L("已录用，准备报告", "Accepted, preparing talk") };
