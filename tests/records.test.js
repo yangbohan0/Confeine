@@ -47,7 +47,7 @@ async function register(who, name) {
 }
 
 before(async () => {
-  app = createApp({ dataDir, imageProxy: false, tracker: false, emailTimer: false, onsiteTimer: false, recordsTimer: false, limitFactor: 100, adminEmails: "boss@test.org",
+  app = createApp({ dataDir, imageProxy: false, tracker: false, emailTimer: false, onsiteTimer: false, recordsTimer: false, limitFactor: 100, enterprise: true, adminEmails: "boss@test.org",
     clock: () => clock, ai: fakeAi, openalexWork: async (x) => (x.doi ? { title: "Attention Is All You Need", publication_year: 2017, doi: "https://doi.org/" + x.doi,
       authorships: [{ author: { display_name: "A. Vaswani" } }], primary_location: { source: { display_name: "NeurIPS" } } } : null),
     pusher: { enabled: {}, send: async () => [] } });

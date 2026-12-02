@@ -13,6 +13,7 @@ const { open } = require("./db");
 const sim = require("./similarity");
 const defaultMailer = require("./mailer");
 const { createAnalytics, report: analyticsReport } = require("./analytics");
+const { createFeatures } = require("./features");
 const { createNotifier, KINDS: EMAIL_KINDS, COLUMN: EMAIL_COLUMN, KIND_NAME: EMAIL_KIND_NAME } = require("./notify");
 const registry = require("./registry");
 const tracker = require("./tracker");
@@ -144,6 +145,14 @@ function createApp(opts = {}) {
   if (opts.deadlineTimer ?? opts.emailTimer !== false) deadlines.start();
   // Self-hosted, aggregate usage statistics for the data center (server/analytics.js).
   const analytics = createAnalytics({ db, clock: opts.clock });
+  // Site switches (enterprise features, off by default) and monthly-active-scholar milestones (server/features.js).
+  const features = createFeatures({ db, clock: opts.clock, adminEmails, sendMail: (m) => mailer.sendMail(m),
+    mailConfigured: () => (mailer.configured ? mailer.configured() : false), publicUrl: opts.publicUrl || process.env.PUBLIC_URL,
+    defaults: { enterprise: opts.enterprise ?? process.env.ENTERPRISE_FEATURES === "1" } });
+  if (opts.featuresTimer !== false) {
+    setTimeout(() => features.check().catch((e) => console.error("[milestones]", e)), 60e3).unref();
+    setInterval(() => features.check().catch((e) => console.error("[milestones]", e)), 3600e3).unref();
+  }
   function conf(id) {
     const c = conferences().byId.get(id);
     if (!c) throw new HttpError(404, "conference_not_found");
@@ -437,7 +446,7 @@ function createApp(opts = {}) {
   const routes = [];
   const route = (method, pattern, handler, auth) => routes.push({ method, re: new RegExp("^" + pattern + "$"), handler, auth });
 
-  route("GET", "/api/config", () => ({ imageProxy }));
+  route("GET", "/api/config", () => ({ imageProxy, features: features.flags() }));
 
   route("POST", "/api/register", async (req, res) => {
     limit(req, "register", 10, 3600e3);
@@ -1228,9 +1237,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       // Unread replies, mentions, answers and speaker invitations in conference forums.
       forum: forum.unreadCount(userId),
       // Collaboration proposals from verified organisations, waiting for my answer.
-      collab: industry.pendingFor(userId),
+      collab: features.enterprise() ? industry.pendingFor(userId) : 0,
       // Paid consultations waiting for me: requests to answer or start, payments to make, completions to confirm.
-      consult: consult ? consult.pendingFor(userId) : 0,
+      consult: consult && features.enterprise() ? consult.pendingFor(userId) : 0,
     };
   }
   // Tell someone's open pages (badge) and phones about something new for them.
@@ -1580,7 +1589,17 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   route("GET", "/api/admin/analytics", (req, res, ctx, m, query) => {
     requireAdmin(ctx);
     const days = [7, 30, 90, 365].includes(+query.get("days")) ? +query.get("days") : 30;
-    return analyticsReport(db, { days, clock: opts.clock, confById: (id) => conferences().byId.get(id), emailColumns: EMAIL_COLUMN, adminEmails });
+    return Object.assign(analyticsReport(db, { days, clock: opts.clock, confById: (id) => conferences().byId.get(id), emailColumns: EMAIL_COLUMN, adminEmails }),
+      { milestones: features.status() });
+  }, true);
+  // The enterprise switch and the milestone thresholds (data center, Analytics tab).
+  route("POST", "/api/admin/features", async (req, res, ctx) => {
+    requireAdmin(ctx);
+    const b = await json(req);
+    if (typeof b.enterprise === "boolean") features.setEnterprise(b.enterprise);
+    if (b.milestones !== undefined && !features.setMilestones(b.milestones)) throw new HttpError(400, "bad_milestones");
+    await features.check();
+    return features.status();
   }, true);
 
   route("GET", "/api/admin/review", (req, res, ctx, m, query) => {
@@ -2183,11 +2202,17 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     ai, onsite, blockedSet, isDay, clock: opts.clock, openalexWork: opts.openalexWork });
   if (opts.recordsTimer !== false) setInterval(() => { try { records.tick(); } catch (e) { console.error("[records]", e); } }, 3600e3).unref();
   /* ---------- industry collaboration: verified, paying organisations and scholars who opt in (server/industry.js) ---------- */
-  const industry = industryMod.install({ route, q, json, str, url, HttpError, limit, screen, publicUser, USER_COLS, nudge, readBody, dataDir, blockedSet,
+  // Organisation accounts and paid consultations answer only while the enterprise switch is on; the data center's
+  // own routes (/api/admin/...) and the payment webhook keep working so the switch can be flipped back without loss.
+  const gatedRoute = (method, pattern, handler, auth) => route(method, pattern, (...a) => {
+    if (!features.enterprise() && !pattern.startsWith("/api/admin/") && pattern !== "/api/pay/stripe/webhook") throw new HttpError(404, "not_found");
+    return handler(...a);
+  }, auth);
+  const industry = industryMod.install({ route: gatedRoute, q, json, str, url, HttpError, limit, screen, publicUser, USER_COLS, nudge, readBody, dataDir, blockedSet,
     dmRoom, postMessage, isDay, clock: opts.clock, extraContact: (a, b) => (consult ? consult.hasBooking(a, b) : false) });
   /* ---------- paid expert consultations with payment protection (server/consult.js, server/payments.js) ---------- */
   let consult = null;
-  consult = consultMod.install({ route, q, json, str, HttpError, limit, screen, publicUser, USER_COLS, nudge, readBody, blockedSet, dmRoom, postMessage,
+  consult = consultMod.install({ route: gatedRoute, q, json, str, HttpError, limit, screen, publicUser, USER_COLS, nudge, readBody, blockedSet, dmRoom, postMessage,
     sendMail, siteBase: (req) => siteBase(req), publicUrl: opts.publicUrl || process.env.PUBLIC_URL, payments: opts.payments || createStripe(), clock: opts.clock,
     isOrg: (id) => industry.isOrg(id), config: opts.consultConfig });
   if (opts.consultTimer !== false) setInterval(() => { consult.tick().catch((e) => console.error("[consult]", e)); }, 3600e3).unref();
@@ -2551,7 +2576,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       }
       // Short link to an expert's booking page, for email signatures: /x/<slug>.
       const xm = /^\/x\/([a-z0-9-]{3,40})\/?$/.exec(u.pathname);
-      if (xm && (req.method === "GET" || req.method === "HEAD")) { res.writeHead(302, { Location: "/#/expert/" + xm[1], "Cache-Control": "no-cache" }); res.end(); return; }
+      if (xm && (req.method === "GET" || req.method === "HEAD")) { res.writeHead(302, { Location: features.enterprise() ? "/#/expert/" + xm[1] : "/", "Cache-Control": "no-cache" }); res.end(); return; }
       if (!u.pathname.startsWith("/api/")) {
         if (req.method !== "GET" && req.method !== "HEAD") throw new HttpError(405, "method_not_allowed");
         return serveStatic(req, res, u.pathname);
@@ -2578,7 +2603,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   }
 
   const server = http.createServer((req, res) => { handle(req, res); });
-  return { server, db, organizers, hashPassword, dmRoom, postMessage, join, flushEmails: (t) => notifier.flush(t), runDeadlines: (t) => deadlines.run(t), onsiteTick: (t) => onsite.tick(t), recordsTick: (t) => records.tick(t), consultTick: (t) => consult.tick(t), liveCardToken: (id, t) => onsite.liveToken(id, t) };
+  return { server, db, features, organizers, hashPassword, dmRoom, postMessage, join, flushEmails: (t) => notifier.flush(t), runDeadlines: (t) => deadlines.run(t), onsiteTick: (t) => onsite.tick(t), recordsTick: (t) => records.tick(t), consultTick: (t) => consult.tick(t), liveCardToken: (id, t) => onsite.liveToken(id, t) };
 }
 
 module.exports = { createApp };

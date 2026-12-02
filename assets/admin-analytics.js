@@ -144,10 +144,64 @@
     return k;
   }
 
+  /* ---------- monthly-active-scholar milestones and the enterprise switch (server/features.js) ---------- */
+  function milestoneCard(ms) {
+    if (!ms) return "";
+    var list = ms.milestones, mau = ms.mau;
+    var target = ms.next || (list.length ? list[list.length - 1].n : 0);
+    var pct = target ? Math.min(100, (mau / target) * 100) : 0;
+    var head = '<div class="ms-head"><div class="ms-now"><b>' + fmt(mau) + "</b><span>" + esc(L("位月活跃学者（最近 30 天）", "monthly active scholars (last 30 days)")) + "</span></div>" +
+      (ms.next ? '<p class="ms-next">' + esc(L("距下一个里程碑 " + fmt(ms.next) + " 还差 ", "To the next milestone of " + fmt(ms.next) + ": ")) + "<b>" + fmt(ms.next - mau) + "</b>" + esc(L(" 位", " to go")) + "</p>"
+        : list.length ? '<p class="ms-next">' + esc(L("所有里程碑均已达到。", "All milestones reached.")) + "</p>" : "") + "</div>" +
+      '<div class="ms-track" role="progressbar" aria-valuemin="0" aria-valuemax="' + target + '" aria-valuenow="' + mau + '"><span style="width:' + pct + '%"></span></div>';
+    var rows = '<ol class="ms-list">' + list.map(function (m) {
+      return '<li class="' + (m.reached_at ? "done" : "") + '"><span class="ms-dot" aria-hidden="true">' + (m.reached_at ? "✓" : "") + "</span><div><b>" + fmt(m.n) + "</b>" +
+        (m.note ? '<span class="muted small"> · ' + esc(m.note) + "</span>" : "") + '<br><small class="muted">' +
+        esc(m.reached_at ? L("已于 " + m.reached_at.slice(0, 10) + " 达到，已通知管理员", "Reached on " + m.reached_at.slice(0, 10) + "; admins notified")
+          : L("还差 " + fmt(Math.max(0, m.n - mau)) + " 位", fmt(Math.max(0, m.n - mau)) + " to go")) + "</small></div></li>";
+    }).join("") + "</ol>";
+    var mailNote = '<p class="muted small">' + esc(ms.mail ? L("达到里程碑时会发邮件给 ADMIN_EMAILS 中的管理员，并在这里标记。", "When a milestone is reached, the admins in ADMIN_EMAILS are emailed and it is marked here.")
+      : L("邮件服务尚未配置：达到里程碑时只在这里标记。配置 SMTP 后会同时发邮件给 ADMIN_EMAILS。", "Email is not configured yet, so milestones are only marked here. Once SMTP is set up, the admins in ADMIN_EMAILS are emailed too.")) + "</p>";
+    var sw = '<div class="ms-switch"><div><b>' + esc(L("企业合作与付费咨询", "Organisation accounts and paid consultations")) + '</b> <span class="chip ' + (ms.enterprise ? "ok" : "") + '">' +
+      esc(ms.enterprise ? L("已开放", "On") : L("未开放", "Off")) + "</span><p class=\"muted small\">" +
+      esc(ms.enterprise ? L("公开网站和 App 显示企业合作、学者付费咨询及其费用说明。", "The public site and the app show organisation accounts, paid consultations and their fees.")
+        : L("公开网站和 App 不显示任何企业合作、付费咨询或费用内容；相关页面和接口返回“页面不存在”。已有数据保留，开放后恢复。", "The public site and the app show nothing about organisation accounts, paid consultations or fees; their pages and API answer “not found”. Existing data is kept and returns when switched on.")) +
+      '</p></div><button type="button" class="btn ' + (ms.enterprise ? "ghost" : "") + ' small" id="ms-toggle">' + esc(ms.enterprise ? L("关闭", "Switch off") : L("开放", "Switch on")) + "</button></div>";
+    var edit = '<details class="ms-edit"><summary class="small">' + esc(L("调整里程碑", "Change milestones")) + "</summary><form id=\"ms-form\">" +
+      list.concat([{ n: "", note: "" }]).map(function (m) {
+        return '<div class="ms-row"><input name="n" type="number" min="1" step="1" value="' + esc(String(m.n)) + '" placeholder="' + esc(L("人数", "Scholars")) + '" aria-label="' + esc(L("月活人数", "Monthly active scholars")) + '">' +
+          '<input name="note" maxlength="200" value="' + esc(m.note) + '" placeholder="' + esc(L("说明（选填）", "Note (optional)")) + '" aria-label="' + esc(L("说明", "Note")) + '"></div>';
+      }).join("") + '<p class="muted small">' + esc(L("清空人数即可删除该项。", "Clear a number to remove that milestone.")) + '</p><button class="btn small" type="submit">' + esc(L("保存", "Save")) + "</button></form></details>";
+    return card(L("月活里程碑", "Monthly active scholar milestones"), L("达到 1,000 位月活跃学者时，再评估是否开放企业合作与付费咨询", "At 1,000 monthly active scholars, review whether to open organisation accounts and paid consultations"),
+      head + rows + mailNote + sw + edit, "an-wide ms-card");
+  }
+
+  function bindMilestones(body, reload) {
+    var t = body.querySelector("#ms-toggle"), f = body.querySelector("#ms-form");
+    if (t) t.addEventListener("click", function () {
+      var on = !CN.feature("enterprise");
+      if (t.dataset.sure !== "1") { t.dataset.sure = "1"; t.textContent = on ? L("确认开放", "Confirm: switch on") : L("确认关闭", "Confirm: switch off"); return; }
+      t.disabled = true;
+      CN.api("POST", "/api/admin/features", { enterprise: on }).then(function (s) {
+        CN.config.features = Object.assign({}, CN.config.features, { enterprise: s.enterprise });
+        CN.toast(s.enterprise ? L("已开放企业合作与付费咨询", "Organisation accounts and paid consultations are on") : L("已关闭企业合作与付费咨询", "Organisation accounts and paid consultations are off"));
+        location.reload();
+      }).catch(function (err) { t.disabled = false; CN.toast(CN.errText(err)); });
+    });
+    if (f) f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var ns = f.querySelectorAll('[name="n"]'), notes = f.querySelectorAll('[name="note"]'), list = [];
+      for (var i = 0; i < ns.length; i++) if (+ns[i].value > 0) list.push({ n: +ns[i].value, note: notes[i].value });
+      if (!list.length) { CN.toast(L("至少保留一个里程碑", "Keep at least one milestone")); return; }
+      CN.api("POST", "/api/admin/features", { milestones: list }).then(function () { CN.toast(L("已保存", "Saved")); reload(); })
+        .catch(function (err) { CN.toast(CN.errText(err)); });
+    });
+  }
+
   CN.adminAnalytics = function (body, query) {
     var days = [7, 30, 90, 365].indexOf(+query.get("days")) >= 0 ? +query.get("days") : 30;
     body.innerHTML = '<p class="muted">…</p>';
-    CN.api("GET", "/api/admin/analytics?days=" + days).then(function (a) { render(body, a, days); })
+    CN.api("GET", "/api/admin/analytics?days=" + days).then(function (a) { render(body, a, days); bindMilestones(body, function () { CN.adminAnalytics(body, query); }); })
       .catch(function (err) { body.innerHTML = '<div class="empty"><h3>' + esc(CN.errText(err)) + "</h3></div>"; });
   };
 
@@ -221,7 +275,7 @@
       '<p class="muted small">' + esc(L("只保存汇总数字；不含测试账号和管理员；不使用第三方统计或 Cookie。", "Aggregate counts only. Demo accounts and admins are excluded. No third-party trackers or cookies.")) +
       (a.statsSince ? " " + esc(L("访问统计自 " + a.statsSince + " 起。", "Visit statistics since " + a.statsSince + ".")) : " " + esc(L("访问统计将在网站收到访问后开始累计。", "Visit statistics start with the next visit to the site."))) + "</p></div>" +
       '<div class="an-kpis">' + kpis + "</div>" +
-      '<div class="an-grid">' +
+      '<div class="an-grid">' + milestoneCard(a.milestones) +
       card(L("新注册", "New registrations") + unit, L("本期共 ", "") + fmt(u.newUsers) + L(" 位；累计 ", " in period; ") + fmt(u.total) + L(" 位", " in total"), '<div class="an-chart" id="an-reg"></div>') +
       card(L("活跃学者与访客", "Active scholars and visitors") + unit, L("本期活跃学者 ", "Active scholars in period: ") + fmt(act.inRange) + " " + delta(act.inRange, act.prevRange).replace(/<[^>]+>/g, ""),
         legend([[L("活跃学者", "Active scholars"), C1], [L("访客", "Visitors"), C2]]) + '<div class="an-chart" id="an-act"></div>') +
