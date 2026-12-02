@@ -3006,3 +3006,7 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .prog-tz { margin: 8px 0; max-width: 360px; }
 /* facts not yet confirmed by the organizers (conferences listed from a poster or an email) */
 .tbc { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; line-height: 1.6; font-weight: 600; vertical-align: 1px; color: var(--warn); background: var(--warn-soft); white-space: nowrap; }
+/* With scripts on (assets/boot.js adds .js before the first paint) the plain page is never shown: the loading mark is. */
+.ssr-boot { display: none; }
+.js .ssr-boot { display: grid; }
+.js .ssr { display: none; }
