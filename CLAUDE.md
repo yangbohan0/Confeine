@@ -36,10 +36,10 @@ server/deadlines.js    投稿截止：截稿日历、关注会议/方向、提�
 server/travel.js       出行准备：签证官网入口与时间线、预算估算、住宿搜索链接（数据在 data/travel.json，手工维护的粗略参考值）
 server/onsite.js       会中工具：会议日程（talks）、我的日程/提醒/变更通知、在场与约见（presence/meetings）、电子名片（card_contacts）
 server/analytics.js    运营看板的自有统计：访客（每日轮换盐的哈希，只存每日汇总，无 Cookie）、来源、锁定功能点击→注册、日活；/api/t 收集，/api/admin/analytics 汇总（排除测试账号和管理员）
-server/organizers.js   主办方登记会议：新会议/信息更新都进数据中心“会议提交”审核（改动对比）、会议简介/会场/征稿/注册链接（conf_details）、主办方身份（conf_managers）、随附日程按标题合并（保留收藏并通知变更）
+server/organizers.js   主办方登记会议：#/submit 默认先上传材料（PDF/Word/PowerPoint/图片/文字）或填官网，AI（ai.readConference）整理成预填表格供核对，材料私存并随提交给审核人员（submission_docs）；没有 ANTHROPIC_API_KEY 时直接显示表格（?manual=1 也可手填）；新会议/信息更新都进数据中心“会议提交”审核（改动对比）、会议简介/会场/征稿/注册链接（conf_details）、主办方身份（conf_managers）、随附日程按标题合并（保留收藏并通知变更）
 server/records.js      参会档案：报告认领（姓名一致且账号已验证自动确认，否则数据中心审核）、纸质日程拍照识别后由参会者发布（标“参会者整理”，数据中心可核实或撤下）、报销文件（私有，AI 读金额日期，ZIP 导出含费用清单）、笔记/文献线索/合作灵感与跟进提醒
 server/industry.js     企业合作：机构账号（营业执照人工认证、paid_until 付费期和每月邀请配额由数据中心手工设置，尚未接支付）、学者自愿开放合作意向、合作邀请（接受后才能私信并看到工作邮箱）；机构不进学者列表，不能加好友或直接私信
-server/ai.js           调 Claude 读日程/收据（ANTHROPIC_API_KEY，没有就关闭）；server/zip.js 无压缩 ZIP
+server/ai.js           调 Claude 读日程/收据/主办方会议材料；server/officedoc.js 读 .docx/.pptx 文字（ANTHROPIC_API_KEY，没有就关闭）；server/zip.js 无压缩 ZIP
 server/similarity.js   研究方向相似度；server/moderation.js 内容过滤；server/mailer.js 邮件
 assets/core.js         公共：多语言 L()、API、SSE、封面图、领域两级菜单 CN.fieldPicker
 assets/home.js         首页会议墙；assets/pages.js 其他页面（会议、学者、主页、消息、好友、邀请…）

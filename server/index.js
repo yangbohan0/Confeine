@@ -76,6 +76,7 @@ function createApp(opts = {}) {
   const appOrigins = new Set((opts.appOrigins || process.env.APP_ORIGINS || "capacitor://localhost,https://localhost,http://localhost").split(",").map((x) => x.trim()).filter(Boolean));
   const pusher = opts.pusher || createPusher();
   const profileFill = opts.profileFill || createProfileFill();
+  const ai = opts.ai || createAi();
   const adminEmails = new Set((opts.adminEmails || process.env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
   const blocklist = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "blocklist.json"), "utf8"));
   fs.mkdirSync(path.join(dataDir, "uploads"), { recursive: true });
@@ -1494,7 +1495,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   /* ---------------- conference submissions: new listings and updates from organizers (server/organizers.js) ---------------- */
   const organizers = organizersMod.install({ route, q, db, json, str, url, conf, conferences, confCard, HttpError, limit, registry, touchRegistry, isBlocked, isDay, aoe, now,
     saveUpload, userById, nudge, sendMail, adminEmails, screen, requireAdmin: (ctx) => requireAdmin(ctx), publicUrl: opts.publicUrl || process.env.PUBLIC_URL,
-    onsite: Object.assign({ validTz: onsiteMod.validTz }, onsite) });
+    onsite: Object.assign({ validTz: onsiteMod.validTz }, onsite), readBody, dataDir, ai, fetchSite: opts.fetchSite });
   if (opts.programmesDir !== false) organizers.seedProgrammes(opts.programmesDir || path.join(ROOT, "data", "programmes"));
   /* ---------------- submission coaching inquiries ----------------
      "Planning to submit here?" on a conference page: a scholar (or a signed-out visitor) asks for help with a
@@ -2178,7 +2179,6 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   const forum = registerForum({ route, q, HttpError, str, url, screen, limit, json, readBody, conf, confCard, userById, publicUser, USER_COLS, blockedSet, nudge, dataDir });
 
   /* ---------- my conference record: my talks, programme from the printed copy, documents, notes (server/records.js) ---------- */
-  const ai = opts.ai || createAi();
   const records = recordsMod.install({ route, q, db, json, str, url, conf, confCard, HttpError, limit, screen, publicUser, USER_COLS, nudge, readBody, dataDir,
     ai, onsite, blockedSet, isDay, clock: opts.clock, openalexWork: opts.openalexWork });
   if (opts.recordsTimer !== false) setInterval(() => { try { records.tick(); } catch (e) { console.error("[records]", e); } }, 3600e3).unref();
