@@ -4,9 +4,7 @@
   var CN = window.CN, L = CN.L, esc = CN.esc, $ = CN.$;
 
   function nav() {
-    $("#nav").innerHTML = '<div class="wrap nav-row"><span class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linejoin="round">' +
-      '<path d="M11 10 17.06 13.5 17.06 20.5 11 24 4.94 20.5 4.94 13.5Z"/><path d="M17.06 13.5 23.72 11.34 27.83 17 23.72 22.66 17.06 20.5"/></g>' +
-      '<circle cx="11" cy="10" r="3.1" fill="var(--sun)"/><circle cx="27.83" cy="17" r="2.3" fill="var(--sun)"/></svg><span class="brand-name">Confeine</span>' +
+    $("#nav").innerHTML = '<div class="wrap nav-row"><span class="brand" aria-label="Confeine">' + CN.brandMark + CN.brandWord +
       '<span class="console-tag">' + esc(L("数据中心", "Data center")) + "</span></span>" +
       '<div class="nav-right"><a class="linkbtn small" href="/" target="_blank" rel="noopener">' + esc(L("打开网站 ↗", "Open the site ↗")) + "</a>" +
       '<button type="button" class="lang" id="lang">' + (CN.lang === "zh" ? "EN" : "中文") + "</button>" +
