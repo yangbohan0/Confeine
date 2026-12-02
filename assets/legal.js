@@ -60,7 +60,7 @@
       [L("常见问题", "Common questions"), [
         L("会议信息不准确？请在会议页面点“会议官网”核对后，通过“意见反馈”告知我们；主办方也可以在“主办方登记会议”中提交更正。", "Conference details incorrect? Please check the official website from the conference page and let us know through \u201cSend feedback\u201d. Organizers can also submit a correction under \u201cFor organizers\u201d."),
         L("怎么举报或拉黑？在对方的主页、消息、照片或结伴小组上点“举报”或“拉黑”。我们会在 24 小时内处理。", "To report or block, use \u201cReport\u201d or \u201cBlock\u201d on a profile, message, photo or travel group. We review reports within 24 hours."),
-        L("怎么注销账号？进入“我” → “编辑资料”，在页面底部“注销账号”。", "To delete your account, go to Me → Edit profile and use \u201cDelete account\u201d at the bottom."),
+        L("怎么修改密码或注销账号？进入“我” → “密码、拉黑与注销”。忘记密码时，请在登录页选择“忘记密码？”。", "To change your password or delete your account, go to Me \u2192 \u201cPassword, blocking and account\u201d. If you have forgotten your password, select \u201cForgot your password?\u201d on the sign-in page."),
         L("学术指标从哪里来？从 OpenAlex 开放学术数据库导入，可在“编辑资料”中重新同步。", "Where do the metrics come from? They are imported from the OpenAlex open database; you can sync again from Edit profile."),
       ]],
     ]);
