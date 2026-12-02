@@ -2992,6 +2992,7 @@ p.about-org.muted { display: block; }
 /* Long translations and long names (German, Russian, Thai, …) must never push the page sideways on a phone:
    words break when they would overflow, and buttons wrap onto a second line instead of growing past the screen. */
 body { overflow-wrap: break-word; }
+select { max-width: 100%; text-overflow: ellipsis; }
 .topic-by { overflow-wrap: anywhere; }
 @media (max-width: 640px) {
   .btn { white-space: normal; height: auto; min-height: 40px; max-width: 100%; padding-block: 6px; line-height: 1.25; text-align: center; }
