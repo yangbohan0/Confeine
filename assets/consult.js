@@ -120,7 +120,7 @@
       if (style === "menu") {
         html = '<section class="cx-menu-hero"><div class="wrap">' + CN.avatar(u, 88) + '<p class="eyebrow">' + esc(L("专家咨询", "EXPERT CONSULTATIONS")) + "</p><h1>" + esc(u.name) + '</h1><p class="cx-line">' + esc(line) + "</p>" +
           '<p class="cx-headline">' + esc(x.headline) + '</p><div class="cx-verifies">' + verified + "</div></div></section>" +
-          '<div class="wrap page"><section class="cx-svc-grid">' + x.services.map(function (s) {
+          '<div class="wrap page"><section class="cx-svc-grid n' + Math.min(x.services.length, 3) + '">' + x.services.map(function (s) {
             return '<article class="cx-svc-card"><p class="cx-kind">' + esc(KIND[s.kind]) + "</p><h3>" + esc(s.title) + "</h3>" + (s.description ? '<p class="muted small">' + esc(s.description) + "</p>" : "") +
               '<div class="cx-svc-foot"><b>' + esc(priceLabel(s, cur)) + "</b>" + reqBtn(s) + "</div></article>";
           }).join("") + '</section><section class="cx-two"><div class="panel"><h2>' + esc(L("关于", "About")) + "</h2>" + about + facts + metrics + "</div>" +
