@@ -1915,6 +1915,20 @@
   "AoE (Anywhere on Earth, UTC−12)": "AoE（全球任何地區，UTC−12）",
   "Time (optional)": "時間（選填）",
   "Time zone of the deadlines": "截止時間所用時區",
-  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "請依徵稿啟事填寫時間和時區；只填日期時，依所選時區當天 23:59 截止。未註明時區的徵稿通常採用 AoE（UTC−12）。"
+  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "請依徵稿啟事填寫時間和時區；只填日期時，依所選時區當天 23:59 截止。未註明時區的徵稿通常採用 AoE（UTC−12）。",
+  "Registration or enquiries": "報名 / 聯絡",
+  "Registration form ↗": "報名表單 ↗",
+  "Not yet confirmed by the organizers": "此資訊尚待主辦方確認",
+  "to be confirmed": "待確認",
+  "Contact the organizers": "聯絡主辦方",
+  "Register or enquire ↗": "報名 / 聯絡 ↗",
+  "Dates checked against the university's announcement": "日期已與學校發布的會議消息核對",
+  "Dates checked against the organizers' call-for-papers poster": "日期已與主辦方徵稿海報核對",
+  "Dates checked against the organizers' announcement email": "日期已與主辦方通知郵件核對",
+  "Dates checked against the organizers' post": "日期已與主辦方發布的消息核對",
+  "Dates checked against the organizers' registration form": "日期已與主辦方報名表單核對",
+  "Dates checked against documents from the organizers": "日期已與主辦方提供的資料核對",
+  "Details marked “to be confirmed” have not yet been confirmed by the organizers.": "標有「待確認」的資訊尚待主辦方確認，請留意更新。",
+  "Please confirm dates with the organizers. Deadlines are shown in your local time zone.": "日期及截止時間請以主辦方通知為準；截止時間已依您所在時區顯示。"
  }
 }

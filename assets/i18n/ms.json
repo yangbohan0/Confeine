@@ -1915,6 +1915,20 @@
   "AoE (Anywhere on Earth, UTC−12)": "AoE (di mana-mana di Bumi, UTC−12)",
   "Time (optional)": "Masa (pilihan)",
   "Time zone of the deadlines": "Zon waktu tarikh akhir",
-  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "Masukkan masa dan zon waktu yang dinyatakan dalam panggilan kertas kerja. Tarikh tanpa masa ditutup pada 23:59 dalam zon yang dipilih. Panggilan yang tidak menyatakan zon biasanya menggunakan AoE (UTC−12)."
+  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "Masukkan masa dan zon waktu yang dinyatakan dalam panggilan kertas kerja. Tarikh tanpa masa ditutup pada 23:59 dalam zon yang dipilih. Panggilan yang tidak menyatakan zon biasanya menggunakan AoE (UTC−12).",
+  "Registration or enquiries": "Pendaftaran atau pertanyaan",
+  "Registration form ↗": "Borang pendaftaran ↗",
+  "Not yet confirmed by the organizers": "Belum disahkan oleh penganjur",
+  "to be confirmed": "belum disahkan",
+  "Contact the organizers": "Hubungi penganjur",
+  "Register or enquire ↗": "Daftar atau bertanya ↗",
+  "Dates checked against the university's announcement": "Tarikh disemak dengan pengumuman universiti",
+  "Dates checked against the organizers' call-for-papers poster": "Tarikh disemak dengan poster panggilan kertas kerja penganjur",
+  "Dates checked against the organizers' announcement email": "Tarikh disemak dengan e-mel pengumuman penganjur",
+  "Dates checked against the organizers' post": "Tarikh disemak dengan hantaran penganjur",
+  "Dates checked against the organizers' registration form": "Tarikh disemak dengan borang pendaftaran penganjur",
+  "Dates checked against documents from the organizers": "Tarikh disemak dengan dokumen daripada penganjur",
+  "Details marked “to be confirmed” have not yet been confirmed by the organizers.": "Maklumat bertanda “belum disahkan” belum disahkan oleh penganjur.",
+  "Please confirm dates with the organizers. Deadlines are shown in your local time zone.": "Sila sahkan tarikh dengan penganjur. Tarikh akhir dipaparkan dalam zon waktu tempatan anda."
  }
 }

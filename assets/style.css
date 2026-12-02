@@ -3011,3 +3011,5 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .prog-review tr.prog-out td { background: color-mix(in srgb, var(--bad) 10%, transparent); }
 .prog-review tr.prog-out input[data-k="start"] { border-color: var(--bad); color: var(--bad); }
 .prog-tz { margin: 8px 0; max-width: 360px; }
+/* facts not yet confirmed by the organizers (conferences listed from a poster or an email) */
+.tbc { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; line-height: 1.6; font-weight: 600; vertical-align: 1px; color: var(--warn); background: var(--warn-soft); white-space: nowrap; }

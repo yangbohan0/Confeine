@@ -1915,6 +1915,20 @@
   "AoE (Anywhere on Earth, UTC−12)": "AoE (في أي مكان على الأرض، UTC−12)",
   "Time (optional)": "الوقت (اختياري)",
   "Time zone of the deadlines": "المنطقة الزمنية للمواعيد النهائية",
-  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "أدخل الوقت والمنطقة الزمنية الواردين في دعوة تقديم الأوراق. ينتهي التاريخ الذي لا يتضمن وقتًا عند 23:59 في المنطقة المختارة. الدعوات التي لا تذكر منطقة زمنية تعتمد عادةً AoE (UTC−12)."
+  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "أدخل الوقت والمنطقة الزمنية الواردين في دعوة تقديم الأوراق. ينتهي التاريخ الذي لا يتضمن وقتًا عند 23:59 في المنطقة المختارة. الدعوات التي لا تذكر منطقة زمنية تعتمد عادةً AoE (UTC−12).",
+  "Registration or enquiries": "التسجيل أو الاستفسارات",
+  "Registration form ↗": "نموذج التسجيل ↗",
+  "Not yet confirmed by the organizers": "لم تؤكده الجهة المنظمة بعد",
+  "to be confirmed": "قيد التأكيد",
+  "Contact the organizers": "التواصل مع الجهة المنظمة",
+  "Register or enquire ↗": "التسجيل أو الاستفسار ↗",
+  "Dates checked against the university's announcement": "تمت مطابقة التواريخ مع إعلان الجامعة",
+  "Dates checked against the organizers' call-for-papers poster": "تمت مطابقة التواريخ مع ملصق دعوة تقديم الأوراق من المنظمين",
+  "Dates checked against the organizers' announcement email": "تمت مطابقة التواريخ مع بريد الإعلان من المنظمين",
+  "Dates checked against the organizers' post": "تمت مطابقة التواريخ مع منشور المنظمين",
+  "Dates checked against the organizers' registration form": "تمت مطابقة التواريخ مع نموذج التسجيل لدى المنظمين",
+  "Dates checked against documents from the organizers": "تمت مطابقة التواريخ مع وثائق من المنظمين",
+  "Details marked “to be confirmed” have not yet been confirmed by the organizers.": "المعلومات المعلَّمة بـ«قيد التأكيد» لم تؤكدها الجهة المنظمة بعد.",
+  "Please confirm dates with the organizers. Deadlines are shown in your local time zone.": "يُرجى تأكيد التواريخ مع الجهة المنظمة. تُعرض المواعيد النهائية بتوقيتك المحلي."
  }
 }

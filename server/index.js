@@ -1771,6 +1771,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     if ("mode" in b) out.mode = ["in-person", "hybrid", "online"].includes(b.mode) ? b.mode : "in-person";
     if ("link" in b) out.link = url(b.link, "link") || null;
     if ("deadline" in b) out.deadlines = b.deadline ? [{ type: "paper", utc: aoe(str(b.deadline, 10, "deadline")), note: "" }] : [];
+    // No website: what the facts were checked against (a page, poster or PDF link in "source"), and how to reach the organizers.
+    if ("source" in b) out.verified_source = url(b.source, "source") || null;
+    if ("notice" in b) out.notice = registry.cleanNotice(b.notice);
     return out;
   }
 
@@ -1818,7 +1821,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const b = await json(req);
     const s = cleanSeries(Object.assign({ acronym: "", name: "", field: "" }, b));
     const id = registry.createSeries(db, Object.assign(s, { origin: "manual" }));
-    if (b.edition) registry.saveEdition(db, id, Object.assign(cleanEdition(b.edition), { verified_source: b.edition.link || null }), "admin");
+    if (b.edition) { const e = cleanEdition(b.edition); registry.saveEdition(db, id, Object.assign(e, { verified_source: e.verified_source || e.link || null }), "admin"); }
     touchRegistry();
     return { id };
   }, true);
@@ -1841,7 +1844,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const e = cleanEdition(b);
     if (b.id) e.id = str(b.id, 60, "id");
     if (b.status) e.status = ["confirmed", "tentative", "cancelled"].includes(b.status) ? b.status : "confirmed";
-    const id = registry.saveEdition(db, +m[1], Object.assign(e, { verified_source: e.link || null }), "admin");
+    const id = registry.saveEdition(db, +m[1], Object.assign(e, { verified_source: e.verified_source || e.link || null }), "admin");
     touchRegistry();
     return { id };
   }, true);

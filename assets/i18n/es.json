@@ -1915,6 +1915,20 @@
   "AoE (Anywhere on Earth, UTC−12)": "AoE (en cualquier lugar de la Tierra, UTC−12)",
   "Time (optional)": "Hora (opcional)",
   "Time zone of the deadlines": "Zona horaria de los plazos",
-  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "Indique la hora y la zona horaria que figuran en la convocatoria. Una fecha sin hora cierra a las 23:59 en la zona elegida. Las convocatorias que no indican zona suelen usar AoE (UTC−12)."
+  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "Indique la hora y la zona horaria que figuran en la convocatoria. Una fecha sin hora cierra a las 23:59 en la zona elegida. Las convocatorias que no indican zona suelen usar AoE (UTC−12).",
+  "Registration or enquiries": "Inscripción o consultas",
+  "Registration form ↗": "Formulario de inscripción ↗",
+  "Not yet confirmed by the organizers": "Aún no confirmado por los organizadores",
+  "to be confirmed": "por confirmar",
+  "Contact the organizers": "Contactar con los organizadores",
+  "Register or enquire ↗": "Inscribirse o consultar ↗",
+  "Dates checked against the university's announcement": "Fechas cotejadas con el anuncio de la universidad",
+  "Dates checked against the organizers' call-for-papers poster": "Fechas cotejadas con el cartel de la convocatoria de los organizadores",
+  "Dates checked against the organizers' announcement email": "Fechas cotejadas con el correo de anuncio de los organizadores",
+  "Dates checked against the organizers' post": "Fechas cotejadas con la publicación de los organizadores",
+  "Dates checked against the organizers' registration form": "Fechas cotejadas con el formulario de inscripción de los organizadores",
+  "Dates checked against documents from the organizers": "Fechas cotejadas con documentos de los organizadores",
+  "Details marked “to be confirmed” have not yet been confirmed by the organizers.": "Los datos marcados «por confirmar» aún no han sido confirmados por los organizadores.",
+  "Please confirm dates with the organizers. Deadlines are shown in your local time zone.": "Confirme las fechas con los organizadores. Los plazos se muestran en su zona horaria local."
  }
 }

@@ -1915,6 +1915,20 @@
   "AoE (Anywhere on Earth, UTC−12)": "AoE（地球上のどこでも、UTC−12）",
   "Time (optional)": "時刻（任意）",
   "Time zone of the deadlines": "締切のタイムゾーン",
-  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "論文募集に記載された時刻とタイムゾーンを入力してください。時刻のない日付は、選択したタイムゾーンの 23:59 に締め切られます。タイムゾーンの記載がない募集は通常 AoE（UTC−12）です。"
+  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "論文募集に記載された時刻とタイムゾーンを入力してください。時刻のない日付は、選択したタイムゾーンの 23:59 に締め切られます。タイムゾーンの記載がない募集は通常 AoE（UTC−12）です。",
+  "Registration or enquiries": "参加登録・問い合わせ",
+  "Registration form ↗": "参加登録フォーム ↗",
+  "Not yet confirmed by the organizers": "主催者による確認待ち",
+  "to be confirmed": "確認中",
+  "Contact the organizers": "主催者に問い合わせる",
+  "Register or enquire ↗": "参加登録・問い合わせ ↗",
+  "Dates checked against the university's announcement": "日程は大学の告知で確認済み",
+  "Dates checked against the organizers' call-for-papers poster": "日程は主催者の論文募集ポスターで確認済み",
+  "Dates checked against the organizers' announcement email": "日程は主催者の案内メールで確認済み",
+  "Dates checked against the organizers' post": "日程は主催者の投稿で確認済み",
+  "Dates checked against the organizers' registration form": "日程は主催者の参加登録フォームで確認済み",
+  "Dates checked against documents from the organizers": "日程は主催者提供の資料で確認済み",
+  "Details marked “to be confirmed” have not yet been confirmed by the organizers.": "「確認中」の情報は、まだ主催者により確認されていません。",
+  "Please confirm dates with the organizers. Deadlines are shown in your local time zone.": "日程は主催者にご確認ください。締切はお住まいのタイムゾーンで表示しています。"
  }
 }

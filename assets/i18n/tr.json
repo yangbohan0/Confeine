@@ -1915,6 +1915,20 @@
   "AoE (Anywhere on Earth, UTC−12)": "AoE (Dünya’nın herhangi bir yerinde, UTC−12)",
   "Time (optional)": "Saat (isteğe bağlı)",
   "Time zone of the deadlines": "Son tarihlerin saat dilimi",
-  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "Bildiri çağrısında belirtilen saati ve saat dilimini girin. Saati olmayan bir tarih, seçilen saat diliminde 23:59’da kapanır. Saat dilimi belirtmeyen çağrılar genellikle AoE (UTC−12) kullanır."
+  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "Bildiri çağrısında belirtilen saati ve saat dilimini girin. Saati olmayan bir tarih, seçilen saat diliminde 23:59’da kapanır. Saat dilimi belirtmeyen çağrılar genellikle AoE (UTC−12) kullanır.",
+  "Registration or enquiries": "Kayıt veya bilgi",
+  "Registration form ↗": "Kayıt formu ↗",
+  "Not yet confirmed by the organizers": "Düzenleyiciler tarafından henüz onaylanmadı",
+  "to be confirmed": "onaylanacak",
+  "Contact the organizers": "Düzenleyicilerle iletişime geçin",
+  "Register or enquire ↗": "Kayıt olun veya bilgi alın ↗",
+  "Dates checked against the university's announcement": "Tarihler üniversitenin duyurusuyla karşılaştırıldı",
+  "Dates checked against the organizers' call-for-papers poster": "Tarihler düzenleyicilerin bildiri çağrısı afişiyle karşılaştırıldı",
+  "Dates checked against the organizers' announcement email": "Tarihler düzenleyicilerin duyuru e-postasıyla karşılaştırıldı",
+  "Dates checked against the organizers' post": "Tarihler düzenleyicilerin paylaşımıyla karşılaştırıldı",
+  "Dates checked against the organizers' registration form": "Tarihler düzenleyicilerin kayıt formuyla karşılaştırıldı",
+  "Dates checked against documents from the organizers": "Tarihler düzenleyicilerin belgeleriyle karşılaştırıldı",
+  "Details marked “to be confirmed” have not yet been confirmed by the organizers.": "“Onaylanacak” olarak işaretlenen bilgiler düzenleyiciler tarafından henüz onaylanmadı.",
+  "Please confirm dates with the organizers. Deadlines are shown in your local time zone.": "Tarihleri düzenleyicilerle teyit edin. Son tarihler yerel saat diliminizde gösterilir."
  }
 }

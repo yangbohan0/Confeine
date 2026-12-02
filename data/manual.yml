@@ -15,7 +15,13 @@
 #   rank        optional, e.g. {core: A}
 #   image       optional promotional image URL (https://...); otherwise found automatically
 #   id          optional unique id; defaults to acronym + year. Reuse an imported id (e.g. icml27) to correct it.
-#   source      the official page the facts were checked on (shown to reviewers)
+#   source      the page the facts were checked on: the official site, or a university news page, poster or PDF link
+#
+#   For conferences without an official website (common for university-run meetings):
+#   source_kind  website | news | poster | email | social | form | organizer   (what the facts were checked against)
+#   source_note  short public description, e.g. "Call-for-papers poster from the organizers, Nov 2026"
+#   contact      registration form link or the organizers' public email; shown where the website button would be
+#   unconfirmed  list of facts still to be confirmed: dates, venue, deadlines, fees
 #
 # Only add conferences whose dates you have checked on the official website.
 #

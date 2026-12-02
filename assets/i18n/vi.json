@@ -1915,6 +1915,20 @@
   "AoE (Anywhere on Earth, UTC−12)": "AoE (bất kỳ nơi nào trên Trái Đất, UTC−12)",
   "Time (optional)": "Giờ (không bắt buộc)",
   "Time zone of the deadlines": "Múi giờ của các hạn chót",
-  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "Nhập giờ và múi giờ ghi trong thông báo mời viết bài. Ngày không có giờ sẽ kết thúc lúc 23:59 theo múi giờ đã chọn. Thông báo không ghi múi giờ thường dùng AoE (UTC−12)."
+  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "Nhập giờ và múi giờ ghi trong thông báo mời viết bài. Ngày không có giờ sẽ kết thúc lúc 23:59 theo múi giờ đã chọn. Thông báo không ghi múi giờ thường dùng AoE (UTC−12).",
+  "Registration or enquiries": "Đăng ký hoặc liên hệ",
+  "Registration form ↗": "Mẫu đăng ký ↗",
+  "Not yet confirmed by the organizers": "Ban tổ chức chưa xác nhận",
+  "to be confirmed": "chờ xác nhận",
+  "Contact the organizers": "Liên hệ ban tổ chức",
+  "Register or enquire ↗": "Đăng ký hoặc hỏi thông tin ↗",
+  "Dates checked against the university's announcement": "Ngày đã được đối chiếu với thông báo của trường",
+  "Dates checked against the organizers' call-for-papers poster": "Ngày đã được đối chiếu với áp phích mời viết bài của ban tổ chức",
+  "Dates checked against the organizers' announcement email": "Ngày đã được đối chiếu với email thông báo của ban tổ chức",
+  "Dates checked against the organizers' post": "Ngày đã được đối chiếu với bài đăng của ban tổ chức",
+  "Dates checked against the organizers' registration form": "Ngày đã được đối chiếu với mẫu đăng ký của ban tổ chức",
+  "Dates checked against documents from the organizers": "Ngày đã được đối chiếu với tài liệu của ban tổ chức",
+  "Details marked “to be confirmed” have not yet been confirmed by the organizers.": "Thông tin được đánh dấu “chờ xác nhận” chưa được ban tổ chức xác nhận.",
+  "Please confirm dates with the organizers. Deadlines are shown in your local time zone.": "Vui lòng xác nhận ngày với ban tổ chức. Hạn chót được hiển thị theo múi giờ địa phương của bạn."
  }
 }

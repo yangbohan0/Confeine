@@ -239,8 +239,9 @@ function install(h) {
       const existing = q("SELECT id FROM series WHERE key = ?").get(key);
       const seriesId = existing ? existing.id : registry.createSeries(db, { key, acronym: d.acronym, name: d.name, organizer: d.organizer,
         website: d.link, field: d.field, sub: d.sub, origin: "submission" });
+      // Without a website the listing rests on the organizers' own documents, which reviewers checked.
       confId = registry.saveEdition(db, seriesId, { id: "sub" + row.id, start: d.start, end: d.end, city: d.city, country: d.country, mode: d.mode,
-        link: d.link, image: d.image, deadlines: deadlineList(d) }, "submission");
+        link: d.link, image: d.image, deadlines: deadlineList(d), notice: d.link ? undefined : { kind: "organizer", contact: d.reg_link || "" } }, "submission");
     }
     touchRegistry();
     saveDetails(confId, d, row.user_id);

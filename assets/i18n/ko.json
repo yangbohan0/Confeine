@@ -1915,6 +1915,20 @@
   "AoE (Anywhere on Earth, UTC−12)": "AoE(지구상 어디서나, UTC−12)",
   "Time (optional)": "시간(선택)",
   "Time zone of the deadlines": "마감 시간대",
-  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "논문 모집 공고에 나온 시간과 시간대를 입력하세요. 시간이 없는 날짜는 선택한 시간대의 23:59에 마감됩니다. 시간대를 밝히지 않은 공고는 대개 AoE(UTC−12)를 사용합니다."
+  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "논문 모집 공고에 나온 시간과 시간대를 입력하세요. 시간이 없는 날짜는 선택한 시간대의 23:59에 마감됩니다. 시간대를 밝히지 않은 공고는 대개 AoE(UTC−12)를 사용합니다.",
+  "Registration or enquiries": "등록 또는 문의",
+  "Registration form ↗": "등록 양식 ↗",
+  "Not yet confirmed by the organizers": "주최 측 확인 대기 중",
+  "to be confirmed": "확인 예정",
+  "Contact the organizers": "주최 측에 문의",
+  "Register or enquire ↗": "등록 또는 문의 ↗",
+  "Dates checked against the university's announcement": "대학 공지와 날짜를 대조했습니다",
+  "Dates checked against the organizers' call-for-papers poster": "주최 측 논문 모집 포스터와 날짜를 대조했습니다",
+  "Dates checked against the organizers' announcement email": "주최 측 안내 이메일과 날짜를 대조했습니다",
+  "Dates checked against the organizers' post": "주최 측 게시물과 날짜를 대조했습니다",
+  "Dates checked against the organizers' registration form": "주최 측 등록 양식과 날짜를 대조했습니다",
+  "Dates checked against documents from the organizers": "주최 측 자료와 날짜를 대조했습니다",
+  "Details marked “to be confirmed” have not yet been confirmed by the organizers.": "'확인 예정'으로 표시된 정보는 아직 주최 측이 확인하지 않았습니다.",
+  "Please confirm dates with the organizers. Deadlines are shown in your local time zone.": "날짜는 주최 측에 확인해 주세요. 마감은 현지 시간대로 표시됩니다."
  }
 }

@@ -1915,6 +1915,20 @@
   "AoE (Anywhere on Earth, UTC−12)": "AoE (ที่ใดก็ได้บนโลก, UTC−12)",
   "Time (optional)": "เวลา (ไม่บังคับ)",
   "Time zone of the deadlines": "เขตเวลาของกำหนดส่ง",
-  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "ป้อนเวลาและเขตเวลาตามประกาศรับบทความ วันที่ที่ไม่มีเวลาจะปิดรับเวลา 23:59 ตามเขตเวลาที่เลือก ประกาศที่ไม่ระบุเขตเวลามักใช้ AoE (UTC−12)"
+  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "ป้อนเวลาและเขตเวลาตามประกาศรับบทความ วันที่ที่ไม่มีเวลาจะปิดรับเวลา 23:59 ตามเขตเวลาที่เลือก ประกาศที่ไม่ระบุเขตเวลามักใช้ AoE (UTC−12)",
+  "Registration or enquiries": "ลงทะเบียนหรือสอบถาม",
+  "Registration form ↗": "แบบฟอร์มลงทะเบียน ↗",
+  "Not yet confirmed by the organizers": "ผู้จัดงานยังไม่ยืนยัน",
+  "to be confirmed": "รอยืนยัน",
+  "Contact the organizers": "ติดต่อผู้จัดงาน",
+  "Register or enquire ↗": "ลงทะเบียนหรือสอบถาม ↗",
+  "Dates checked against the university's announcement": "ตรวจสอบวันที่กับประกาศของมหาวิทยาลัยแล้ว",
+  "Dates checked against the organizers' call-for-papers poster": "ตรวจสอบวันที่กับโปสเตอร์ประกาศรับบทความของผู้จัดงานแล้ว",
+  "Dates checked against the organizers' announcement email": "ตรวจสอบวันที่กับอีเมลประกาศของผู้จัดงานแล้ว",
+  "Dates checked against the organizers' post": "ตรวจสอบวันที่กับโพสต์ของผู้จัดงานแล้ว",
+  "Dates checked against the organizers' registration form": "ตรวจสอบวันที่กับแบบฟอร์มลงทะเบียนของผู้จัดงานแล้ว",
+  "Dates checked against documents from the organizers": "ตรวจสอบวันที่กับเอกสารจากผู้จัดงานแล้ว",
+  "Details marked “to be confirmed” have not yet been confirmed by the organizers.": "ข้อมูลที่ระบุว่า “รอยืนยัน” ยังไม่ได้รับการยืนยันจากผู้จัดงาน",
+  "Please confirm dates with the organizers. Deadlines are shown in your local time zone.": "โปรดยืนยันวันที่กับผู้จัดงาน กำหนดส่งแสดงตามเขตเวลาท้องถิ่นของคุณ"
  }
 }

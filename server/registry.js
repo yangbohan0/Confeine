@@ -138,6 +138,25 @@ function websiteFromLink(link) {
 
 function ensure(db) {
   db.exec(SCHEMA);
+  // Where the facts of an edition come from when there is no official website (a poster, an email, a news page),
+  // which of them are still unconfirmed, and how to register or reach the organizers. See cleanNotice.
+  if (!db.prepare("PRAGMA table_info(editions)").all().some((c) => c.name === "notice")) db.exec("ALTER TABLE editions ADD COLUMN notice TEXT NOT NULL DEFAULT '{}'");
+}
+
+const SOURCE_KINDS = ["website", "news", "poster", "email", "social", "form", "organizer"];
+const UNCONFIRMED = ["dates", "venue", "deadlines", "fees"];
+// { kind, note, contact, unconfirmed: [...] } with only known values; {} when there is nothing to say.
+function cleanNotice(n) {
+  if (!n || typeof n !== "object") return {};
+  const out = {};
+  if (SOURCE_KINDS.includes(n.kind)) out.kind = n.kind;
+  const note = String(n.note || "").trim().slice(0, 200);
+  if (note) out.note = note;
+  const contact = String(n.contact || "").trim().slice(0, 300);
+  if (/^https?:\/\/[^\s]+$/i.test(contact) || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) out.contact = contact;
+  const un = (Array.isArray(n.unconfirmed) ? n.unconfirmed : String(n.unconfirmed || "").split(",")).map((x) => String(x).trim()).filter((x) => UNCONFIRMED.includes(x));
+  if (un.length) out.unconfirmed = [...new Set(un)];
+  return out;
 }
 
 /* ---------------------------------------------------------------- import */
@@ -151,9 +170,9 @@ function importBuild(db, data) {
                                 field = ?, sub = ?, rank = ?, updated_at = ? WHERE id = ? AND locked = 0`);
   const getEdition = db.prepare("SELECT id, locked FROM editions WHERE id = ?");
   const insEdition = db.prepare(`INSERT INTO editions (id, series_id, year, start, end, date_text, place_text, city, country, mode, link, image,
-                                 deadlines, origin, verified_at, verified_source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+                                 deadlines, origin, verified_at, verified_source, notice) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const updEdition = db.prepare(`UPDATE editions SET series_id = ?, year = ?, start = ?, end = ?, date_text = ?, place_text = ?, city = ?, country = ?,
-                                 mode = ?, link = ?, image = ?, deadlines = ?, verified_source = COALESCE(?, verified_source), updated_at = ? WHERE id = ?`);
+                                 mode = ?, link = ?, image = ?, deadlines = ?, verified_source = COALESCE(?, verified_source), notice = ?, updated_at = ? WHERE id = ?`);
   const counts = { series: 0, editions: 0, updated: 0, locked: 0 };
   db.exec("BEGIN");
   try {
@@ -174,12 +193,12 @@ function importBuild(db, data) {
       const args = [c.start, c.end, c.dateText || "", c.placeText || "", c.city || null, c.country || null, c.mode || "in-person",
         c.link || null, c.image || null, JSON.stringify(c.deadlines || [])];
       if (!e) {
-        insEdition.run(c.id, s.id, c.year, ...args, "import:" + (c.source || "build"), c.verifiedAt ? now() : null, c.verifiedAt || null);
+        insEdition.run(c.id, s.id, c.year, ...args, "import:" + (c.source || "build"), c.verifiedAt ? now() : null, c.verifiedAt || null, JSON.stringify(cleanNotice(c.notice)));
         counts.editions++;
       } else if (e.locked) {
         counts.locked++;
       } else {
-        updEdition.run(s.id, c.year, ...args, c.verifiedAt || null, now(), c.id);
+        updEdition.run(s.id, c.year, ...args, c.verifiedAt || null, JSON.stringify(cleanNotice(c.notice)), now(), c.id);
         counts.updated++;
       }
     }
@@ -206,6 +225,7 @@ function listConferences(db, sinceDay) {
     start: r.start, end: r.end, dateText: r.date_text, placeText: r.place_text, city: r.city, country: r.country,
     mode: r.mode, link: r.link, image: r.image, deadlines: parseJson(r.deadlines, []), rank: parseJson(r.rank, {}),
     source: r.origin.replace(/^import:/, ""), verifiedAt: r.verified_source || null, verifiedOn: r.verified_at || null,
+    ...(() => { const n = cleanNotice(parseJson(r.notice, {})); return Object.keys(n).length ? { notice: n } : {}; })(),
   }));
 }
 
@@ -236,15 +256,16 @@ function saveEdition(db, seriesId, e, origin) {
   const exists = db.prepare("SELECT 1 FROM editions WHERE id = ?").get(id);
   const vals = [+e.start.slice(0, 4), e.start, e.end || e.start, e.date_text || "", [e.city, e.country].filter(Boolean).join(", "),
     e.city || null, e.country || null, e.mode || "in-person", e.link || null, e.image || null, e.deadlines ? JSON.stringify(e.deadlines) : null,
-    e.status || "confirmed", origin, e.verified_source ? now() : null, e.verified_source || null];
+    e.status || "confirmed", origin, e.verified_source ? now() : null, e.verified_source || null, e.notice ? JSON.stringify(cleanNotice(e.notice)) : null];
   if (exists) {
     db.prepare(`UPDATE editions SET year = ?, start = ?, end = ?, date_text = ?, place_text = ?, city = ?, country = ?, mode = ?, link = ?,
                 image = COALESCE(?, image), deadlines = COALESCE(?, deadlines), status = ?, origin = ?, verified_at = COALESCE(?, verified_at),
-                verified_source = COALESCE(?, verified_source), locked = 1, updated_at = ? WHERE id = ?`).run(...vals, now(), id);
+                verified_source = COALESCE(?, verified_source), notice = COALESCE(?, notice), locked = 1, updated_at = ? WHERE id = ?`).run(...vals, now(), id);
   } else {
     vals[10] = vals[10] || "[]";
+    vals[15] = vals[15] || "{}";
     db.prepare(`INSERT INTO editions (year, start, end, date_text, place_text, city, country, mode, link, image, deadlines, status, origin,
-                verified_at, verified_source, locked, id, series_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`).run(...vals, id, seriesId);
+                verified_at, verified_source, notice, locked, id, series_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`).run(...vals, id, seriesId);
   }
   return id;
 }
@@ -252,4 +273,4 @@ function saveEdition(db, seriesId, e, origin) {
 function getMeta(db, key) { const r = db.prepare("SELECT value FROM meta WHERE key = ?").get(key); return r ? r.value : null; }
 function setMeta(db, key, value) { db.prepare("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, String(value)); }
 
-module.exports = { seriesName, ensure, importBuild, listConferences, createSeries, saveEdition, uniqueEditionId, getMeta, setMeta, seriesKeyFor, slug, now, parseJson };
+module.exports = { cleanNotice, SOURCE_KINDS, UNCONFIRMED, seriesName, ensure, importBuild, listConferences, createSeries, saveEdition, uniqueEditionId, getMeta, setMeta, seriesKeyFor, slug, now, parseJson };

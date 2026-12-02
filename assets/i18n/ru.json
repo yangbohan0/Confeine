@@ -1915,6 +1915,20 @@
   "AoE (Anywhere on Earth, UTC−12)": "AoE (в любой точке Земли, UTC−12)",
   "Time (optional)": "Время (необязательно)",
   "Time zone of the deadlines": "Часовой пояс сроков",
-  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "Укажите время и часовой пояс из объявления о приёме работ. Дата без времени истекает в 23:59 по выбранному поясу. Если пояс не указан, обычно используется AoE (UTC−12)."
+  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "Укажите время и часовой пояс из объявления о приёме работ. Дата без времени истекает в 23:59 по выбранному поясу. Если пояс не указан, обычно используется AoE (UTC−12).",
+  "Registration or enquiries": "Регистрация или вопросы",
+  "Registration form ↗": "Форма регистрации ↗",
+  "Not yet confirmed by the organizers": "Ещё не подтверждено организаторами",
+  "to be confirmed": "уточняется",
+  "Contact the organizers": "Связаться с организаторами",
+  "Register or enquire ↗": "Зарегистрироваться или задать вопрос ↗",
+  "Dates checked against the university's announcement": "Даты сверены с объявлением университета",
+  "Dates checked against the organizers' call-for-papers poster": "Даты сверены с плакатом-приглашением организаторов",
+  "Dates checked against the organizers' announcement email": "Даты сверены с письмом-объявлением организаторов",
+  "Dates checked against the organizers' post": "Даты сверены с публикацией организаторов",
+  "Dates checked against the organizers' registration form": "Даты сверены с формой регистрации организаторов",
+  "Dates checked against documents from the organizers": "Даты сверены с документами организаторов",
+  "Details marked “to be confirmed” have not yet been confirmed by the organizers.": "Сведения с пометкой «уточняется» ещё не подтверждены организаторами.",
+  "Please confirm dates with the organizers. Deadlines are shown in your local time zone.": "Уточняйте даты у организаторов. Сроки показаны по вашему местному времени."
  }
 }

@@ -1915,6 +1915,20 @@
   "AoE (Anywhere on Earth, UTC−12)": "AoE (di mana pun di Bumi, UTC−12)",
   "Time (optional)": "Waktu (opsional)",
   "Time zone of the deadlines": "Zona waktu tenggat",
-  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "Masukkan waktu dan zona waktu yang tercantum dalam call for papers. Tanggal tanpa waktu berakhir pukul 23:59 di zona yang dipilih. Call yang tidak menyebut zona biasanya memakai AoE (UTC−12)."
+  "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).": "Masukkan waktu dan zona waktu yang tercantum dalam call for papers. Tanggal tanpa waktu berakhir pukul 23:59 di zona yang dipilih. Call yang tidak menyebut zona biasanya memakai AoE (UTC−12).",
+  "Registration or enquiries": "Pendaftaran atau pertanyaan",
+  "Registration form ↗": "Formulir pendaftaran ↗",
+  "Not yet confirmed by the organizers": "Belum dikonfirmasi oleh panitia",
+  "to be confirmed": "belum dikonfirmasi",
+  "Contact the organizers": "Hubungi panitia",
+  "Register or enquire ↗": "Daftar atau bertanya ↗",
+  "Dates checked against the university's announcement": "Tanggal dicocokkan dengan pengumuman universitas",
+  "Dates checked against the organizers' call-for-papers poster": "Tanggal dicocokkan dengan poster call for papers dari panitia",
+  "Dates checked against the organizers' announcement email": "Tanggal dicocokkan dengan e-mail pengumuman panitia",
+  "Dates checked against the organizers' post": "Tanggal dicocokkan dengan unggahan panitia",
+  "Dates checked against the organizers' registration form": "Tanggal dicocokkan dengan formulir pendaftaran panitia",
+  "Dates checked against documents from the organizers": "Tanggal dicocokkan dengan dokumen dari panitia",
+  "Details marked “to be confirmed” have not yet been confirmed by the organizers.": "Informasi bertanda “belum dikonfirmasi” belum dikonfirmasi oleh panitia.",
+  "Please confirm dates with the organizers. Deadlines are shown in your local time zone.": "Mohon konfirmasi tanggal kepada panitia. Tenggat ditampilkan dalam zona waktu lokal Anda."
  }
 }

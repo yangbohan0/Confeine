@@ -270,13 +270,15 @@
     return '<section class="panel about-panel" data-sec="about" data-w="overview"><div class="panel-head"><h2>' + esc(L("会议简介", "About this conference")) + '</h2><span id="about-badge"></span></div>' +
       '<p class="about-lead">' + esc(lead) + '</p><div id="about-more"></div>' +
       '<dl class="about-facts">' +
-      fact(L("日期", "Dates"), esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + ' <span class="muted">' + esc(CN.Lp(days, "共 {n} 天", "{n} day", "{n} days")) + "</span>") +
-      fact(L("地点", "Location"), esc(where) + (map ? ' <a class="muted" href="' + esc(map) + '" target="_blank" rel="noopener">' + esc(L("地图 ↗", "Map ↗")) + "</a>" : "")) +
+      fact(L("日期", "Dates"), esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + ' <span class="muted">' + esc(CN.Lp(days, "共 {n} 天", "{n} day", "{n} days")) + "</span>" + tbc(c, "dates")) +
+      fact(L("地点", "Location"), esc(where) + tbc(c, "venue") + (map ? ' <a class="muted" href="' + esc(map) + '" target="_blank" rel="noopener">' + esc(L("地图 ↗", "Map ↗")) + "</a>" : "")) +
       fact(L("形式", "Format"), esc(MODE(c.mode))) +
       fact(L("领域", "Field"), esc(field)) +
       fact(L("评级", "Ranking"), ranks.length ? CN.rankChips(c) : "") +
       fact(L("主办方", "Organizer"), c.organizer ? esc(c.organizer) : "") +
       fact(L("官网", "Website"), host ? '<a class="gate-link" href="' + esc(link) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(host) + " ↗</a>" : "") +
+      fact(L("报名 / 联系", "Registration or enquiries"), !host && contactHref(c) ? '<a class="gate-link" href="' + esc(contactHref(c)) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" +
+        esc(/^mailto:/.test(contactHref(c)) ? noticeOf(c).contact : L("报名表单 ↗", "Registration form ↗")) + "</a>" : "") +
       '</dl><div id="about-org"></div></section>';
   }
   // What the organizers wrote about their conference (server/organizers.js), filled in once the page's details arrive.
@@ -353,12 +355,35 @@
   }
   function shortDay(ms) { var d = new Date(ms); return CN.intl ? CN.dateStr(d, "ymd") : CN.lang === "zh" ? d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日" : d.getDate() + " " + CN.MON[d.getMonth()] + " " + d.getFullYear(); }
   // In the header, under the conference dates: the submission deadline, so nobody mistakes one for the other.
+  /* Conferences without an official website (often university-run): the facts come from a poster, an email or a news page,
+     some may still be unconfirmed, and a registration form or the organizers' email stands in for the website. */
+  function noticeOf(c) { return c.notice || {}; }
+  function unconfirmed(c, what) { return (noticeOf(c).unconfirmed || []).indexOf(what) >= 0; }
+  function tbc(c, what) { return unconfirmed(c, what) ? ' <span class="tbc" title="' + esc(L("该信息尚待主办方确认", "Not yet confirmed by the organizers")) + '">' + esc(L("待确认", "to be confirmed")) + "</span>" : ""; }
+  function contactHref(c) {
+    var x = noticeOf(c).contact || "";
+    return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x) ? "mailto:" + x : CN.safeUrl(x) || "";
+  }
+  function contactLabel(c) {
+    return /^mailto:/.test(contactHref(c)) ? L("联系主办方", "Contact the organizers") : L("报名 / 联系 ↗", "Register or enquire ↗");
+  }
+  function sourceLine(c) {
+    var n = noticeOf(c), src = c.verifiedAt && CN.safeUrl(c.verifiedAt);
+    var by = { news: L("日期已与学校发布的会议消息核对", "Dates checked against the university's announcement"), poster: L("日期已与主办方征稿海报核对", "Dates checked against the organizers' call-for-papers poster"),
+      email: L("日期已与主办方通知邮件核对", "Dates checked against the organizers' announcement email"), social: L("日期已与主办方发布的消息核对", "Dates checked against the organizers' post"),
+      form: L("日期已与主办方报名表单核对", "Dates checked against the organizers' registration form"), organizer: L("日期已与主办方提供的材料核对", "Dates checked against documents from the organizers") }[n.kind];
+    if (!by && !src) return "";
+    return '<p class="ok-line small">✓ ' + esc(by || L("日期已与官网核对", "Dates verified against the official website")) + (c.verifiedOn ? esc(L("（{date}）", " ({date})", { date: c.verifiedOn.slice(0, 10) })) : "") +
+      (src ? ' <a href="' + esc(src) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("来源", "source")) + "</a>" : "") + "</p>" +
+      (n.note ? '<p class="small">' + esc(n.note) + "</p>" : "") +
+      ((n.unconfirmed || []).length ? '<p class="small">' + esc(L("标有“待确认”的信息尚待主办方确认，请留意更新。", "Details marked “to be confirmed” have not yet been confirmed by the organizers.")) + "</p>" : "");
+  }
   function submissionLine(c) {
     var d = nextSubmission(c);
     var open = (c.deadlines || []).filter(function (x) { return CN.dl.category(x.type) === "open" && Date.parse(x.utc) > CN.nowMs; })[0];
     if (!d && !open) return "";
         return '<p class="conf-due">' + (open ? "<span>" + esc(L("投稿开放 ", "Submissions open ") + shortDay(Date.parse(open.utc))) + "</span>" : "") +
-      (d ? "<span><b>" + esc(CN.dl.label(d.type) + L("：", ": ") + shortDay(Date.parse(d.utc))) + "</b>" + esc(" · " + CN.dl.leftText(Date.parse(d.utc))) + "</span>" : "") + "</p>";
+      (d ? "<span><b>" + esc(CN.dl.label(d.type) + L("：", ": ") + shortDay(Date.parse(d.utc))) + "</b>" + esc(" · " + CN.dl.leftText(Date.parse(d.utc))) + tbc(c, "deadlines") + "</span>" : "") + "</p>";
   }
 
   CN.views.conf = function (view, query, id) {
@@ -397,7 +422,7 @@
       (c._status === "live" ? '<span class="live-pill">' + esc(L("正在召开", "In session")) + "</span>" : c._status === "past" ? '<span class="chip light">' + esc(L("已结束", "Ended")) + "</span>" : "") + "</div>" +
       "<h1>" + esc(c.acronym + " " + c.year) + '</h1><p class="conf-full">' + esc(c.name) + "</p>" +
       (c.organizer ? '<p class="conf-org">' + esc(L("主办方：", "Organized by ") + c.organizer) + "</p>" : "") +
-      '<p class="conf-when">' + esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) +
+      '<p class="conf-when">' + esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + tbc(c, "dates") + '<span class="sep">·</span>' + CN.PIN + esc(CN.placeText(c)) + tbc(c, "venue") +
       (c.mode === "hybrid" ? '<span class="sep">·</span>' + esc(L("线上线下结合", "Hybrid")) : "") + "</p>" +
       submissionLine(c) +
       '<div class="conf-actions" id="att-actions"></div><p class="att-note" id="att-note" hidden></p></div></section>' +
@@ -431,12 +456,12 @@
       "</div>" +
       '<aside class="conf-side">' +
       '<section class="panel" data-sec="people" data-w="overview trip discuss"><div class="panel-head"><h2>' + esc(L("参会学者", "Attendees")) + '</h2><span class="muted small" id="going-count"></span></div><div id="attendees"></div></section>' +
-      '<section class="panel muted small" data-sec="about" data-w="overview">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已与官网核对", "Dates verified against the official website")) + (c.verifiedOn ? esc(L("（{date}）", " ({date})", { date: c.verifiedOn.slice(0, 10) })) : "") +
-        ' <a href="' + esc(c.verifiedAt) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("来源", "source")) + "</a></p>" : "") +
+      '<section class="panel muted small" data-sec="about" data-w="overview">' + sourceLine(c) +
       (c.imageCredit ? creditLine(c.imageCredit) : "") +
       (c.source === "inspire" ? "<p>" + esc(L("来自 INSPIRE-HEP 公开会议库（CC0），经 Confeine 审核后收录。", "Listed in the INSPIRE-HEP conference database (CC0) and reviewed by Confeine.")) + "</p>" : "") +
       (c.source === "submission" ? "<p>" + esc(L("由学者或主办方提交，经 Confeine 审核后收录。", "Submitted by a scholar or organizer and reviewed by Confeine.")) + "</p>" : "") +
-      "<p>" + esc(L("日期及截止时间请以官网为准；截止时间已按您所在时区显示。", "Please confirm dates on the official website. Deadlines are shown in your local time zone.")) + "</p>" +
+      "<p>" + esc(link || !noticeOf(c).kind ? L("日期及截止时间请以官网为准；截止时间已按您所在时区显示。", "Please confirm dates on the official website. Deadlines are shown in your local time zone.") :
+        L("日期及截止时间请以主办方通知为准；截止时间已按您所在时区显示。", "Please confirm dates with the organizers. Deadlines are shown in your local time zone.")) + "</p>" +
       (CN.APP ? "" : '<p><button type="button" class="linkbtn" id="ics"' + CN.gate("calendar") + ">" + esc(L("添加到我的日历", "Add to my calendar")) + "</button></p>") + "</section>" +
       (canTrip ? tripTeaser(c) : "") +
       "</aside></div>";
@@ -491,13 +516,15 @@
         '<button class="btn sun' + (mine === "going" ? " on" : "") + '" data-attend="going">' + esc(mine === "going" ? L("✓ 我会参加", "✓ Attending") : L("我会参加", "I will attend")) + "</button>" +
         // "I'm going" includes "interested".
         '<button class="btn glass' + (mine ? " on" : "") + '" data-attend="interested">' + esc(mine ? L("✓ 感兴趣", "✓ Interested") : L("感兴趣", "Interested")) + "</button>" +
-        (link ? '<a class="btn glass" href="' + esc(link) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("官网 ↗", "Website ↗")) + "</a>" : "") +
+        (link ? '<a class="btn glass" href="' + esc(link) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("官网 ↗", "Website ↗")) + "</a>" :
+          contactHref(c) ? '<a class="btn glass" href="' + esc(contactHref(c)) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(contactLabel(c)) + "</a>" : "") +
         (c._status !== "past" ? '<button class="btn glass" data-invite-open>' + esc(L("＋ 邀请同行", "+ Invite colleagues")) + "</button>" : "");
       // "I will attend" is a plan shared on Confeine, not a registration with the organizers: say so where it is set.
       var note = $("#att-note");
       note.hidden = mine !== "going" || c._status === "past";
       note.innerHTML = note.hidden ? "" : esc(L("这表示您计划参加，仅在 Confeine 上显示，并非主办方的正式注册。", "This shows colleagues on Confeine that you plan to attend. It is not a registration with the organizers.")) +
-        (link ? ' <a href="' + esc(link) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("前往官网注册 ↗", "Register on the official website ↗")) + "</a>" : "");
+        (link ? ' <a href="' + esc(link) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("前往官网注册 ↗", "Register on the official website ↗")) + "</a>" :
+          contactHref(c) ? ' <a href="' + esc(contactHref(c)) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(contactLabel(c)) + "</a>" : "");
     }
     // My 师门 (advisors, students, 同门) and friends who are going or interested, shown above the list,
     // with a one-tap "I'll go too" and a way into their travel group.
