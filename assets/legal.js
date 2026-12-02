@@ -5,8 +5,9 @@
   var CN = window.CN, L = CN.L, esc = CN.esc;
   var UPDATED = "2026-11-29";
   var OPERATOR = "[Company name], [registered address]";
-  var CONTACT = "privacy@confeine.com";
+  var CONTACT = "support@confeine.com"; // replaced by the configured address (CONTACT_EMAIL) when the pages render
 
+  function contact() { return (CN.config && CN.config.contact) || CONTACT; }
   function page(view, title, sections) {
     view.innerHTML = '<div class="wrap page narrow legal"><div class="page-head"><h1>' + esc(title) + '</h1><p class="muted small">' +
       esc(L("最近更新：", "Last updated: ") + UPDATED) + "</p></div>" + sections.map(function (s) {
@@ -49,23 +50,30 @@
       [L("8. 免责与适用法律", "8. Liability and governing law"), [
         L("Confeine 按“现状”提供。在法律允许的范围内，我们不对因使用平台造成的间接损失负责。本协议适用 [适用法律] 法律。",
           "Confeine is provided as is. To the extent the law allows, we are not liable for indirect losses from using the service. These terms are governed by the laws of [jurisdiction]."),
-        L("联系我们：" + CONTACT, "Contact: " + CONTACT),
+        L("联系我们：" + contact(), "Contact: " + contact()),
       ]],
     ]);
   };
 
   CN.views.support = function (view) {
     page(view, L("帮助与支持", "Help & support"), [
-      [L("联系我们", "Contact us"), [
-        L("任何问题、建议或合作，请发邮件到 support@confeine.com，我们会在两个工作日内回复。", "For questions, feedback or partnerships, email support@confeine.com. We reply within two working days."),
-      ]],
       [L("常见问题", "Common questions"), [
-        L("会议信息不准确？在会议页面点“会议官网”核对后，发邮件告诉我们，或在“提交会议”里提交更正。", "Conference details wrong? Check the official website from the conference page and email us, or send a correction through \u201cSubmit a conference\u201d."),
+        L("会议信息不准确？请在会议页面点“会议官网”核对后，通过“意见反馈”告知我们；主办方也可以在“主办方登记会议”中提交更正。", "Conference details incorrect? Please check the official website from the conference page and let us know through \u201cSend feedback\u201d. Organizers can also submit a correction under \u201cFor organizers\u201d."),
         L("怎么举报或拉黑？在对方的主页、消息、照片或结伴小组上点“举报”或“拉黑”。我们会在 24 小时内处理。", "To report or block, use \u201cReport\u201d or \u201cBlock\u201d on a profile, message, photo or travel group. We review reports within 24 hours."),
         L("怎么注销账号？进入“我” → “编辑资料”，在页面底部“注销账号”。", "To delete your account, go to Me → Edit profile and use \u201cDelete account\u201d at the bottom."),
         L("学术指标从哪里来？从 OpenAlex 开放学术数据库导入，可在“编辑资料”中重新同步。", "Where do the metrics come from? They are imported from the OpenAlex open database; you can sync again from Edit profile."),
       ]],
     ]);
+    // Contact first: the feedback form (and the public address once CONTACT_EMAIL is set).
+    var contact = (CN.config && CN.config.contact) || "";
+    var box = document.createElement("section");
+    box.className = "panel support-contact";
+    box.innerHTML = "<h2>" + esc(L("联系我们", "Contact us")) + "</h2><p>" + esc(L("遇到问题、有改进建议或其他事宜，请通过意见反馈告诉我们，可附上截图。我们会阅读每一条留言，如需回复将通过邮件联系您。",
+      "If something does not work, you have a suggestion or anything else to raise, please send us feedback; you may attach a screenshot. We read every message and reply by email where needed.")) + "</p>" +
+      (contact ? '<p class="small">' + esc(L("邮箱：", "Email: ")) + '<a href="mailto:' + esc(contact) + '">' + esc(contact) + "</a></p>" : "") +
+      '<div class="row-actions"><a class="btn sun" href="#/feedback?kind=problem">' + esc(L("报告问题", "Report a problem")) + '</a><a class="btn ghost" href="#/feedback?kind=suggestion">' + esc(L("提出建议", "Suggest an improvement")) + '</a><a class="btn ghost" href="#/about">' + esc(L("关于 Confeine", "About Confeine")) + "</a></div>";
+    var head = view.querySelector(".page-head");
+    head.parentNode.insertBefore(box, head.nextSibling);
   };
 
   CN.views.privacy = function (view) {
@@ -101,8 +109,8 @@
           "We measure use of the site ourselves, without third-party analytics. Visits are counted once a day using an anonymous identifier that changes daily and is deleted the next day. We keep only daily totals (such as the number of visitors, the domain of the referring site and the number of registrations), never IP addresses, and do not use them to identify anyone."),
       ]],
       [L("您的权利", "Your rights"), [
-        L("根据马来西亚《个人数据保护法》、欧盟 GDPR 等适用法律，您有权访问、更正、导出和删除您的个人数据，也可以反对某些处理。请联系 " + CONTACT + "。",
-          "Under applicable laws, including Malaysia's Personal Data Protection Act and the EU GDPR, you can access, correct, export and delete your personal data, and object to some processing. Contact " + CONTACT + "."),
+        L("根据马来西亚《个人数据保护法》、欧盟 GDPR 等适用法律，您有权访问、更正、导出和删除您的个人数据，也可以反对某些处理。请联系 " + contact() + "。",
+          "Under applicable laws, including Malaysia's Personal Data Protection Act and the EU GDPR, you can access, correct, export and delete your personal data, and object to some processing. Contact " + contact() + "."),
         L("数据控制者：" + OPERATOR + "。", "Data controller: " + OPERATOR + "."),
       ]],
     ]);

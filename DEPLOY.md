@@ -122,6 +122,17 @@ sudo chown -R confeine:confeine /var/lib/confeine && sudo systemctl start confei
 
 邮件提醒的规则：有人邀请参会、加好友、请你确认关系（含学术谱系认领）或在照片里标记你，先等 15 分钟（`EMAIL_DELAY_MINUTES`），期间在网站上处理了就不发；同一个人至少隔 6 小时（`EMAIL_GAP_HOURS`）才收下一封，中间的提醒合并成一封。每封邮件都有按类型退订和全部退订的链接，个人设置里也能开关。
 
+## 开通客服邮箱 support@confeine.com
+
+网站的“关于我们”“帮助与支持”、用户协议和隐私政策都写着 `support@confeine.com`。这个邮箱不需要单独开通邮箱服务，用域名的免费邮件转发，转到您平时用的邮箱即可。上线宣传前请先设置好，否则用户发来的邮件会被退回。
+
+- **域名用 Cloudflare 解析时**：Cloudflare 控制台 → 域名 confeine.com → Email → Email Routing → 开启，按提示自动添加 MX 和 TXT 记录；在 Destination addresses 里添加并验证您自己的邮箱；在 Routing rules 里新建 `support@confeine.com` → 转发到该邮箱。
+- **用阿里云或其他注册商解析时**：在注册商的“邮件转发 / Email Forwarding”里添加 `support` → 您的邮箱（多数注册商免费）。没有这个功能的话，可以把域名的 DNS 交给 Cloudflare（免费）再按上面操作。
+- 设置好后，从另一个邮箱给 `support@confeine.com` 发一封测试邮件，确认能收到。
+- 回复用户时，如果希望对方看到的发件人也是 support@confeine.com：Gmail → 设置 → 账号和导入 → “用这个地址发送邮件”，SMTP 填上面“开通邮件”里发信服务的账号（可选）。
+- 想换成别的地址，在 `/etc/confeine.env` 加 `CONTACT_EMAIL=新地址` 后重启；设为 `off` 则页面只显示意见反馈表单。
+- 用户在网站上提交的“意见反馈”另外会出现在数据中心“用户反馈”标签，配置好发信后也会发到 `ADMIN_EMAILS`（或 `FEEDBACK_EMAIL`）。
+
 ## 可选功能
 
 - **自动识别（主办方上传会议材料 → 预填登记表、纸质日程照片 → 日程、发票收据 → 金额日期）**：在 `/etc/confeine.env` 加 `ANTHROPIC_API_KEY=你的密钥`（在 console.anthropic.com 创建；可选 `AI_MODEL`，默认 `claude-opus-5-5`），然后重启。不设置时网站照常运行：主办方直接填写表格，上传日程的入口不显示，文件需要手动填写金额。上传的文件只发给识别服务读取，不用于其他用途

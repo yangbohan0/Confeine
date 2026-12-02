@@ -968,7 +968,7 @@
           item("#/collab", L("企业合作邀请", "Industry collaboration"), pend.collab ? L(pend.collab + " 项待回复", pend.collab + " to answer") : ""),
           item("#/consulting", L("付费咨询", "Paid consultations"), pend.consult ? L(pend.consult + " 项待处理", pend.consult + " to handle") : ""), item("#/consults", L("我预约的咨询", "My bookings"))] : [])) +
         grp(L("设置", "Settings"), Object.keys(ME_PARTS).map(function (k) { return item("#/me?part=" + k, L(ME_PARTS[k][0], ME_PARTS[k][1])); })) +
-        grp("", [item("#/rank", L("学者排行榜", "Leaderboard")), item("#/organizers", L("主办方登记会议", "For organizers")), item("#/support", L("帮助与支持", "Help & support")),
+        grp("", [item("#/rank", L("学者排行榜", "Leaderboard")), item("#/organizers", L("主办方登记会议", "For organizers")), item("#/support", L("帮助与支持", "Help & support")), item("#/feedback", L("意见反馈", "Send feedback")), item("#/about", L("关于 Confeine", "About Confeine")),
           '<button type="button" class="m-li" data-mlang="1"><span>' + esc(L("语言", "Language")) + "</span><em>" + (CN.lang === "zh" ? "中文" : "English") + '</em><i aria-hidden="true">›</i></button>',
           '<button type="button" class="m-li danger" data-mout="1"><span>' + esc(L("退出登录", "Sign out")) + "</span></button>"]) + "</div>";
       view.addEventListener("click", function (e) {

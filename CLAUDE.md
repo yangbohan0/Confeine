@@ -41,6 +41,8 @@ server/records.js      参会档案：报告认领（姓名一致且账号已验
 server/industry.js     企业合作：机构账号（营业执照人工认证、paid_until 付费期和每月邀请配额由数据中心手工设置，尚未接支付）、学者自愿开放合作意向、合作邀请（接受后才能私信并看到工作邮箱）；机构不进学者列表，不能加好友或直接私信
 server/features.js     站点开关与月活里程碑：enterprise 开关（企业机构 + 付费咨询，默认关闭；关闭时相关页面、入口、费用说明全部隐藏，接口返回 404，数据中心“运营看板”一键开放）；月活学者里程碑（默认 500 / 1000，可在看板调整，首次达到时邮件通知 ADMIN_EMAILS）
 server/ai.js           调 Claude 读日程/收据/主办方会议材料；server/officedoc.js 读 .docx/.pptx 文字（ANTHROPIC_API_KEY，没有就关闭）；server/zip.js 无压缩 ZIP
+server/feedback.js     意见反馈：#/feedback（访客也可提交，可附截图，自动附带页面/浏览器/屏幕信息），截图私存 DATA_DIR/private/feedback，数据中心“用户反馈”标签处理，邮件发 FEEDBACK_EMAIL / ADMIN_EMAILS
+assets/about.js        关于我们 #/about（英文为主，附中文；不提企业/付费功能）和意见反馈页 #/feedback；公开客服邮箱默认 support@confeine.com（Alex 2026-12-02 定，靠域名邮件转发，见 DEPLOY.md），CONTACT_EMAIL 可改，=off 只显示反馈表单；用户协议/隐私政策也用它
 server/similarity.js   研究方向相似度；server/moderation.js 内容过滤；server/mailer.js 邮件
 assets/core.js         公共：多语言 L()、API、SSE、封面图、领域两级菜单 CN.fieldPicker
 assets/home.js         首页会议墙；assets/pages.js 其他页面（会议、学者、主页、消息、好友、邀请…）
@@ -64,7 +66,7 @@ assets/legal.js        用户协议、隐私政策、帮助页（草稿，方括
 data/                  conferences.json（生成，勿手改）、curated/*.yml、manual.yml、images.json、
                        city_images.json、blocklist.json（掠夺性会议）、moderation.json
 scripts/               build_data.py、fetch_images.py、fetch_city_images.js、demo_data.js（测试数据：add/remove/status）、demo/（示例照片和讲稿）、
-                       build_app.js、store_shots.js、version.js
+                       build_app.js、store_shots.js、version.js、brand_assets.js（logo 全套文件：网页图标、分享图、App 图标和启动画面，一处修改全部重新生成；网页顶部的 logo 在 core.js 的 CN.brandMark / CN.brandWord）
 deploy/                setup.sh（一键安装）、update.sh（更新）、backup.sh、refresh-data.sh（每周）
 tests/                 node --test：api / friends / extract / tracker / push / imgproxy / profilefill / trip
 DEPLOY.md              服务器上线手册（中文）    APP.md  上架 App Store / Google Play 手册（中文）
