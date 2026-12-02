@@ -3011,3 +3011,7 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .prog-review tr.prog-out td { background: color-mix(in srgb, var(--bad) 10%, transparent); }
 .prog-review tr.prog-out input[data-k="start"] { border-color: var(--bad); color: var(--bad); }
 .prog-tz { margin: 8px 0; max-width: 360px; }
+/* With scripts on (assets/boot.js adds .js before the first paint) the plain page is never shown: the loading mark is. */
+.ssr-boot { display: none; }
+.js .ssr-boot { display: grid; }
+.js .ssr { display: none; }

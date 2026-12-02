@@ -180,7 +180,8 @@ function createSeo({ root, conferences, details, base, now = () => Date.now() })
   const crumbs = (list) => '<nav class="ssr-crumbs" aria-label="Breadcrumb">' + list.map((x, i) => (i < list.length - 1 ? '<a href="' + x[1] + '">' + esc(x[0]) + "</a> › " : "<span>" + esc(x[0]) + "</span>")).join("") + "</nav>";
   const crumbLd = (req, list) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: list.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x[0], item: base(req) + x[1] })) });
-  const wrap = (inner) => '<div class="wrap page ssr">' + inner + "</div>";
+  // Visitors with scripts see the usual loading mark until the app replaces this (assets/boot.js, .js .ssr in style.css).
+  const wrap = (inner) => '<div class="boot ssr-boot"><span class="boot-sun"></span></div><div class="wrap page ssr">' + inner + "</div>";
   const yearSpan = (list) => {
     const ys = Array.from(new Set(list.map((c) => c.start.slice(0, 4)))).sort();
     return !ys.length ? "" : ys.length === 1 ? ys[0] : ys[0] + "–" + ys[ys.length - 1];
