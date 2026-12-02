@@ -92,7 +92,7 @@ npm run app:shots / app:version 1.0.1             # 商店截图 / 改版本号
 
 ## 部署现状（2026-11-29）
 
-- 正式网站已上线：阿里云吉隆坡服务器，Ubuntu + Caddy + systemd，代码在 `/opt/confeine`，数据在 `/var/lib/confeine`，每晚加密备份。
+- 正式网站已上线：**谷歌云** Compute Engine 虚拟机 `confeine`（新加坡 asia-southeast1-a，外网 IP 34.2.153.194），Ubuntu + Caddy + systemd，代码在 `/opt/confeine`，数据在 `/var/lib/confeine`，每晚加密备份。域名和 DNS 在阿里云（confeine.com 的 A 记录指向上述 IP）。登录服务器：谷歌云控制台 → 虚拟机实例 → confeine → SSH（网页版命令窗口）；密钥等设置在 `/etc/confeine.env`。
 - 服务器跟踪的分支是 `claude/laughing-hamilton-dx2cld`（目前仓库唯一的分支，也是默认分支）。
 - 更新正式网站：在服务器上运行 `sudo bash /opt/confeine/deploy/update.sh`（会跟随服务器当前所在的分支）。开发环境连不上服务器，更新要用户或 Codex 在服务器上执行。
 - 测试数据：`scripts/demo_data.js` 围绕今天前后的真实会议生成全功能数据（账号都是 @confeine-demo.invalid、is_demo=1、不发邮件），有真实用户的库必须加 --live；update.sh 不会运行它。
