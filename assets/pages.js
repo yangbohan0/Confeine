@@ -360,6 +360,11 @@
   };
   function confPage(view, c, id, query) {
     var link = CN.safeUrl(c.link);
+    // Search engines and link previews know this page as /conferences/<id> (server/seo.js): show that address and title.
+    if (!CN.APP && (!query || !query.toString()) && /^(#\/c\/[^?]*)?$/.test(location.hash)) {
+      if (location.pathname !== "/conferences/" + encodeURIComponent(id)) history.replaceState(history.state, "", "/conferences/" + encodeURIComponent(id));
+      document.title = c.acronym + " " + c.year + (c.name && c.name !== c.acronym ? ": " + c.name : "") + " | Confeine";
+    }
     // At the conference: the programme / my schedule and who's here / meetups have their own tabs (assets/onsite.js).
     var tab = query && CN.onsite && CN.onsite.TABS.indexOf(query.get("tab")) > 0 ? query.get("tab") : "overview";
     // "Plan your trip" is its own tab on the web: the overview is about the conference itself.
@@ -450,7 +455,7 @@
       bar.className = "guest-bar";
       bar.innerHTML = '<div class="wrap guest-bar-row"><p><b>' + esc(L("Confeine 面向学者免费开放", "Free for scholars")) + "</b> " +
         esc(L("注册后可访问会议官网、接收截稿提醒并查看参会学者。", "Register to access official websites, receive deadline reminders and view attendees.")) + "</p>" +
-        '<a class="btn sun small" href="#/register?next=' + encodeURIComponent(location.hash.slice(1) || "/") + '">' + esc(L("免费注册", "Create a free account")) + "</a>" +
+        '<a class="btn sun small" href="#/register?next=' + encodeURIComponent(CN.here()) + '">' + esc(L("免费注册", "Create a free account")) + "</a>" +
         '<button type="button" class="guest-bar-x" aria-label="' + esc(L("关闭", "Close")) + '">×</button></div>';
       view.appendChild(bar);
       bar.querySelector(".guest-bar-x").addEventListener("click", function () { CN.store("confeine.guestbar", "off"); bar.remove(); });

@@ -2903,3 +2903,16 @@ p.about-org.muted { display: block; }
 .ab-glance-foot { margin: 8px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); }
 @media (max-width: 900px) { .ab-glance { max-width: 420px; } }
 @media (max-width: 640px) { .ab-glance li { padding: 8px 0; } .ab-glance b { font-size: 1.35rem; min-width: 52px; } }
+
+/* Plain pages served at real addresses for search engines (server/seo.js); the app replaces them once it starts. */
+.ssr h1 { font-size: 1.8rem; margin: 0.4em 0 0.2em; }
+.ssr h2 { font-size: 1.15rem; margin: 1.6em 0 0.5em; }
+.ssr .ssr-crumbs { font-size: 0.85rem; color: var(--muted, #667); }
+.ssr .ssr-lead { font-size: 1.1rem; margin: 0 0 1em; }
+.ssr .ssr-list { list-style: none; padding: 0; margin: 0; }
+.ssr .ssr-list li { padding: 0.35em 0; border-bottom: 1px solid rgba(0, 0, 0, 0.06); }
+.ssr .ssr-name, .ssr .ssr-meta { color: var(--muted, #667); }
+.ssr .ssr-tags { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4em 1.2em; }
+.ssr .ssr-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.3em 1.2em; }
+.ssr .ssr-facts dt { font-weight: 600; }
+.ssr .ssr-facts dd { margin: 0; }

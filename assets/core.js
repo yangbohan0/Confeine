@@ -211,7 +211,20 @@
   // The app build sets window.CONFEINE_APP = { api: "https://confeine.com" }. The website leaves it unset.
   CN.APP = !!window.CONFEINE_APP;
   CN.API = (window.CONFEINE_APP && window.CONFEINE_APP.api) || "";
-  CN.PUBLIC_URL = CN.API || (location.origin + location.pathname);
+  CN.PUBLIC_URL = CN.API || location.origin;
+  // The website also answers real addresses for search engines (server/seo.js): /conferences/<id>,
+  // /conferences/country/<name>, /deadlines … The page they open, as a hash route ("/c/<id>"), or "".
+  CN.pathRoute = function () {
+    if (CN.APP) return "";
+    var p = location.pathname;
+    if (p === "/" || p === "/index.html") return "";
+    var m = /^\/conferences\/([^\/]+)\/?$/.exec(p);
+    if (m && m[1] !== "country" && m[1] !== "field") return "/c/" + m[1];
+    var meta = document.querySelector('meta[name="cn-route"]');
+    return meta && meta.getAttribute("data-path") === p.replace(/\/+$/, "") ? meta.getAttribute("content") : "";
+  };
+  // The current page as a route ("/c/icml2026?tab=trip"), for "come back here after signing in" links.
+  CN.here = function () { return location.hash.slice(1) || CN.pathRoute() || "/"; };
   CN.token = null; // app session token (the website uses an HttpOnly cookie instead)
   CN.plugin = function (name) {
     var C = window.Capacitor;
@@ -516,7 +529,7 @@
   CN.requireLogin = function () {
     if (CN.me) return true;
     CN.toast(L("请先登录", "Please sign in to continue"));
-    location.hash = "#/login?next=" + encodeURIComponent(location.hash.slice(1) || "/");
+    location.hash = "#/login?next=" + encodeURIComponent(CN.here());
     return false;
   };
 
@@ -561,7 +574,7 @@
 
   CN.joinPrompt = function (reason) {
     var old = document.querySelector(".join-dialog"); if (old) old.remove();
-    var next = encodeURIComponent(location.hash.slice(1) || "/");
+    var next = encodeURIComponent(CN.here());
     var head = GATE_HEAD[reason] || GATE_HEAD.link;
     var perks = [
       [L("会议官网与征稿通知", "Official websites and calls for papers"), L("直接访问会议官方网站及征稿信息", "Direct access to official conference information")],

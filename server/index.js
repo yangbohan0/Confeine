@@ -26,6 +26,7 @@ const { createPusher } = require("./push");
 const { createProfileFill, normalizeOrcid } = require("./profilefill");
 const onsiteMod = require("./onsite");
 const organizersMod = require("./organizers");
+const { createSeo } = require("./seo");
 const { createDeadlines, LEADS: CFP_LEADS, CATS: CFP_CATS, parseLead, category: dlCategory } = require("./deadlines");
 const { registerForum } = require("./forum");
 const recordsMod = require("./records");
@@ -2413,6 +2414,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     const proto = trustProxy && req.headers["x-forwarded-proto"] === "https" ? "https" : secureCookie ? "https" : "http";
     return proto + "://" + String(req.headers.host || "localhost").replace(/[^A-Za-z0-9.:[\]-]/g, "");
   }
+  // Real addresses for search engines and link previews: /conferences/<id>, listings, sitemap.xml (server/seo.js).
+  const seo = createSeo({ root: ROOT, conferences, base: siteBase, now: opts.clock ? () => opts.clock() : undefined,
+    details: (id) => organizers.publicDetails(id, null) });
   function calendarLinks(req, userId) {
     const feed = siteBase(req) + "/cal/" + deadlines.calToken(userId) + ".ics";
     const webcal = feed.replace(/^https?:/, "webcal:");
@@ -2582,17 +2586,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   }
 
   function serveStatic(req, res, pathname) {
-    if (pathname === "/" || pathname === "/index.html") {
-      // Link previews (WhatsApp, LinkedIn, WeChat…) need absolute addresses for og:url and og:image.
-      const origin = String(opts.publicUrl || process.env.PUBLIC_URL || "").replace(/\/+$/, "");
-      if (!origin) return sendFile(res, path.join(ROOT, "index.html"), "no-cache");
-      const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/(property="og:(?:url|image)" content=")\//g, `$1${origin}/`);
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
-      res.end(html);
-      return undefined;
-    }
+    // Home, conference pages, listings, sitemap.xml and robots.txt for search engines and link previews (server/seo.js).
+    if (seo.handle(req, res, pathname)) return undefined;
     if (pathname === "/favicon.ico") { res.writeHead(301, { Location: "/assets/icon.svg", "Cache-Control": "public, max-age=86400" }); res.end(); return undefined; }
-    if (pathname === "/robots.txt") { res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" }); res.end("User-agent: *\nDisallow: /api/\nDisallow: /uploads/\n"); return undefined; }
     // Plain addresses for app-store listings: privacy policy, terms and support.
     const SHORT = { "/privacy": "/#/privacy", "/terms": "/#/terms", "/support": "/#/support" };
     // Invitation links: confeine.com/j/<token> opens the invitation page.
@@ -2622,7 +2618,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'");
       if (!/\.(png|jpg|webp)$/.test(file)) res.setHeader("Content-Disposition", "attachment");
     }
-    sendFile(res, file, pathname.startsWith("/uploads/") ? "public, max-age=31536000, immutable" : "no-cache");
+    sendFile(res, file, pathname.startsWith("/uploads/") ? "public, max-age=31536000, immutable" : seo.assetCache(new URL(req.url, "http://x").search));
   }
 
   /* ---------------- request handler ---------------- */
