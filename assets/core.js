@@ -36,6 +36,11 @@
     { code: "th", name: "ไทย", en: "Thai" },
   ];
   CN.I18N = {}; // code -> { "English text": "translation" }
+  // Catalogues sit next to this script (works on /conferences/… pages and inside the app).
+  var I18N_BASE = (function () {
+    var src = document.currentScript && document.currentScript.src;
+    return src ? src.replace(/core\.js(\?.*)?$/, "i18n/") : "assets/i18n/";
+  })();
   function langInfo(code) { return CN.LANGS.find(function (x) { return x.code === code; }); }
   // "zh-TW" → "zh-Hant", "pt-BR" → "pt", "nb" → null.
   CN.matchLang = function (tag) {
@@ -75,7 +80,7 @@
   // Load the catalogue for a language (no-op for English and Simplified Chinese).
   CN.loadLang = function (code) {
     if (code === "en" || code === "zh" || CN.I18N[code]) return Promise.resolve();
-    return fetch("assets/i18n/" + code + ".json").then(function (r) { return r.ok ? r.json() : {}; })
+    return fetch(I18N_BASE + code + ".json").then(function (r) { return r.ok ? r.json() : {}; })
       .then(function (t) { CN.I18N[code] = t.strings || {}; }).catch(function () { /* English fallback */ });
   };
   CN.setLang = function (code) {
@@ -632,7 +637,7 @@
     d.className = "lang-dialog";
     var title = L("选择语言", "Choose your language");
     d.innerHTML = '<form method="dialog" class="lang-box"><div class="lang-head"><h2>' + CN.globe + "<span>" + esc(title) + "</span></h2>" +
-      (CN.ui !== "en" ? '<p class="muted small" lang="en" dir="ltr">Choose your language</p>' : "") +
+      (title !== "Choose your language" ? '<p class="muted small" lang="en" dir="ltr">Choose your language</p>' : "") +
       '<button class="lang-x" value="close" aria-label="' + esc(L("关闭", "Close")) + '">×</button></div>' +
       '<div class="lang-list" role="listbox" aria-label="' + esc(title) + '">' + CN.LANGS.map(function (x) {
         var on = x.code === CN.ui;
