@@ -37,6 +37,17 @@ after(() => { server.closeAllConnections(); server.close(); fs.rmSync(dataDir, {
 
 test("the public contact address comes from configuration", async () => {
   assert.equal((await call("guest", "GET", "/api/config")).json.contact, "hello@example.org");
+  for (const [setting, want] of [[undefined, "support@confeine.com"], ["off", ""]]) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "confeine-contact-"));
+    const saved = process.env.CONTACT_EMAIL;
+    if (setting === undefined) delete process.env.CONTACT_EMAIL; else process.env.CONTACT_EMAIL = setting;
+    const { server: s2 } = createApp({ dataDir: dir, imageProxy: false, tracker: false, emailTimer: false });
+    await new Promise((r) => s2.listen(0, "127.0.0.1", r));
+    const j = await (await fetch("http://127.0.0.1:" + s2.address().port + "/api/config")).json();
+    s2.closeAllConnections(); s2.close(); fs.rmSync(dir, { recursive: true, force: true });
+    if (saved === undefined) delete process.env.CONTACT_EMAIL; else process.env.CONTACT_EMAIL = saved;
+    assert.equal(j.contact, want);
+  }
 });
 
 test("feedback: validation, guests with a screenshot, members, admin inbox", async () => {

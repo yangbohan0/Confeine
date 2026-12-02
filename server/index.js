@@ -448,8 +448,10 @@ function createApp(opts = {}) {
   const routes = [];
   const route = (method, pattern, handler, auth) => routes.push({ method, re: new RegExp("^" + pattern + "$"), handler, auth });
 
-  // contact: the public contact address on the About page (CONTACT_EMAIL); empty until Alex sets one, then only the form shows.
-  const contactEmail = String(opts.contactEmail != null ? opts.contactEmail : process.env.CONTACT_EMAIL || "").trim();
+  // contact: the public support address on the About, Help, Terms and Privacy pages. CONTACT_EMAIL overrides it;
+  // CONTACT_EMAIL=off hides it (only the feedback form is shown).
+  const contactRaw = String(opts.contactEmail != null ? opts.contactEmail : process.env.CONTACT_EMAIL || "support@confeine.com").trim();
+  const contactEmail = /^(off|none|0)$/i.test(contactRaw) ? "" : contactRaw;
   route("GET", "/api/config", () => ({ imageProxy, features: features.flags(), contact: contactEmail }));
 
   route("POST", "/api/register", async (req, res) => {
