@@ -85,7 +85,7 @@
       '<div class="org-benefit"><h3>' + esc(L("会后的学术讨论", "Discussion after each talk")) + "</h3><p>" + esc(L("每个报告都有独立的讨论区，报告人确认身份后可以上传讲稿、回答提问，讨论在会后延续。",
         "Each talk has its own discussion thread. Speakers can confirm their talk, share slides and answer questions, so the exchange continues after the conference.")) + "</p></div></section>" +
       '<section class="org-steps"><h2>' + esc(L("登记流程", "How it works")) + '</h2><div class="org-step-row">' +
-      card("1", L("填写会议信息", "Submit the details"), L("会议简介、日期与地点、投稿时间线和官网链接；如已确定日程，可一并上传。", "An overview, dates and venue, the submission timeline and official links. If the programme is ready, you may upload it as well.")) +
+      card("1", L("上传会议材料", "Upload your documents"), L("上传征稿启事、会议手册或日程，或提供会议官网。我们将据此整理出会议信息，您只需核对。", "Upload the call for papers, brochure or programme, or give the conference website. We prepare the listing from them; you only need to check it.")) +
       card("2", L("人工审核", "Review"), L("我们将对照会议官网核实信息，审核结果会通过站内通知和邮件告知您。", "We verify the details against the official website and inform you of the outcome by notification and email.")) +
       card("3", L("发布与更新", "Publication and updates"), L("审核通过后会议即在 Confeine 展示。主办方身份经确认后，您可随时提交更新。", "Once approved, the conference appears on Confeine. When your organizing role is confirmed, you may submit updates at any time.")) +
       '</div></section><section class="panel org-find" id="org-find"><h2>' + esc(L("会议已经收录？", "Already listed?")) + '</h2><p class="muted">' +
@@ -118,18 +118,179 @@
     var loading = confId ? CN.api("GET", "/api/submissions/listed/" + encodeURIComponent(confId)).then(function (j) { return { mode: "update", data: j.data, listed: j.listed, conf: j.conf, pendingId: j.pending_id, manager: j.manager }; })
       : sid ? CN.api("GET", "/api/submissions/" + encodeURIComponent(sid)).then(function (s) {
         if (s.status !== "pending") { location.hash = "#/submit"; throw new Error("reviewed"); }
-        return { mode: s.kind === "edit" ? "update" : "new", data: s.data, conf: s.conf, pendingId: s.id, sid: s.id };
+        return { mode: s.kind === "edit" ? "update" : "new", data: s.data, conf: s.conf, pendingId: s.id, sid: s.id, docs: s.docs || [] };
       })
-      : Promise.resolve({ mode: "new", data: {} });
-    loading.then(function (st) { render(view, st); }).catch(function (e) { if (e.message !== "reviewed") view.innerHTML = '<div class="wrap page"><div class="empty"><h3>' + esc(CN.errText(e)) + "</h3></div></div>"; });
+      : query.get("manual") ? Promise.resolve({ mode: "new", data: {} })
+      : CN.api("GET", "/api/submissions/mine").then(function (j) { return { mode: "new", data: {}, start: j.ai }; });
+    loading.then(function (st) { if (st.start) start(view); else render(view, st); }).catch(function (e) { if (e.message !== "reviewed") view.innerHTML = '<div class="wrap page"><div class="empty"><h3>' + esc(CN.errText(e)) + "</h3></div></div>"; });
   };
+
+  var KIND = { pdf: "PDF", docx: "Word", pptx: "PowerPoint", image: L("图片", "Image"), text: L("文本", "Text") };
+  // The note above a form that was filled in from the organizer's documents.
+  function aiBanner(ai, docs) {
+    if (!ai) return "";
+    var failed = (ai.sources || []).filter(function (x) { return !x.ok; });
+    var n = docs.length, site = (ai.sources || []).some(function (x) { return x.ok && x.pages; });
+    var from = L((n ? n + " 份材料" : "") + (n && site ? "和" : "") + (site ? "会议官网" : "") || "您提供的文字",
+      (n ? n + (n === 1 ? " document" : " documents") : "") + (n && site ? " and " : "") + (site ? "the conference website" : "") || "the text you provided");
+    return '<section class="ai-banner"><span class="ai-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></span><div>' +
+      "<b>" + esc(L("已根据" + from + "整理出初稿", "Draft prepared from " + from)) + "</b>" +
+      "<p>" + esc(L("请逐项核对。标有“请核对”的内容在材料中不够明确，请特别留意；材料中没有的内容留空即可，审核通过后仍可补充。", "Please check each section. Items marked \u201cPlease check\u201d were unclear in the material and need particular attention. Anything the material does not cover can be left blank and added after approval.")) + "</p>" +
+      (failed.length ? '<p class="ai-failed">' + esc(L("以下内容未能读取：", "Could not be read: ") + failed.map(function (x) { return x.name; }).join(", ")) + "</p>" : "") +
+      (ai.already ? '<p class="ai-failed">' + esc(L("该会议可能已经收录：", "This conference may already be listed: ") + ai.already.acronym + " " + ai.already.year) + ' <a href="#/submit?conf=' + encodeURIComponent(ai.already.id) + '">' + esc(L("改为更新已收录的会议", "Update the existing listing instead")) + "</a></p>" : "") +
+      "</div></section>";
+  }
+  // Highlight the fields the reader was unsure about.
+  function markUnsure(fm, unsure) {
+    var CHECK = L("请核对", "Please check");
+    unsure.forEach(function (k) {
+      var el = k === "deadlines" ? fm.querySelector('[name="dl-abstract"]') : k === "fees" ? fm.querySelector(".fee-block") : k === "talks" ? fm.programme
+        : k === "field" ? fm.querySelector(".fieldpick") : fm.querySelector('[name="' + k + '"]');
+      if (!el) return;
+      var box = k === "deadlines" || k === "talks" ? el.closest(".sub-sec") : k === "fees" ? el : el.closest(".f");
+      if (!box || box.classList.contains("ai-check")) return;
+      box.classList.add("ai-check");
+      var tag = '<em class="ai-tag">' + esc(CHECK) + "</em>";
+      var head = k === "deadlines" || k === "talks" ? box.querySelector(".sub-sec-head h2") : box.querySelector("span");
+      if (head) head.insertAdjacentHTML("beforeend", " " + tag);
+    });
+  }
+
+  /* ============================================================ #/submit: start from documents */
+  var MAX_FILES = 8, MAX_BYTES = 20 * 1024 * 1024;
+  var DOC_ACCEPT = ".pdf,.docx,.pptx,.jpg,.jpeg,.png,.webp,.heic,.txt,application/pdf,image/*";
+  function fileKind(f) {
+    var n = (f.name || "").toLowerCase();
+    if (/\.pdf$/.test(n) || f.type === "application/pdf") return "PDF";
+    if (/\.docx$/.test(n)) return "Word";
+    if (/\.pptx$/.test(n)) return "PowerPoint";
+    if (/^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/.test(n)) return L("图片", "Image");
+    if (/\.(txt|csv|md)$/.test(n)) return L("文本", "Text");
+    if (/\.(doc|ppt)$/.test(n)) return "old";
+    return "";
+  }
+  function sizeText(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
+  // Phone photos are large: send at most 2400 px on the long side as JPEG (the reader does not need more).
+  function shrink(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || (file.size < 2.5 * 1048576 && !/png/.test(file.type))) return Promise.resolve(file);
+    return new Promise(function (resolve) {
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () {
+        var k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+        if (k === 1 && file.size < 2.5 * 1048576) { URL.revokeObjectURL(u); resolve(file); return; }
+        var c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u);
+        c.toBlob(function (b) { resolve(b ? new File([b], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file); }, "image/jpeg", 0.86);
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); resolve(file); };
+      img.src = u;
+    });
+  }
+
+  function start(view) {
+    var files = []; // { file, kind, state: "up" | "ok" | "bad", id, err }
+    var step = function (n, t, d) { return '<li><span class="sub-n">' + n + "</span><div><b>" + esc(t) + "</b><p>" + esc(d) + "</p></div></li>"; };
+    view.innerHTML = '<div class="wrap page sub-page sub-start"><div class="page-head"><p class="eyebrow">' + esc(L("面向会议主办方", "FOR ORGANIZERS")) + "</p><h1>" + esc(L("登记会议", "Submit a conference")) + '</h1><p class="muted">' +
+      esc(L("无需逐项填写。请上传您已有的会议材料，我们将据此整理出完整的会议信息，供您核对后提交。", "There is no need to fill in a long form. Upload the material you already have, and we will prepare the listing for you to check and submit.")) + "</p></div>" +
+      '<div class="sub-layout"><div class="sub-form" id="start-main"><section class="panel start-card" id="start-card">' +
+      '<label class="drop" id="drop"><input type="file" id="docs-in" multiple accept="' + DOC_ACCEPT + '" hidden>' +
+      '<span class="drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="m9.5 13.5 2.5-2.5 2.5 2.5"/></svg></span>' +
+      "<b>" + esc(L("上传会议材料", "Upload your conference documents")) + "</b>" +
+      '<span class="muted">' + esc(L("征稿启事、会议手册、海报或会议日程均可。将文件拖到此处，或点击选择。", "A call for papers, brochure, poster or programme. Drag the files here or click to choose them.")) + "</span>" +
+      '<span class="drop-types">PDF · Word · PowerPoint · ' + esc(L("图片或照片", "images or photos")) + " · " + esc(L("最多 8 个文件", "up to 8 files")) + "</span></label>" +
+      '<ul class="doc-list" id="doc-list"></ul>' +
+      '<label class="f wide start-link"><span>' + esc(L("会议官网（选填）", "Conference website (optional)")) + '</span><input type="url" id="start-link" placeholder="https://" autocomplete="url"><small>' +
+      esc(L("如有官网，我们也会读取其中的征稿、重要日期和注册页面。", "If there is a website, we will also read its call for papers, important dates and registration pages.")) + "</small></label>" +
+      '<details class="start-paste"><summary>' + esc(L("或粘贴文字，例如邮件中的会议通知", "Or paste text, for example a conference announcement from an email")) + '</summary><textarea id="start-text" rows="6" maxlength="20000"></textarea></details>' +
+      '<div class="sub-alert" id="start-alert" hidden></div>' +
+      '<div class="start-go"><button class="btn sun" id="start-go" type="button" disabled>' + esc(L("整理会议信息", "Prepare my listing")) + '</button><a class="linkbtn" href="#/submit?manual=1">' + esc(L("我想自己填写表格", "I prefer to fill in the form myself")) + "</a></div>" +
+      "</section></div>" +
+      '<aside class="sub-aside"><div class="panel sub-help"><h3>' + esc(L("登记流程", "How it works")) + '</h3><ol class="start-steps">' +
+      step("1", L("上传已有材料", "Upload what you have"), L("任何格式、任何语言的会议材料均可，无需另行整理。", "Documents in any common format or language; there is nothing to prepare.")) +
+      step("2", L("核对整理结果", "Check the draft"), L("约一至两分钟后，表格将自动填好。投稿截止与会议日期分开列出，请核对并修改。", "In a minute or two the form is filled in for you, with submission deadlines kept apart from the conference dates. Correct anything as needed.")) +
+      step("3", L("提交审核", "Submit for review"), L("我们核实后发布，并通过站内通知和邮件告知您。", "We verify the details, publish the listing and inform you by notification and email.")) + "</ol>" +
+      '<p class="muted small">' + esc(L("您上传的材料仅用于整理会议信息和审核，不会公开。登记会议免费。", "Your documents are used only to prepare the listing and for our review; they are not published. Listing a conference is free of charge.")) + "</p></div>" +
+      '<div class="panel" id="my-subs-box"><h3>' + esc(L("我的提交", "My submissions")) + '</h3><ul class="sub-mine" id="my-subs"><li class="muted">…</li></ul></div></aside></div></div>';
+    mySubmissions();
+
+    var list = $("#doc-list"), go = $("#start-go");
+    function draw() {
+      list.innerHTML = files.map(function (x, i) {
+        return '<li class="doc ' + x.state + '"><span class="doc-kind">' + esc(x.kind) + '</span><span class="doc-name">' + esc(x.file.name) + '<small>' +
+          esc(x.state === "up" ? L("正在上传…", "Uploading…") : x.state === "bad" ? x.err : sizeText(x.file.size)) + '</small></span><button type="button" class="linkbtn small muted" data-rm="' + i + '" aria-label="' + esc(L("移除", "Remove")) + '">✕</button></li>';
+      }).join("");
+      var busy = files.some(function (x) { return x.state === "up"; });
+      go.disabled = busy || !(files.some(function (x) { return x.state === "ok"; }) || $("#start-link").value.trim() || $("#start-text").value.trim());
+    }
+    function add(fl) {
+      Array.prototype.forEach.call(fl, function (f) {
+        if (files.length >= MAX_FILES) { CN.toast(L("最多上传 8 个文件", "You can upload up to 8 files"), "bad"); return; }
+        var kind = fileKind(f), x = { file: f, kind: kind || "?", state: "up" };
+        files.push(x);
+        if (kind === "old") { x.kind = f.name.split(".").pop().toUpperCase(); x.state = "bad"; x.err = L("请另存为 PDF、.docx 或 .pptx 后上传", "Please save it as PDF, .docx or .pptx first"); return; }
+        if (!kind) { x.state = "bad"; x.err = L("不支持此文件类型", "This file type is not supported"); return; }
+        if (f.size > MAX_BYTES) { x.state = "bad"; x.err = L("文件超过 20 MB", "The file exceeds 20 MB"); return; }
+        shrink(f).then(function (small) {
+          x.sent = small;
+          return CN.api("POST", "/api/submissions/docs?name=" + encodeURIComponent(f.name), undefined, small);
+        }).then(function (j) { x.state = "ok"; x.id = j.id; draw(); })
+          .catch(function (err) { x.state = "bad"; x.err = err.code === "unsupported_document" ? L("无法读取此文件", "This file could not be read") : CN.errText(err); draw(); });
+      });
+      draw();
+    }
+    $("#docs-in").addEventListener("change", function (e) { add(e.target.files); e.target.value = ""; });
+    var drop = $("#drop");
+    ["dragenter", "dragover"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
+    ["dragleave", "drop"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
+    drop.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files) add(e.dataTransfer.files); });
+    list.addEventListener("click", function (e) { var b = e.target.closest("[data-rm]"); if (b) { files.splice(+b.dataset.rm, 1); draw(); } });
+    $("#start-link").addEventListener("input", draw);
+    $("#start-text").addEventListener("input", draw);
+
+    go.addEventListener("click", function () {
+      var link = $("#start-link").value.trim();
+      if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
+      var ok = files.filter(function (x) { return x.state === "ok"; });
+      var card = $("#start-card");
+      var stages = [L("正在读取材料", "Reading your documents"), L("识别会议日期、地点与投稿截止", "Finding the dates, venue and deadlines"), L("撰写会议简介", "Writing the overview"), L("填写登记表", "Filling in the form")];
+      $("#start-alert").hidden = true;
+      card.hidden = true;
+      card.insertAdjacentHTML("afterend", '<section class="panel start-reading" id="start-reading"><span class="boot-sun" aria-hidden="true"></span><h2>' + esc(L("正在整理会议信息", "Preparing your listing")) + '</h2><p class="muted">' +
+        esc(L("通常需要一至两分钟，请勿关闭此页面。", "This usually takes one to two minutes. Please keep this page open.")) + '</p><ol class="reading-steps">' +
+        stages.map(function (t, i) { return '<li class="' + (i ? "" : "on") + '">' + esc(t) + "</li>"; }).join("") + "</ol></section>");
+      var n = 0, timer = setInterval(function () {
+        var li = document.querySelectorAll("#start-reading .reading-steps li");
+        if (li.length && n < li.length - 1) { li[n].className = "done"; n++; li[n].className = "on"; }
+      }, 14000);
+      CN.api("POST", "/api/submissions/draft", { docs: ok.map(function (x) { return x.id; }), link: link, text: $("#start-text").value }).then(function (j) {
+        clearInterval(timer);
+        if (!document.body.contains(card)) return; // the person has left the page
+        var image = ok.filter(function (x) { return x.kind === L("图片", "Image"); })[0];
+        render(view, { mode: "new", data: j.draft, ai: { unsure: j.unsure, sources: j.sources, summary: j.summary, already: j.already_listed, image: image ? image.sent || image.file : null }, docs: j.docs });
+        window.scrollTo(0, 0);
+      }).catch(function (err) {
+        clearInterval(timer);
+        var r = $("#start-reading"); if (r) r.remove();
+        card.hidden = false;
+        var a = $("#start-alert");
+        a.innerHTML = "<p>" + esc(err.code === "nothing_readable" ? L("未能读取所提供的材料或网站。请上传会议文件，或直接填写表格。", "We could not read the documents or the website provided. Please upload the conference documents, or fill in the form yourself.")
+          : err.code === "ai_unavailable" ? L("自动整理功能暂不可用，请直接填写表格。", "Automatic preparation is not available at the moment. Please fill in the form yourself.")
+          : L("整理未能完成，请稍后重试，或直接填写表格。", "The listing could not be prepared. Please try again shortly, or fill in the form yourself.")) +
+          '</p><a class="btn small" href="#/submit?manual=1">' + esc(L("填写表格", "Fill in the form")) + "</a>";
+        a.hidden = false;
+      });
+    });
+  }
 
   function render(view, st) {
     var d = st.data || {}, dl = d.deadlines || {}, upd = st.mode === "update";
     if (!d.deadlines && d.deadline) dl = { paper: d.deadline };
     var origText = programmeText(d.talks);
     var title = upd ? L("更新会议信息", "Update a conference listing") : st.sid ? L("修改提交内容", "Edit your submission") : L("登记会议", "Submit a conference");
-    var intro = upd ? L("以下为目前展示的信息。请修改或补充后提交，审核通过后将更新到会议页面。", "The form shows the details currently listed. Please revise or complete them and submit; the conference page is updated once the changes are approved.")
+    var ai = st.ai || null, docs = st.docs || [];
+    var intro = ai ? L("我们已根据您提供的材料填好下列信息。请逐项核对，修改有误之处后提交审核。", "We have filled in the details below from the material you provided. Please check each section, correct anything that is not right, and submit it for review.")
+      : upd ? L("以下为目前展示的信息。请修改或补充后提交，审核通过后将更新到会议页面。", "The form shows the details currently listed. Please revise or complete them and submit; the conference page is updated once the changes are approved.")
       : L("请填写会议的基本信息。带 * 的为必填项，其余内容可在审核通过后继续补充。", "Please provide the details of the conference. Fields marked * are required; everything else can be added after approval.");
     function inp(name, label, attrs, opts) {
       opts = opts || {};
@@ -161,12 +322,15 @@
       "<li>" + esc(L("日程可在会议临近时再补充；调整后，收藏了相关报告的学者会收到通知。", "The programme may be added closer to the conference; when it changes, scholars who saved the affected talks are notified.")) + "</li>" +
       "<li>" + esc(L("联系邮箱仅用于审核，不会公开。", "Your contact email is used for verification only and is never published.")) + "</li></ul>" +
       '<a class="small" href="#/organizers">' + esc(L("了解主办方服务 →", "Information for organizers →")) + "</a></div>" +
+      (docs.length ? '<div class="panel"><h3>' + esc(L("随附材料", "Your documents")) + '</h3><ul class="doc-list compact">' + docs.map(function (x) {
+        return '<li class="doc ok"><span class="doc-kind">' + esc(KIND[x.kind] || x.kind) + '</span><span class="doc-name"><a href="/api/submission-docs/' + x.id + '" target="_blank" rel="noopener">' + esc(x.name) + "</a></span></li>"; }).join("") +
+        '</ul><p class="muted small">' + esc(L("将随提交一并发送给审核人员，不会公开。", "Sent to the reviewers with your submission; not published.")) + "</p></div>" : "") +
       '<div class="panel" id="my-subs-box"><h3>' + esc(L("我的提交", "My submissions")) + '</h3><ul class="sub-mine" id="my-subs"><li class="muted">…</li></ul></div></aside>';
 
     view.innerHTML = '<div class="wrap page sub-page"><div class="page-head"><p class="eyebrow">' + esc(upd ? (st.conf ? st.conf.acronym + " " + st.conf.year : "") : L("面向会议主办方", "FOR ORGANIZERS")) + "</p><h1>" + esc(title) + '</h1><p class="muted">' + esc(intro) + "</p>" +
       (st.pendingId && upd ? '<p class="sub-note">' + esc(L("您已提交过修改，正在审核中。再次提交将替换之前的内容。", "You have already proposed changes, which are under review. Submitting again replaces them.")) + "</p>" : "") + "</div>" +
       '<div class="sub-layout"><form id="sub-form" class="sub-form" novalidate>' +
-      '<div class="sub-alert" id="sub-alert" hidden></div>' +
+      '<div class="sub-alert" id="sub-alert" hidden></div>' + aiBanner(ai, docs) +
       sec("1", L("会议概况", "The conference"), "",
         inp("acronym", L("简称 *", "Acronym *"), 'required maxlength="30" placeholder="ICAFS"' + (upd ? " readonly" : ""), { hint: upd ? L("简称和学科由 Confeine 维护，如需更正请在备注中说明。", "The acronym and field are maintained by Confeine; please mention any correction in the note.") : L("不含年份", "Without the year") }) +
         '<div class="f"><span>' + esc(L("学科 *", "Field *")) + "</span>" + CN.fieldPicker(d.field ? d.field + (d.sub ? ":" + d.sub : "") : "", { required: true }) + "</div>" +
@@ -176,7 +340,8 @@
         esc(L("会议的宗旨、主要议题、面向的研究者，以及往届规模等。", "The aims and main topics of the conference, who it is for, and the scale of past editions.")) + '">' + esc(d.about || "") + '</textarea><small class="muted">' + esc(L("段落之间空一行。以“- ”开头的行显示为列表；“主旨演讲嘉宾：姓名（单位）、姓名（单位）”这样的写法会自动排成名单。",
           "Leave a blank line between paragraphs. Lines starting with \u201c- \u201d appear as a list, and \u201cKeynote speakers: Name (Institution), Name (Institution)\u201d is laid out as a list of speakers.")) + '</small><small id="about-count"></small></label>' +
         '<label class="f wide"><span>' + esc(L("宣传图片", "Banner image")) + '</span><input type="file" name="poster" accept="image/png,image/jpeg,image/webp"><small>' +
-        esc(L("横版图片效果最佳，不超过 6 MB。" + (d.image ? "已上传一张图片；如需更换，请重新选择。" : ""), "A landscape image works best, up to 6 MB." + (d.image ? " An image is already on file; choose a new one to replace it." : ""))) + "</small></label>") +
+        esc(L("横版图片效果最佳，不超过 6 MB。" + (d.image ? "已上传一张图片；如需更换，请重新选择。" : ""), "A landscape image works best, up to 6 MB." + (d.image ? " An image is already on file; choose a new one to replace it." : ""))) + "</small>" +
+          (ai && ai.image ? '<label class="f-check"><input type="checkbox" id="use-doc-image" checked><span>' + esc(L("使用已上传的图片“" + ai.image.name + "”", "Use the uploaded image \u201c" + ai.image.name + "\u201d")) + "</span></label>" : "") + "</label>") +
       sec("2", L("日期与地点", "Dates and venue"), "",
         inp("start", L("开幕日期 *", "Opening day *"), 'type="date" required') + inp("end", L("闭幕日期 *", "Closing day *"), 'type="date" required') +
         '<label class="f"><span>' + esc(L("举办形式", "Format")) + '</span><select name="mode">' + [["in-person", L("线下", "In person")], ["hybrid", L("线上线下结合", "Hybrid")], ["online", L("线上", "Online")]].map(function (m) {
@@ -188,7 +353,8 @@
         DL.map(function (k) { return '<label class="f"><span>' + esc(k[1]) + '</span><input type="date" name="dl-' + k[0] + '" value="' + esc(dl[k[0]] || "") + '"></label>'; }).join("") +
         '<p class="muted small wide">' + esc(L("截止日期按“全球任何地区”（AoE，UTC−12）当天结束计算。", "Deadlines are taken as the end of the day, Anywhere on Earth (AoE, UTC−12).")) + "</p>") +
       sec("4", L("官方链接", "Official links"), "",
-        inp("link", L("会议官网 *", "Official website *"), 'type="url" required placeholder="https://"', { wide: true }) +
+        inp("link", docs.length ? L("会议官网", "Official website") : L("会议官网 *", "Official website *"), 'type="url"' + (docs.length ? "" : " required") + ' placeholder="https://"',
+          { wide: true, hint: docs.length ? L("如无官网可留空，审核时将以您提供的材料为准。", "If there is no website, leave this blank; we will review the listing against your documents.") : "" }) +
         inp("cfp_link", L("征稿启事页面", "Call for papers"), 'type="url" placeholder="https://"') + inp("reg_link", L("注册页面", "Registration page"), 'type="url" placeholder="https://"') + feeHtml) +
       sec("5", L("会议日程（选填）", "Programme (optional)"), L("日程常在会前甚至会议当天调整，可以先不填，确定后再补充，之后也可随时更新。可从 Excel 或 Google 表格直接复制粘贴，也可上传 CSV 文件，时间按会议当地时间填写。", "Programmes often change shortly before or even during a conference, so this section may be left blank and completed or updated later. Paste rows from Excel or Google Sheets, or upload a CSV file; times are in the conference's local time."),
         '<p class="prog-format wide"><span class="muted small">' + esc(L("每行一个报告，列依次为：", "One talk per row, with the columns: ")) + "</span><code>date, start, end, room, kind, session, title, speakers</code> " +
@@ -208,6 +374,7 @@
       "</form>" + aside + "</div></div>";
 
     var fm = $("#sub-form");
+    if (ai) markUnsure(fm, ai.unsure || []);
     if (upd) Array.prototype.forEach.call(fm.querySelectorAll(".fieldpick select"), function (s) { s.disabled = true; });
     var count = function () { var n = fm.about.value.length; $("#about-count").textContent = n ? n + " / 3000" : ""; };
     fm.about.addEventListener("input", count); count();
@@ -257,8 +424,10 @@
       e.preventDefault();
       alertBox("");
       var fs = (fm.fieldsub.value || "").split(":"), poster = fm.poster.files[0];
-      if (!fm.acronym.value.trim() || !fm.name.value.trim() || !fs[0] || !fm.start.value || !fm.link.value.trim()) {
-        alertBox("<p>" + esc(L("请填写简称、全称、学科、开幕日期和会议官网。", "Please complete the acronym, full name, field, opening day and official website.")) + "</p>"); return;
+      if (!poster && $("#use-doc-image") && $("#use-doc-image").checked) poster = ai.image;
+      if (!fm.acronym.value.trim() || !fm.name.value.trim() || !fs[0] || !fm.start.value || (!fm.link.value.trim() && !docs.length && !upd)) {
+        alertBox("<p>" + esc(docs.length || upd ? L("请填写简称、全称、学科和开幕日期。", "Please complete the acronym, full name, field and opening day.")
+          : L("请填写简称、全称、学科、开幕日期和会议官网。", "Please complete the acronym, full name, field, opening day and official website.")) + "</p>"); return;
       }
       if (fm.role.value && !fm.contact_email.value.trim()) { alertBox("<p>" + esc(L("请填写机构邮箱，以便核实主办方身份。", "Please provide your institutional email so that we can verify your role.")) + "</p>"); return; }
       if (parsed.errors.length) { alertBox("<p>" + esc(L("日程中有无法识别的行，请修改后再提交。", "Some programme rows could not be read. Please correct them before submitting.")) + "</p>"); return; }
@@ -268,8 +437,9 @@
         link: fm.link.value, cfp_link: fm.cfp_link.value, reg_link: fm.reg_link.value, deadlines: deadlines, role: fm.role.value,
         contact_name: fm.role.value ? fm.contact_name.value : "", contact_email: fm.role.value ? fm.contact_email.value : "", note: fm.note.value, tz: fm.tz.value, fees: feeBody() };
       // Send the programme only when it was changed here, so an update leaves the listed programme alone otherwise.
-      if (fm.programme.value.trim() !== origText.trim() || (st.sid && parsed.rows.length)) body.talks = parsed.rows;
+      if (fm.programme.value.trim() !== origText.trim() || ((st.sid || ai) && parsed.rows.length)) body.talks = parsed.rows;
       if (st.mode === "update" && st.conf) body.conf_id = st.conf.id;
+      if (docs.length && !st.sid) body.docs = docs.map(function (x) { return x.id; });
       var btn = fm.querySelector('button[type="submit"]'); btn.disabled = true;
       var send = st.sid ? CN.api("PUT", "/api/submissions/" + st.sid, body) : CN.api("POST", "/api/submissions", body);
       send.then(function (s) {
@@ -288,7 +458,11 @@
       });
     });
 
-    // My submissions and the conferences I organize
+    mySubmissions();
+  }
+
+  // My submissions and the conferences I organize (the side panel of #/submit).
+  function mySubmissions() {
     CN.api("GET", "/api/submissions/mine").then(function (j) {
       var managed = j.managed.map(function (c) {
         return '<li class="sub-managed"><span><b>' + esc(c.acronym + " " + c.year) + "</b><small>" + esc(L("我是主办方", "You organize this conference")) + '</small></span><a class="linkbtn small" href="#/submit?conf=' + encodeURIComponent(c.id) + '">' + esc(L("更新", "Update")) + "</a></li>";

@@ -3,6 +3,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const travel = require("./travel.js");
+const dns = require("node:dns").promises;
+const net = require("node:net");
+const { officeKind, officeText } = require("./officedoc.js");
+const { fetchPage } = require("./tracker/fetcher.js");
+const { readPage } = require("./tracker/extract.js");
+const { isPublicIp } = require("./profilefill.js");
 /*
  * Conferences sent in by their organizers (and by scholars who notice one is missing).
  *
@@ -17,6 +23,11 @@ const travel = require("./travel.js");
  *                 those organizers find it under "Conferences I organize" to keep it up to date.
  *
  * The contact email is for our review only and never shown on the site.
+ *
+ * Starting from documents  Instead of filling in the form, an organizer can upload the call for papers, brochure or
+ *               programme (PDF, Word, PowerPoint, images or text) and/or give the website. The AI reader (server/ai.js)
+ *               turns them into a pre-filled form for the organizer to check; nothing is listed until it is submitted
+ *               and reviewed. The documents stay with the submission (private) so that reviewers can compare.
  */
 
 const DL_TYPES = ["submission-open", "abstract", "paper", "notification", "camera-ready", "registration"];
@@ -45,11 +56,39 @@ CREATE TABLE IF NOT EXISTS conf_managers (
   PRIMARY KEY (conf_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS conf_managers_user ON conf_managers(user_id);
+CREATE TABLE IF NOT EXISTS submission_docs (
+  id            INTEGER PRIMARY KEY,
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  submission_id INTEGER,
+  name          TEXT NOT NULL,
+  kind          TEXT NOT NULL,
+  mime          TEXT NOT NULL,
+  file          TEXT NOT NULL,
+  size          INTEGER NOT NULL,
+  created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX IF NOT EXISTS submission_docs_sub ON submission_docs(submission_id);
 `;
+const MAX_DOC = 20 * 1024 * 1024;   // one uploaded document
+const MAX_DOCS = 8;                 // documents read together
+const MAX_TEXT = 200000;            // characters of text sent from Office files, web pages and pasted text
+// Sniff what was uploaded: PDF, an image the reader accepts, Word or PowerPoint, or plain text.
+function docType(buf, name) {
+  if (buf.length > 5 && buf.toString("ascii", 0, 5) === "%PDF-") return { kind: "pdf", mime: "application/pdf", ext: "pdf" };
+  if (buf.length > 8 && buf[0] === 0x89 && buf.toString("ascii", 1, 4) === "PNG") return { kind: "image", mime: "image/png", ext: "png" };
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { kind: "image", mime: "image/jpeg", ext: "jpg" };
+  if (buf.length > 12 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP") return { kind: "image", mime: "image/webp", ext: "webp" };
+  const office = officeKind(buf);
+  if (office) return { kind: office, mime: office === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/vnd.openxmlformats-officedocument.presentationml.presentation", ext: office };
+  if (/\.(txt|csv|tsv|md|text)$/i.test(name || "") && !buf.subarray(0, 4096).includes(0)) return { kind: "text", mime: "text/plain; charset=utf-8", ext: "txt" };
+  return null;
+}
 
 function install(h) {
   const { route, q, db, json, str, url, conf, conferences, confCard, HttpError, limit, registry, touchRegistry, isBlocked, isDay, aoe, now,
-    saveUpload, userById, nudge, sendMail, adminEmails, onsite, screen, requireAdmin, publicUrl } = h;
+    saveUpload, userById, nudge, sendMail, adminEmails, onsite, screen, requireAdmin, publicUrl, readBody, dataDir, ai } = h;
+  const docDir = path.join(dataDir, "private", "submissions");
+  fs.mkdirSync(docDir, { recursive: true });
   db.exec(SCHEMA);
   for (const [col, def] of [["kind", "TEXT NOT NULL DEFAULT 'new'"], ["conf_id", "TEXT"]]) {
     if (!q("PRAGMA table_info(submissions)").all().some((c) => c.name === col)) db.exec(`ALTER TABLE submissions ADD COLUMN ${col} ${def}`);
@@ -82,7 +121,8 @@ function install(h) {
     };
     if (editOf) Object.assign(d, { acronym: editOf.acronym, field: editOf.field, sub: editOf.sub || "" });
     if (!d.acronym || !d.name) throw new HttpError(400, "missing_name");
-    if (!d.link) throw new HttpError(400, "missing_link");
+    // The website is how reviewers check a listing; without one, the organizer's own documents serve instead.
+    if (!d.link && !editOf && !(Array.isArray(b.docs) && b.docs.length)) throw new HttpError(400, "missing_link");
     const subs = fieldSubs();
     if (!subs[d.field]) throw new HttpError(400, "invalid_field");
     if (d.sub && !subs[d.field].has(d.sub)) d.sub = "";
@@ -184,7 +224,7 @@ function install(h) {
     const d = JSON.parse(r.data);
     const confId = r.kind === "edit" ? r.conf_id : r.status === "approved" ? "sub" + r.id : null;
     const o = { id: r.id, kind: r.kind || "new", status: r.status, data: d, review_note: r.review_note, created_at: r.created_at, reviewed_at: r.reviewed_at,
-      conf_id: confId, conf: confId ? confCard(confId) : null, talks: Array.isArray(d.talks) ? d.talks.length : null };
+      conf_id: confId, conf: confId ? confCard(confId) : null, talks: Array.isArray(d.talks) ? d.talks.length : null, docs: docsOf(r.id) };
     if (!forAdmin) {
       delete o.data.talks; // the count is enough for lists
       return o;
@@ -265,11 +305,12 @@ function install(h) {
     } else {
       const dup = alreadyListed(d);
       if (dup) { const e = new HttpError(409, "already_listed"); e.extra = { conf_id: dup.id }; throw e; }
-      if (q("SELECT 1 FROM submissions WHERE status = 'pending' AND kind = 'new' AND json_extract(data, '$.link') = ? AND user_id != ?").get(d.link, ctx.user.id)) {
+      if (d.link && q("SELECT 1 FROM submissions WHERE status = 'pending' AND kind = 'new' AND json_extract(data, '$.link') = ? AND user_id != ?").get(d.link, ctx.user.id)) {
         throw new HttpError(409, "already_submitted");
       }
       row = { id: Number(q("INSERT INTO submissions (user_id, status, data, kind) VALUES (?, 'pending', ?, 'new')").run(ctx.user.id, JSON.stringify(d)).lastInsertRowid) };
     }
+    attachDocs(row.id, ctx.user.id, b.docs);
     row = q("SELECT * FROM submissions WHERE id = ?").get(row.id);
     if (ctx.user.is_admin) return review(row, { action: "approve", grant: !!d.role }, ctx.user);
     tellAdmins(row, d, ctx.user);
@@ -281,7 +322,10 @@ function install(h) {
     const row = q("SELECT * FROM submissions WHERE id = ? AND user_id = ?").get(+m[1], ctx.user.id);
     if (!row) throw new HttpError(404, "not_found");
     if (row.status !== "pending") throw new HttpError(409, "already_reviewed");
-    const d = clean(await json(req), row.kind === "edit" ? conf(row.conf_id) : null);
+    const b = await json(req);
+    if (!Array.isArray(b.docs) && docsOf(row.id).length) b.docs = docsOf(row.id).map((x) => x.id); // the documents already attached still count
+    const d = clean(b, row.kind === "edit" ? conf(row.conf_id) : null);
+    attachDocs(row.id, ctx.user.id, b.docs);
     const img = JSON.parse(row.data).image;
     if (img) d.image = img;
     q("UPDATE submissions SET data = ? WHERE id = ?").run(JSON.stringify(d), row.id);
@@ -309,6 +353,7 @@ function install(h) {
 
   // My submissions and the conferences I organize.
   route("GET", "/api/submissions/mine", (req, res, ctx) => ({
+    ai: !!(ai && ai.enabled()),
     submissions: q("SELECT * FROM submissions WHERE user_id = ? ORDER BY id DESC LIMIT 100").all(ctx.user.id).map((r) => out(r)),
     managed: q("SELECT conf_id, role FROM conf_managers WHERE user_id = ? ORDER BY created_at DESC").all(ctx.user.id)
       .map((r) => Object.assign({ role: r.role }, confCard(r.conf_id) || { id: r.conf_id, missing: true })).filter((c) => !c.missing),
@@ -324,6 +369,167 @@ function install(h) {
     const pending = q("SELECT id FROM submissions WHERE kind = 'edit' AND conf_id = ? AND user_id = ? AND status = 'pending'").get(c.id, ctx.user.id);
     return { conf: confCard(c.id), data: pending ? JSON.parse(q("SELECT data FROM submissions WHERE id = ?").get(pending.id).data) : listed(c, ctx.user.id),
       listed: listed(c), pending_id: pending ? pending.id : null, manager: isManager(ctx.user.id, c.id) };
+  }, true);
+
+  /* ---------------- starting from documents ---------------- */
+  function docsOf(submissionId) {
+    return q("SELECT id, name, kind, size FROM submission_docs WHERE submission_id = ? ORDER BY id").all(submissionId);
+  }
+  // Documents uploaded while preparing the draft go with the submission (only the sender's own, not yet attached elsewhere).
+  function attachDocs(submissionId, userId, ids) {
+    if (!Array.isArray(ids)) return;
+    for (const id of ids.slice(0, MAX_DOCS * 2)) {
+      q("UPDATE submission_docs SET submission_id = ? WHERE id = ? AND user_id = ? AND (submission_id IS NULL OR submission_id = ?)").run(submissionId, +id || 0, userId, submissionId);
+    }
+  }
+  // Uploaded documents that never went with a submission are removed after a day.
+  function dropStaleDocs() {
+    const cutoff = new Date(Date.now() - 864e5).toISOString().replace(/\.\d+Z$/, "Z");
+    for (const r of q("SELECT id, file FROM submission_docs WHERE submission_id IS NULL AND created_at < ?").all(cutoff)) {
+      try { fs.unlinkSync(path.join(docDir, r.file)); } catch { /* already gone */ }
+      q("DELETE FROM submission_docs WHERE id = ?").run(r.id);
+    }
+  }
+
+  // Upload one document (raw body; ?name= gives the file name). Kept privately until it goes with a submission.
+  route("POST", "/api/submissions/docs", async (req, res, ctx, m, query) => {
+    limit(req, "submission-doc", 60, 3600e3);
+    const buf = await readBody(req, MAX_DOC);
+    const name = str(query.get("name") || "document", 160, "name").replace(/[\\/\u0000-\u001f]/g, " ").trim() || "document";
+    const type = docType(buf, name);
+    if (!type) throw new HttpError(400, "unsupported_document");
+    if (type.kind === "image" && buf.length > 5 * 1024 * 1024) throw new HttpError(413, "document_too_large");
+    dropStaleDocs();
+    const file = crypto.randomBytes(16).toString("hex") + "." + type.ext;
+    fs.writeFileSync(path.join(docDir, file), buf);
+    const id = Number(q("INSERT INTO submission_docs (user_id, name, kind, mime, file, size) VALUES (?, ?, ?, ?, ?, ?)").run(ctx.user.id, name, type.kind, type.mime, file, buf.length).lastInsertRowid);
+    return { id, name, kind: type.kind, size: buf.length };
+  }, true);
+
+  // A document, for its sender and for reviewers.
+  route("GET", "/api/submission-docs/(\\d+)", (req, res, ctx, m) => {
+    const r = q("SELECT * FROM submission_docs WHERE id = ?").get(+m[1]);
+    if (!r || (r.user_id !== ctx.user.id && !ctx.user.is_admin)) throw new HttpError(404, "not_found");
+    const buf = fs.readFileSync(path.join(docDir, r.file));
+    res.writeHead(200, { "Content-Type": r.mime, "Content-Length": buf.length, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": (r.kind === "pdf" || r.kind === "image" ? "inline" : "attachment") + "; filename*=UTF-8''" + encodeURIComponent(r.name) });
+    res.end(buf);
+    return undefined;
+  }, true);
+
+  // The official website: the page given, plus up to three pages it links to on the same site that usually hold
+  // the call for papers, important dates, fees or venue. Public addresses only; robots.txt is respected.
+  async function readSite(link) {
+    let u;
+    try { u = new URL(link); } catch { return null; }
+    if (!/^https?:$/.test(u.protocol)) return null;
+    if (!h.fetchSite) {
+      const host = u.hostname.replace(/^\[|\]$/g, "");
+      const addrs = net.isIP(host) ? [{ address: host }] : await dns.lookup(host, { all: true }).catch(() => []);
+      if (!addrs.length || !addrs.every((a) => isPublicIp(a.address))) return null;
+    }
+    const get = h.fetchSite || ((x) => fetchPage(x, { gap: 1200, timeout: 12000 }));
+    const first = await get(u.toString());
+    if (!first || !first.ok) return null;
+    const page = readPage(first.html, first.url || u.toString());
+    const pages = [{ url: first.url || u.toString(), page }];
+    const want = /call|cfp|paper|submission|important|dates?|deadline|registration|register|fee|venue|programme|program|schedule|keynote|speaker|about|topic/i;
+    const seen = new Set([pages[0].url.replace(/#.*$/, "")]);
+    const more = [];
+    for (const l of page.links) {
+      let lu; try { lu = new URL(l.url); } catch { continue; }
+      const key = lu.toString().replace(/#.*$/, "");
+      if (lu.host !== u.host || seen.has(key) || !want.test(l.text + " " + lu.pathname) || /\.(pdf|jpe?g|png|zip|docx?)$/i.test(lu.pathname)) continue;
+      seen.add(key);
+      more.push(key);
+      if (more.length >= 3) break;
+    }
+    for (const x of more) {
+      const r = await get(x).catch(() => null);
+      if (r && r.ok) pages.push({ url: r.url || x, page: readPage(r.html, r.url || x) });
+    }
+    const text = pages.map((p) => "Page: " + p.url + "\nTitle: " + p.page.title + "\n\n" + p.page.text.slice(0, 40000) +
+      "\n\nLinks on this page:\n" + p.page.links.filter((l) => l.text).slice(0, 80).map((l) => l.text.slice(0, 80) + " -> " + l.url).join("\n")).join("\n\n----\n\n");
+    return { name: "Official website (" + u.host + ")", text: text.slice(0, MAX_TEXT), pages: pages.length };
+  }
+
+  // What the AI reader returned, in the form's shape. Fields that do not pass the form's own checks are left empty.
+  function draftOf(x) {
+    const s = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+    const day = (v) => (isDay(s(v, 10)) ? s(v, 10) : "");
+    const link = (v) => { const t = s(v, 500); return /^https?:\/\/[^\s]+$/i.test(t) ? t : ""; };
+    const subs = fieldSubs();
+    const field = subs[x.field] ? x.field : "";
+    const d = {
+      acronym: s(x.acronym, 30).replace(/\s*(19|20)\d\d$/, ""), name: s(x.name, 200), organizer: s(x.organizer, 160), field, sub: field && subs[field].has(x.sub) ? x.sub : "",
+      start: day(x.start), end: day(x.end), city: s(x.city, 80), country: /^[A-Za-z]{2}$/.test(s(x.country, 2)) ? s(x.country, 2).toUpperCase() : "",
+      mode: MODES.includes(x.mode) ? x.mode : "in-person", venue: s(x.venue, 160), about: s(x.about, 3000).replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n"),
+      link: link(x.link), cfp_link: link(x.cfp_link), reg_link: link(x.reg_link), deadlines: {}, fees: null, tz: onsite.validTz(x.timezone) ? x.timezone : "", talks: [],
+    };
+    if (d.end && d.start && d.end < d.start) d.end = "";
+    const map = { submission_open: "submission-open", abstract: "abstract", paper: "paper", notification: "notification", camera_ready: "camera-ready", registration: "registration" };
+    for (const [k, t] of Object.entries(map)) { const v = day((x.deadlines || {})[k]); if (v && (!d.end || v <= d.end)) d.deadlines[t] = v; }
+    if (x.fees && Array.isArray(x.fees.items) && x.fees.items.length) {
+      d.fees = travel.cleanFees({ currency: s(x.fees.currency, 3).toUpperCase(), items: x.fees.items.map((i) => ({ label: s(i.label, 120),
+        amount: +String(i.amount).replace(/[^\d.]/g, "") || 0, tags: i.applies_to ? [i.applies_to] : [] })).filter((i) => i.label && i.amount > 0) });
+    }
+    for (const r of Array.isArray(x.talks) ? x.talks.slice(0, 1500) : []) {
+      const date = day(r.date), st = s(r.start, 5), en = s(r.end, 5), pad = (t) => t.padStart(5, "0");
+      if (!date || !/^\d{1,2}:\d{2}$/.test(st) || !s(r.title, 300)) continue;
+      d.talks.push({ start: date + "T" + pad(st), end: /^\d{1,2}:\d{2}$/.test(en) && pad(en) > pad(st) ? date + "T" + pad(en) : "", room: s(r.room, 120), kind: s(r.kind, 20) || "talk",
+        session: s(r.session, 200), title: s(r.title, 300), speakers: s(r.speakers, 400) });
+    }
+    d.talks.sort((a, b) => a.start.localeCompare(b.start));
+    const known = ["acronym", "name", "organizer", "field", "start", "end", "city", "country", "venue", "mode", "deadlines", "link", "cfp_link", "reg_link", "fees", "talks"];
+    const unsure = (Array.isArray(x.unsure) ? x.unsure : []).map(String).filter((k) => known.includes(k));
+    return { draft: d, unsure: [...new Set(unsure)], summary: s(x.summary, 400) };
+  }
+
+  // Read the uploaded documents, the website and any pasted text into a draft. Nothing is saved as a submission here.
+  route("POST", "/api/submissions/draft", async (req, res, ctx) => {
+    if (!ai || !ai.enabled()) throw new HttpError(503, "ai_unavailable");
+    limit(req, "submission-draft", 10, 3600e3);
+    const b = await json(req);
+    const ids = (Array.isArray(b.docs) ? b.docs : []).slice(0, MAX_DOCS).map((x) => +x || 0);
+    const rows = ids.map((id) => q("SELECT * FROM submission_docs WHERE id = ? AND user_id = ?").get(id, ctx.user.id)).filter(Boolean);
+    const link = url(b.link, "link"), pasted = str(b.text, 20000, "text");
+    if (!rows.length && !link && !pasted.trim()) throw new HttpError(400, "nothing_to_read");
+    const docs = [], sources = [];
+    let textLeft = MAX_TEXT, bytes = 0;
+    for (const r of rows) {
+      const buf = fs.readFileSync(path.join(docDir, r.file));
+      if (r.kind === "docx" || r.kind === "pptx" || r.kind === "text") {
+        let text = "";
+        try { text = r.kind === "text" ? buf.toString("utf8") : officeText(buf); } catch { text = ""; }
+        if (!text.trim()) { sources.push({ name: r.name, ok: false, reason: "unreadable" }); continue; }
+        text = text.slice(0, textLeft); textLeft -= text.length;
+        docs.push({ kind: "text", name: r.name, text });
+      } else {
+        if (bytes + buf.length > 24 * 1024 * 1024) { sources.push({ name: r.name, ok: false, reason: "too_much" }); continue; }
+        bytes += buf.length;
+        docs.push({ kind: r.kind, name: r.name, buf, mime: r.mime });
+      }
+      sources.push({ name: r.name, ok: true });
+    }
+    if (link) {
+      const site = await readSite(link).catch(() => null);
+      if (site) { docs.push({ kind: "text", name: site.name, text: ("Address given by the organizer: " + link + "\n\n" + site.text).slice(0, Math.max(2000, textLeft)) }); sources.push({ name: link, ok: true, pages: site.pages }); }
+      else sources.push({ name: link, ok: false, reason: "site_unreachable" });
+    }
+    if (pasted.trim()) { docs.push({ kind: "text", name: "Text provided by the organizer", text: pasted }); sources.push({ name: "pasted", ok: true }); }
+    if (!docs.length) throw new HttpError(422, "nothing_readable");
+    const fields = conferences().meta.fields.map((f) => ({ id: f.id, en: f.en, subs: f.subs.map((x) => ({ id: x.id, en: x.en })) }));
+    let x;
+    try { x = await ai.readConference(docs, { today: new Date().toISOString().slice(0, 10), fields }); }
+    catch (e) {
+      console.error("[submission draft]", e && e.message);
+      const code = (e && e.code) || "ai_failed";
+      throw new HttpError(code === "ai_unavailable" ? 503 : code === "ai_busy" ? 429 : 502, code);
+    }
+    const out = draftOf(x || {});
+    if (link && !out.draft.link) out.draft.link = link;
+    const listedAlready = out.draft.acronym && out.draft.start ? alreadyListed(out.draft) : null;
+    return Object.assign(out, { sources, docs: rows.map((r) => ({ id: r.id, name: r.name, kind: r.kind })), already_listed: listedAlready ? confCard(listedAlready.id) : null });
   }, true);
 
   /* ---------------- the conference page ---------------- */
