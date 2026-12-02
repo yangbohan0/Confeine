@@ -20,11 +20,11 @@
   function dayText(d) {
     if (!d) return "";
     var p = d.split("-"), m = +p[1], day = +p[2];
-    return CN.lang === "zh" ? p[0] + "年" + m + "月" + day + "日" : CN.MON[m - 1] + " " + day + ", " + p[0];
+    return CN.intl ? CN.dateStr(new Date(+p[0], m - 1, day), "ymd") : CN.lang === "zh" ? p[0] + "年" + m + "月" + day + "日" : CN.MON[m - 1] + " " + day + ", " + p[0];
   }
   function shortDay(d) {
     var p = d.split("-"), m = +p[1], day = +p[2];
-    return CN.lang === "zh" ? m + "月" + day + "日" : CN.MON[m - 1] + " " + day;
+    return CN.intl ? CN.dateStr(new Date(2000, m - 1, day), "md") : CN.lang === "zh" ? m + "月" + day + "日" : CN.MON[m - 1] + " " + day;
   }
   // The trip to-do list, in order (also used by the app's Today screen).
   function tripSteps(conf, v) {
@@ -103,16 +103,16 @@
       var v = data.visa, host = regionName(v.host), status;
       if (v.kind === "domestic") status = '<div class="visa-status ok"><b>' + esc(L("国内出行，无需签证", "Domestic travel: no visa required")) + "</b><span>" + esc(L("请携带有效身份证件。", "Please bring valid identification.")) + "</span></div>";
       else if (v.kind === "free_movement") status = '<div class="visa-status ok"><b>' + esc(L("欧盟/欧洲经济区/瑞士公民享有自由流动权，无需签证", "EU/EEA/Swiss free movement: no visa required")) + "</b><span>" + esc(L("请携带护照或身份证。", "Please bring your passport or national identity card.")) + "</span></div>";
-      else if (v.kind === "unknown") status = '<div class="visa-status"><b>' + esc(L("请选择护照签发国，查看前往" + host + "的入境要求", "Select your passport to see the entry requirements for " + host)) + "</b></div>";
+      else if (v.kind === "unknown") status = '<div class="visa-status"><b>' + esc(L("请选择护照签发国，查看前往{host}的入境要求", "Select your passport to see the entry requirements for {host}", { host: host })) + "</b></div>";
       else status = '<div class="visa-status check"><b>' + esc(L("请前往官方网站确认是否需要签证", "Please check the official website to confirm whether a visa is required")) + "</b><span>" +
-        esc(L("去" + host + "的入境要求因国籍而异，规则也常变，请以官方信息为准。下面是官方入口。", "Entry rules depend on your nationality and change often, so rely on the official sources below.")) + "</span></div>";
+        esc(L("去{host}的入境要求因国籍而异，规则也常变，请以官方信息为准。下面是官方入口。", "Entry rules depend on your nationality and change often, so rely on the official sources below.", { host: host })) + "</span></div>";
 
       var facts = [];
-      if (v.official) facts.push(ext(v.official, L(host + "官方签证信息", host + " official visa information")));
-      if (v.schengen) facts.push('<span>' + esc(L(host + "属于申根区：一份申根签证可去所有申根国家，向主要停留国（这里是" + host + "）申请。", host + " is in the Schengen Area: one Schengen visa covers all member states; apply to " + host + " as your main destination.")) + " " + ext(v.schengenUrl, L("申根签证规则", "Schengen visa rules")) + "</span>");
+      if (v.official) facts.push(ext(v.official, L("{host}官方签证信息", "{host} official visa information", { host: host })));
+      if (v.schengen) facts.push('<span>' + esc(L("{host}属于申根区：一份申根签证可去所有申根国家，向主要停留国（这里是{host}）申请。", "{host} is in the Schengen Area: one Schengen visa covers all member states; apply to {host} as your main destination.", { host: host })) + " " + ext(v.schengenUrl, L("申根签证规则", "Schengen visa rules")) + "</span>");
       if (v.schengen && v.kind === "check") facts.push('<span>' + esc(L("免签旅客亦请留意欧盟正在实施的 ETIAS 电子旅行许可。", "Visa-exempt travellers should note the ETIAS travel authorisation being introduced by the EU.")) + " " + ext(v.etias, "ETIAS") + "</span>");
-      if (v.eta && v.kind === "check") facts.push('<span>' + esc(L("免签国家的旅客通常仍需提前在网上申请 " + v.eta.name + " 电子旅行许可。", "Visa-exempt travellers usually still need an " + v.eta.name + " online before flying.")) + " " + ext(v.eta.url, v.eta.name) + "</span>");
-      if (v.arrival && v.kind !== "domestic") facts.push('<span>' + esc(L("入境前需在网上填写 " + v.arrival.name + "（电子入境卡）。", "Fill in the " + v.arrival.name + " (digital arrival card) shortly before arriving.")) + " " + ext(v.arrival.url, v.arrival.name) + "</span>");
+      if (v.eta && v.kind === "check") facts.push('<span>' + esc(L("免签国家的旅客通常仍需提前在网上申请 {name} 电子旅行许可。", "Visa-exempt travellers usually still need an {name} online before flying.", { name: v.eta.name })) + " " + ext(v.eta.url, v.eta.name) + "</span>");
+      if (v.arrival && v.kind !== "domestic") facts.push('<span>' + esc(L("入境前需在网上填写 {name}（电子入境卡）。", "Fill in the {name} (digital arrival card) shortly before arriving.", { name: v.arrival.name })) + " " + ext(v.arrival.url, v.arrival.name) + "</span>");
       if (v.waitTimes && v.kind === "check") facts.push('<span>' + esc(L("美国签证面谈可能需要排队数月，建议尽早预约。", "US visa interview waiting times can extend to several months; early booking is recommended.")) + " " + ext(v.waitTimes, L("各使领馆排期", "Waiting times by embassy")) + "</span>");
       if (v.conferenceVisa && v.kind === "check") facts.push('<span>' + esc(L("赴印度参加国际会议通常需办理会议签证（e-Conference visa），并需主办方提供政府批文。", "International conferences in India usually require an e-Conference visa supported by the organizer's government clearance.")) + "</span>");
       if (v.policy && v.kind === "check") facts.push(ext(v.policy, L("各国护照免签一览（维基百科，仅供参考）", "Visa policy by nationality (Wikipedia, for reference)")));
@@ -122,7 +122,7 @@
       var timeline = '<ol class="trip-steps">' + steps.map(function (s) {
         var left = s.by ? daysFrom(s.by) : null, late = left !== null && left < 0 && !checks[s.k];
         return '<li class="' + (checks[s.k] ? "done" : late ? "late" : "") + '"><label><input type="checkbox" data-check="' + s.k + '"' + (checks[s.k] ? " checked" : "") + (CN.me ? "" : " disabled") + "><span>" + esc(s.t) + "</span></label>" +
-          '<small>' + (s.by ? esc(late ? L("建议 " + shortDay(s.by) + " 前，已经晚了，尽快", "Aim for " + shortDay(s.by) + ": overdue, do it now") : L(shortDay(s.by) + " 前", "by " + shortDay(s.by))) : esc(L("请参阅官网", "see the official website"))) + "</small></li>";
+          '<small>' + (s.by ? esc(late ? L("建议 {shortDay} 前，已经晚了，尽快", "Aim for {shortDay}: overdue, do it now", { shortDay: shortDay(s.by) }) : L("{shortDay} 前", "by {shortDay}", { shortDay: shortDay(s.by) })) : esc(L("请参阅官网", "see the official website"))) + "</small></li>";
       }).join("") + "</ol>";
 
       return '<div class="trip-entry"><div class="trip-col">' +
@@ -212,7 +212,7 @@
       var sel = '<label class="b-fee"><span class="sr-only">' + esc(L("注册类别", "Registration category")) + '</span><select id="trip-fee">' + f.items.map(function (x, i) {
         return '<option value="' + i + '"' + (i === b.fee ? " selected" : "") + ">" + esc(feeLabel(x) + " · " + money(x.amount, f.currency)) + "</option>";
       }).join("") + "</select></label>";
-      var src = L("按主办方公布的标准", "Rates published by the organizers") + (f.checked ? L("（" + dayText(f.checked) + "核对）", " (checked " + dayText(f.checked) + ")") : "");
+      var src = L("按主办方公布的标准", "Rates published by the organizers") + (f.checked ? L("（{dayText}核对）", " (checked {dayText})", { dayText: dayText(f.checked) }) : "");
       return row("registration", L("注册费", "Registration fee"), src, sel +
         (student ? '<label class="b-toggle"><input type="checkbox" id="trip-student"' + (b.student ? " checked" : "") + "> " + esc(L("学生价", "Student rate")) + "</label>" : ""));
     }
@@ -227,7 +227,7 @@
       var curs = Object.keys(data.rates);
       var flightHint = b.local ? L("您在会议举办城市，无需机票", "Not needed: you are based in the host city") :
         b.flight === null ? L("填写出发城市后可进行估算", "Enter your departure city to see an estimate") :
-        L("按约 " + b.km.toLocaleString() + " 公里直线距离估算的经济舱往返", "Economy round trip, estimated from ~" + b.km.toLocaleString() + " km") + (b.basis === "country" ? L("（按两国主要城市估算）", " (between main cities)") : "");
+        L("按约 {toLocaleString} 公里直线距离估算的经济舱往返", "Economy round trip, estimated from ~{toLocaleString} km", { toLocaleString: b.km.toLocaleString() }) + (b.basis === "country" ? L("（按两国主要城市估算）", " (between main cities)") : "");
       function count(k, v, unit) { return '<label class="b-count"><input type="number" min="0" max="60" data-count="' + k + '" value="' + v + '"><span>' + esc(unit) + "</span></label>"; }
       return '<div class="trip-budget"><div class="b-table">' +
         '<div class="b-top"><label class="f"><span>' + esc(L("出发地", "Departing from")) + '</span><input id="trip-home" maxlength="80" value="' + esc(data.home.city || "") + '" placeholder="' + esc(L("城市", "City")) + '"></label>' +
@@ -244,13 +244,13 @@
         '<aside class="b-sum"><span class="eyebrow">' + esc(a.registration === null ? L("预计总费用（不含注册费）", "Estimated total, excluding registration") : L("预计总费用", "Estimated total")) + '</span><b class="b-total">' + esc(money(t.sum, cur)) + "</b>" +
         '<ul><li><span>' + esc(L("注册", "Registration")) + "</span><b>" + esc(a.registration === null ? L("待填写", "Not entered") : money(a.registration, cur)) + "</b></li>" +
         (a.flight ? "<li><span>" + esc(L("机票", "Flights")) + "</span><b>" + esc(money(a.flight, cur)) + "</b></li>" : "") +
-        (a.nights && a.hotel ? "<li><span>" + esc(L("住宿 " + a.nights + " 晚", "Accommodation, " + a.nights + (a.nights === 1 ? " night" : " nights"))) + "</span><b>" + esc(money(t.hotel, cur)) + "</b></li>" : "") +
-        "<li><span>" + esc(L("餐饮及交通 " + a.days + " 天", "Meals and transport, " + a.days + (a.days === 1 ? " day" : " days"))) + "</span><b>" + esc(money(t.meals, cur)) + "</b></li>" +
+        (a.nights && a.hotel ? "<li><span>" + esc(CN.Lp(a.nights, "住宿 {n} 晚", "Accommodation, {n} night", "Accommodation, {n} nights")) + "</span><b>" + esc(money(t.hotel, cur)) + "</b></li>" : "") +
+        "<li><span>" + esc(CN.Lp(a.days, "餐饮及交通 {n} 天", "Meals and transport, {n} day", "Meals and transport, {n} days")) + "</span><b>" + esc(money(t.meals, cur)) + "</b></li>" +
         (a.visa || a.other ? "<li><span>" + esc(L("签证及其他", "Visa and other")) + "</span><b>" + esc(money((a.visa || 0) + (a.other || 0), cur)) + "</b></li>" : "") + "</ul>" +
         '<p class="muted small">' + esc(L("以上均为粗略估算，可直接修改数值。", "These are rough estimates; any figure can be edited.")) + (CN.me ? ' <span class="trip-saved"></span>' : "") + "</p>" +
         (CN.me ? "" : '<p class="muted small">' + esc(L("登录后将保存您的预算。", "Sign in to save your budget.")) + "</p>") +
         '<button class="linkbtn small" type="button" id="trip-reset">' + esc(L("恢复估算值", "Restore estimates")) + "</button>" +
-        '<p class="trip-fine">' + esc(L("汇率为近似值（" + data.ratesUpdated + "）。", "Exchange rates are approximate (" + data.ratesUpdated + ").")) + "</p></aside></div>";
+        '<p class="trip-fine">' + esc(L("汇率为近似值（{ratesUpdated}）。", "Exchange rates are approximate ({ratesUpdated}).", { ratesUpdated: data.ratesUpdated })) + "</p></aside></div>";
     }
     function refreshSum() {
       // Re-render the summary only, so the field being typed in keeps focus.
@@ -287,7 +287,7 @@
       var el = $("#rooms", root), r = rooms;
       if (!el) return;
       if (!r.attending) {
-        el.innerHTML = roomsIntro() + '<p class="rooms-gate">' + esc(r.count ? L("已有 " + r.count + " 位学者在找室友。", r.count + (r.count === 1 ? " scholar is" : " scholars are") + " looking for a roommate. ") : "") +
+        el.innerHTML = roomsIntro() + '<p class="rooms-gate">' + esc(r.count ? CN.Lp(r.count, "已有 {n} 位学者在找室友。", "{n} scholar is looking for a roommate. ", "{n} scholars are looking for a roommate. ") : "") +
           esc(L("请先在上方选择“报名参加”或“感兴趣”，即可查看并登记合住信息。", "Select “I will attend” or “Interested” above to view and add room-sharing listings.")) + "</p>";
         return;
       }
@@ -303,14 +303,14 @@
         '<div class="row-actions wide"><button class="btn sun small" type="submit">' + esc(m ? L("保存", "Save") : L("登记寻找合住者", "List me as seeking a roommate")) + "</button>" +
         (m ? '<button class="btn ghost small" type="button" id="room-cancel">' + esc(L("取消", "Cancel")) + "</button>" : "") + "</div></form>";
       var mine = m ? '<div class="room-mine"><div><b>' + esc(L("您已登记寻找合住者", "You are listed as seeking a roommate")) + "</b><small>" + esc(shortDay(m.check_in) + " – " + shortDay(m.check_out)) +
-        (m.same_gender ? " · " + esc(L("仅限同性别", "same gender only")) : "") + (m.budget_usd ? " · " + esc(L("每晚 ≤ $" + m.budget_usd, "≤ $" + m.budget_usd + "/night")) : "") + "</small></div>" +
+        (m.same_gender ? " · " + esc(L("仅限同性别", "same gender only")) : "") + (m.budget_usd ? " · " + esc(L("每晚 ≤ ${budget_usd}", "≤ ${budget_usd}/night", { budget_usd: m.budget_usd })) : "") + "</small></div>" +
         '<div class="row-actions"><button class="btn ghost small" type="button" id="room-edit">' + esc(L("修改", "Edit")) + '</button><button class="linkbtn small muted" type="button" id="room-remove">' + esc(L("取消登记", "Remove listing")) + "</button></div></div>" : "";
       var list = r.matches.length ? '<ul class="room-list">' + r.matches.map(function (x) {
         var u = x.user;
         return '<li class="room-match"><a href="#/u/' + u.id + '">' + CN.avatar(u, 40) + '</a><div class="rm-who"><a href="#/u/' + u.id + '"><b>' + esc(u.name) + "</b></a>" +
           '<small>' + esc(u.institution || "") + "</small>" +
-          '<span class="room-meta">' + esc(shortDay(x.check_in) + " – " + shortDay(x.check_out)) + " · " + esc(L("重合 " + x.nights + " 晚", x.nights + (x.nights === 1 ? " night" : " nights") + " overlap")) +
-          (x.budget_usd ? " · " + esc(L("每晚 ≤ $" + x.budget_usd, "≤ $" + x.budget_usd + "/night")) : "") + (x.same_gender ? " · " + esc(L("仅限同性别", "same gender only")) : "") + "</span>" +
+          '<span class="room-meta">' + esc(shortDay(x.check_in) + " – " + shortDay(x.check_out)) + " · " + esc(CN.Lp(x.nights, "重合 {n} 晚", "{n} night overlap", "{n} nights overlap")) +
+          (x.budget_usd ? " · " + esc(L("每晚 ≤ ${budget_usd}", "≤ ${budget_usd}/night", { budget_usd: x.budget_usd })) : "") + (x.same_gender ? " · " + esc(L("仅限同性别", "same gender only")) : "") + "</span>" +
           (x.note ? '<p class="room-note">' + esc(x.note) + "</p>" : "") + "</div>" +
           '<div class="row-actions"><button class="btn small" type="button" data-room-dm="' + u.id + '">' + esc(L("发消息", "Message")) + '</button><button class="linkbtn small muted" data-report="user:' + u.id + '">' + esc(L("举报", "Report")) + "</button></div></li>";
       }).join("") + "</ul>" : '<p class="muted small rooms-empty">' + esc(m ? L("暂无日期匹配的学者。有新登记时将显示在此处。", "No one with matching dates yet. New listings will appear here.") : L("暂无登记。您可以率先登记，日期重叠的学者将看到您的信息。", "No listings yet. You may be the first; people with overlapping dates will see your listing.")) + "</p>";

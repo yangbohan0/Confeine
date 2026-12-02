@@ -7,7 +7,7 @@
   var O = CN.onsite = {};
 
   /* ---------------- time in the conference's time zone ---------------- */
-  var LOC = function () { return CN.lang === "zh" ? "zh-CN" : "en-GB"; };
+  var LOC = function () { return CN.dateLocale(); };
   function fmt(iso, tz, opts) {
     try { return new Intl.DateTimeFormat(LOC(), Object.assign({ timeZone: tz }, opts)).format(new Date(iso)); }
     catch (e) { return new Intl.DateTimeFormat(LOC(), opts).format(new Date(iso)); }
@@ -87,9 +87,8 @@
       var ch = t.changed; if (!ch) return "";
       var bits = [];
       if (t.status === "cancelled") bits.push(L("已取消", "Cancelled"));
-      if (ch.room) bits.push(L("换到 " + (t.room || "新会场") + "（原 " + (ch.room.from || "—") + "）", "Moved to " + (t.room || "a new room") + " (was " + (ch.room.from || "—") + ")"));
-      if (ch.time) bits.push(L("改到 " + dayLabel(dayKey(t.start, data.tz), data.tz) + " " + hm(t.start, data.tz) + "（原 " + hm(ch.time.from, data.tz) + "）",
-        "New time " + dayLabel(dayKey(t.start, data.tz), data.tz) + " " + hm(t.start, data.tz) + " (was " + hm(ch.time.from, data.tz) + ")"));
+      if (ch.room) bits.push(L("换到 {room}（原 {from}）", "Moved to {room} (was {from})", { room: t.room || L("新会场", "a new room"), from: ch.room.from || "—" }));
+      if (ch.time) bits.push(L("改到 {x1} {hm}（原 {hm1}）", "New time {x1} {hm} (was {hm1})", { x1: dayLabel(dayKey(t.start, data.tz), data.tz), hm: hm(t.start, data.tz), hm1: hm(ch.time.from, data.tz) }));
       if (ch.status && t.status !== "cancelled") bits.push(L("已恢复", "Reinstated"));
       return bits.length ? '<p class="talk-change">' + esc(bits.join(" · ")) + "</p>" : "";
     }
@@ -147,7 +146,7 @@
       list.forEach(function (t) { var k = t.start; if (!byStart[k]) { byStart[k] = []; slots.push(k); } byStart[k].push(t); });
       el.innerHTML = head() +
         '<div class="sched-bar"><div class="day-chips">' + ds.map(function (d, i) {
-          return '<button type="button" class="' + (d === day ? "on" : "") + '" data-day="' + d + '"><small>' + esc(L("第 " + (i + 1) + " 天", "Day " + (i + 1))) + "</small>" + esc(dayLabel(d, data.tz)) + "</button>";
+          return '<button type="button" class="' + (d === day ? "on" : "") + '" data-day="' + d + '"><small>' + esc(L("第 {x1} 天", "Day {x1}", { x1: (i + 1) })) + "</small>" + esc(dayLabel(d, data.tz)) + "</button>";
         }).join("") + "</div>" +
         '<div class="sched-filters"><input type="search" id="sched-q" placeholder="' + esc(L("搜索报告或报告人", "Search talks or speakers")) + '" value="' + esc(qText) + '">' +
         (data.rooms.length > 1 ? '<select id="sched-room"><option value="">' + esc(L("全部会场", "All rooms")) + "</option>" + data.rooms.map(function (r) { return '<option' + (r === roomSel ? " selected" : "") + ">" + esc(r) + "</option>"; }).join("") + "</select>" : "") + "</div></div>" +
@@ -165,10 +164,10 @@
       var opts = [0, 5, 10, 15, 30, 60];
       el.innerHTML = head() +
         '<div class="mine-bar"><label class="remind">' + esc(L("开始前提醒我", "Remind me before it starts")) + ' <select id="remind">' + opts.map(function (n) {
-          return '<option value="' + n + '"' + (n === sched.remind_minutes ? " selected" : "") + ">" + esc(n ? L(n + " 分钟", n + " min before") : L("不提醒", "Off")) + "</option>";
+          return '<option value="' + n + '"' + (n === sched.remind_minutes ? " selected" : "") + ">" + esc(n ? L("{n} 分钟", "{n} min before", { n: n }) : L("不提醒", "Off")) + "</option>";
         }).join("") + "</select></label>" +
         (CN.APP || !items.length ? "" : '<button type="button" class="linkbtn small" id="mine-ics">' + esc(L("导出到日历", "Export to calendar")) + "</button>") + "</div>" +
-        (sched.unseen ? '<p class="notice-line">' + esc(L(sched.unseen + " 个报告有变动，已用黄色标出。", sched.unseen + (sched.unseen > 1 ? " talks have" : " talk has") + " changed, marked in amber.")) + "</p>" : "") +
+        (sched.unseen ? '<p class="notice-line">' + esc(CN.Lp(sched.unseen, "{n} 个报告有变动，已用黄色标出。", "{n} talk has changed, marked in amber.", "{n} talks have changed, marked in amber.")) + "</p>" : "") +
         (items.length ? groups.map(function (g) {
           return '<section class="mine-day"><h3>' + esc(dayLabel(g, data.tz, true)) + "</h3>" + byDay[g].map(function (it) {
             if (it.type === "talk") return talkCard(it.talk, { time: true, unseen: it.talk.unseen });
@@ -217,7 +216,7 @@
       if (e.target.id === "remind") {
         CN.api("PUT", "/api/me/schedule/settings", { remind_minutes: +e.target.value }).then(function (j) {
           sched.remind_minutes = j.remind_minutes;
-          CN.toast(j.remind_minutes ? L("将在开始前 " + j.remind_minutes + " 分钟提醒您", "You will be reminded " + j.remind_minutes + " minutes before") : L("已关闭提醒", "Reminders off"));
+          CN.toast(j.remind_minutes ? L("将在开始前 {remind_minutes} 分钟提醒您", "You will be reminded {remind_minutes} minutes before", { remind_minutes: j.remind_minutes }) : L("已关闭提醒", "Reminders off"));
         }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
       }
     });
@@ -261,8 +260,8 @@
     function statusBox() {
       if (!here.open) {
         return '<section class="panel here-me"><h2>' + esc(L("会场功能尚未开放", "Available closer to the conference")) + "</h2><p class=\"muted small\">" +
-          esc(L("从 " + fmt(here.opens_at, here.tz, { day: "numeric", month: "long" }) + " 起（会前 3 天），去参会的学者可以标记“我在会场”，互相约咖啡、约见面。",
-            "From " + fmt(here.opens_at, here.tz, { day: "numeric", month: "long" }) + " (3 days before), people who are going can mark themselves as here and set up coffees and meetings.")) + "</p></section>";
+          esc(L("从 {date} 起（会前 3 天），去参会的学者可以标记“我在会场”，互相约咖啡、约见面。",
+            "From {date} (3 days before), people who are going can mark themselves as here and set up coffees and meetings.", { date: fmt(here.opens_at, here.tz, { day: "numeric", month: "long" }) })) + "</p></section>";
       }
       var me = here.me;
       if (!me) {
@@ -301,7 +300,7 @@
         (incoming.length ? '<h3 class="sub-h">' + esc(L("待您回复", "Awaiting your reply")) + '</h3><ul class="meets">' + incoming.map(meetRow).join("") + "</ul>" : "") +
         (upcoming.length ? '<h3 class="sub-h">' + esc(L("即将进行", "Coming up")) + '</h3><ul class="meets">' + upcoming.map(meetRow).join("") + "</ul>" : "") +
         (!incoming.length && !upcoming.length ? '<p class="muted small">' + esc(L("暂无约见。可在左侧找到希望结识的学者，点击“约见”。", "No meetings yet. Find someone in the list and select “Ask to meet”.")) + "</p>" : "") +
-        (past.length ? '<details class="past-meets"><summary class="muted small">' + esc(L("已结束或取消（" + past.length + "）", "Past or cancelled (" + past.length + ")")) + '</summary><ul class="meets">' + past.map(meetRow).join("") + "</ul></details>" : "") +
+        (past.length ? '<details class="past-meets"><summary class="muted small">' + esc(L("已结束或取消（{past}）", "Past or cancelled ({past})", { past: past.length })) + '</summary><ul class="meets">' + past.map(meetRow).join("") + "</ul></details>" : "") +
         "</section>";
     }
     function personCard(p) {
@@ -315,7 +314,7 @@
       var people = here.people.filter(function (p) { return !filter || (p.user.name + " " + CN.userLine(p.user) + " " + p.note).toLowerCase().indexOf(filter) >= 0; });
       var friendsFirst = people.filter(function (p) { return p.friends; }).concat(people.filter(function (p) { return !p.friends; }));
       el.innerHTML = '<div class="people-grid"><div class="people-main"><section class="panel"><div class="panel-head"><h2>' + esc(L("在场学者", "At the venue")) + '</h2><span class="muted small">' +
-        esc(here.open ? L(here.people.length + " 人", here.people.length + " here") : "") + "</span></div>" +
+        esc(here.open ? L("{people} 人", "{people} here", { people: here.people.length }) : "") + "</span></div>" +
         (here.people.length > 6 ? '<input type="search" class="here-search" id="here-q" placeholder="' + esc(L("搜索姓名、单位或话题", "Search names, institutions or topics")) + '" value="' + esc(filter) + '">' : "") +
         (friendsFirst.length ? '<ul class="here-list">' + friendsFirst.map(personCard).join("") + "</ul>" :
           '<p class="muted small">' + esc(here.open ? L("暂无其他学者标记在场。标记本人后，其他学者即可找到您。", "No one else is marked as present yet. Mark yourself so that others can find you.") : L("会议开始前 3 天开放。", "Available 3 days before the conference.")) + "</p>") +
@@ -465,7 +464,7 @@
         var k = x.card;
         return '<li class="card-row" data-uid="' + k.id + '"><a href="#/u/' + k.id + '">' + CN.avatar(k, 44) + '</a><div class="cr-body"><p><a href="#/u/' + k.id + '"><b>' + esc(k.name) + "</b></a></p>" +
           '<p class="small muted">' + esc(CN.userLine(k)) + "</p>" +
-          '<p class="small cr-met">' + esc((x.conf ? L("相识于 " + x.conf.acronym + " " + x.conf.year, "Met at " + x.conf.acronym + " " + x.conf.year) + " · " : "") + (x.via === "scan" ? L("当面交换", "exchanged in person") : L("通过链接保存", "saved from a link")) + " · " + fmt(x.saved_at, undefined, { day: "numeric", month: "short", year: "numeric" })) + "</p>" +
+          '<p class="small cr-met">' + esc((x.conf ? L("相识于 {acronym} {year}", "Met at {acronym} {year}", { acronym: x.conf.acronym, year: x.conf.year }) + " · " : "") + (x.via === "scan" ? L("当面交换", "exchanged in person") : L("通过链接保存", "saved from a link")) + " · " + fmt(x.saved_at, undefined, { day: "numeric", month: "short", year: "numeric" })) + "</p>" +
           (k.contact && k.contact.work_email ? '<p class="small"><a href="mailto:' + esc(k.contact.work_email) + '">' + esc(k.contact.work_email) + "</a></p>" : "") +
           '<textarea class="cr-note" rows="1" maxlength="300" data-note="' + k.id + '" placeholder="' + esc(L("备注：交流内容、后续安排…", "Note: topics discussed, next steps…")) + '">' + esc(x.note || "") + "</textarea></div>" +
           '<div class="cr-act"><button class="btn ghost small" data-dm="' + k.id + '">' + esc(L("发消息", "Message")) + '</button><button class="linkbtn small muted" data-unsave="' + k.id + '">' + esc(L("移除", "Remove")) + "</button></div></li>";
@@ -595,16 +594,16 @@
 
   /* ---------------- reminders and changes anywhere on the site ---------------- */
   CN.onLive("remind", function (p) {
-    CN.toast(p.type === "talk" ? L(p.minutes + " 分钟后开始：" + p.title + (p.room ? "（" + p.room + "）" : ""), "Starts in " + p.minutes + " min: " + p.title + (p.room ? " · " + p.room : ""))
-      : L(p.minutes + " 分钟后和 " + p.with + " 见面" + (p.place ? "（" + p.place + "）" : ""), "Meeting " + p.with + " in " + p.minutes + " min" + (p.place ? " · " + p.place : "")));
+    CN.toast(p.type === "talk" ? L("{n} 分钟后开始：{title}", "Starts in {n} min: {title}", { n: p.minutes, title: p.title }) + (p.room ? " · " + p.room : "")
+      : L("{n} 分钟后和 {name} 见面", "Meeting {name} in {n} min", { n: p.minutes, name: p.with }) + (p.place ? " · " + p.place : ""));
   });
   CN.onLive("schedule", function (p) {
     var t = p.talk;
-    CN.toast(p.changed.indexOf("cancelled") >= 0 ? L("已取消：" + t.title, "Cancelled: " + t.title)
-      : p.changed.indexOf("room") >= 0 ? L("换会场：" + t.title + " → " + t.room, "Room change: " + t.title + " → " + t.room)
-      : L("改时间：" + t.title, "Time change: " + t.title), "bad");
+    CN.toast(p.changed.indexOf("cancelled") >= 0 ? L("已取消：{title}", "Cancelled: {title}", { title: t.title })
+      : p.changed.indexOf("room") >= 0 ? L("换会场：{title} → {room}", "Room change: {title} → {room}", { title: t.title, room: t.room })
+      : L("改时间：{title}", "Time change: {title}", { title: t.title }), "bad");
   });
-  CN.onLive("card", function (p) { CN.toast(L(p.from.name + " 与您交换了名片", p.from.name + " exchanged cards with you")); });
+  CN.onLive("card", function (p) { CN.toast(L("{name} 与您交换了名片", "{name} exchanged cards with you", { name: p.from.name })); });
 
   // Meeting requests waiting for me, for the Messages page.
   O.meetingNotices = function () {
@@ -613,7 +612,7 @@
       if (!j.incoming.length) return "";
       return '<section class="tag-requests"><h2>' + esc(L("约见请求", "Meeting requests")) + "</h2>" + j.incoming.map(function (m) {
         var c = CN.remember([m.conf])[0];
-        return '<div class="tag-req">' + CN.avatar(m.with, 44) + '<div><p class="small">' + esc(L(m.with.name + " 想在 " + c.acronym + " " + c.year + " 与您会面", m.with.name + " would like to meet at " + c.acronym + " " + c.year)) +
+        return '<div class="tag-req">' + CN.avatar(m.with, 44) + '<div><p class="small">' + esc(L("{name} 想在 {acronym} {year} 与您会面", "{name} would like to meet at {acronym} {year}", { name: m.with.name, acronym: c.acronym, year: c.year })) +
           '<br><span class="muted">' + esc(fmt(m.start, m.tz, { weekday: "short", day: "numeric", month: "short" }) + " " + hm(m.start, m.tz) + (m.place ? " · " + m.place : "")) + "</span></p>" +
           '<div class="row-actions"><a class="btn sun small" href="#/c/' + encodeURIComponent(c.id) + '?tab=people">' + esc(L("前往回复", "Reply")) + "</a></div></div></div>";
       }).join("") + "</section>";

@@ -119,14 +119,14 @@
     if (f.status === "outgoing") return '<button class="btn ghost" data-friend="cancel">' + esc(L("已发送请求 · 撤回", "Request sent · Withdraw")) + "</button>";
     if (f.status === "incoming") return '<button class="btn" data-friend="accept">' + esc(L("接受好友请求", "Accept friend request")) + '</button><button class="linkbtn small muted" data-friend="decline">' + esc(L("忽略", "Ignore")) + "</button>";
     return '<div class="friend-box"><span class="chip ok">' + esc(L("✓ 好友", "✓ Friends")) + "</span>" + relBadge(f, uid) +
-      (f.relation && !f.relation_ok && !f.relation_by_me ? '<button class="btn small" data-friend="confirm">' + esc(L("确认：TA 是" + relText(f), "Confirm: " + relText(f))) + "</button>" : "") +
+      (f.relation && !f.relation_ok && !f.relation_by_me ? '<button class="btn small" data-friend="confirm">' + esc(L("确认：TA 是{relText}", "Confirm: {relText}", { relText: relText(f) })) + "</button>" : "") +
       '<button class="linkbtn small muted" data-friend="remove">' + esc(L("删除好友", "Remove friend")) + "</button>" + relPicker(uid, f.relation, f) + "</div>";
   }
   // On a profile: a way into the academic family tree instead of listing every student here.
   function lineageLink(r, u, self) {
     var a = r ? r.advisors.length : 0, st = r ? r.students.length : 0;
     if (!a && !st && !self) return "";
-    var parts = [a ? L("导师 " + a, a + " advisor" + (a > 1 ? "s" : "")) : "", st ? L("学生 " + st, st + " student" + (st > 1 ? "s" : "")) : ""].filter(Boolean).join(" · ");
+    var parts = [a ? CN.Lp(a, "导师 {n}", "{n} advisor", "{n} advisors") : "", st ? CN.Lp(st, "学生 {n}", "{n} student", "{n} students") : ""].filter(Boolean).join(" · ");
     return '<p class="profile-line"><a class="lineage-link" href="#/tree/' + u.id + '">' + TREE_ICON + esc(L("学术谱系", "Academic Lineage")) + "</a>" +
       (parts ? ' <span class="muted">' + esc(parts) + "</span>" : "") + "</p>";
   }
@@ -141,7 +141,7 @@
   var DEGREES = [["phd", L("博士", "PhD")], ["master", L("硕士", "Master's")], ["bachelor", L("本科", "Bachelor's")], ["postdoc", L("博士后", "Postdoc")]];
   function degreeText(d) { var x = DEGREES.filter(function (o) { return o[0] === d; })[0]; return x ? x[1] : ""; }
   function cohortText(cohort, degree) {
-    return [cohort ? L(cohort + "级", "Class of " + cohort) : "", degreeText(degree)].filter(Boolean).join(L(" · ", " · "));
+    return [cohort ? L("{cohort}级", "Class of {cohort}", { cohort: cohort }) : "", degreeText(degree)].filter(Boolean).join(L(" · ", " · "));
   }
   CN.cohortText = cohortText;
   function relText(f) {
@@ -161,7 +161,7 @@
   function shortCohort(f) {
     if (f.relation !== "student" && f.relation !== "advisor") return "";
     var y = f.cohort ? String(f.cohort).slice(2) : "";
-    return (y ? L(y + "级", "'" + y + " ") : "") + degreeText(f.degree);
+    return (y ? L("{y}级", "'{y} ", { y: y }) : "") + degreeText(f.degree);
   }
   function relPill(f, note) {
     var kind = { colleague: L("同事", "Colleague"), friend: L("朋友", "Friend"), partner: L("伴侣", "Partner"), coauthor: L("合作者", "Co-author"),
@@ -215,8 +215,8 @@
         return '<li><a href="#/c/' + encodeURIComponent(c.id) + '">' + CN.coverHtml(c, "mini") + "<span><b>" + esc(c.acronym + " " + c.year) + "</b><small>" + esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</small></span></a></li>";
       }).join("") + "</ul>";
     };
-    return '<section class="panel together"><h2>' + esc(L("您与 " + u.name + " 的交集", "You and " + u.name)) + "</h2>" +
-      (past.length ? '<p class="together-count">' + esc(L("共同参加过 " + past.length + " 场会议", "Conferences attended together: " + past.length)) + "</p>" + list(past) : "") +
+    return '<section class="panel together"><h2>' + esc(L("您与 {name} 的交集", "You and {name}", { name: u.name })) + "</h2>" +
+      (past.length ? '<p class="together-count">' + esc(L("共同参加过 {past} 场会议", "Conferences attended together: {past}", { past: past.length })) + "</p>" + list(past) : "") +
       (next.length ? '<p class="together-count">' + esc(L("双方都将参加", "You will both attend")) + "</p>" + list(next) : "") +
       (t.photos.length ? '<p class="together-count">' + esc(L("合影", "Photos together")) + " <small class=\"muted\">" + t.photos.length + "</small></p>" + photoGrid(t.photos) : "") +
       (friends ? '<label class="btn ghost small upload-btn">' + esc(L("＋ 上传合影", "+ Add a photo together")) + '<input type="file" id="friend-photo" accept="image/png,image/jpeg,image/webp" hidden></label>' +
@@ -244,16 +244,25 @@
   var MODE = function (m) { return m === "online" ? L("线上", "Online") : m === "hybrid" ? L("线上 + 线下", "Hybrid (in person and online)") : m === "tbd" ? L("待定", "To be announced") : L("线下", "In person"); };
   function rankText(c) {
     var r = c.rank || {}, out = [];
-    if (r.core) out.push(L("CORE " + r.core + " 类", "CORE " + r.core));
-    if (r.ccf) out.push(L("CCF " + r.ccf + " 类", "CCF " + r.ccf));
-    if (r.thcpl) out.push(L("清华 " + r.thcpl + " 类", "TH-CPL " + r.thcpl));
+    if (r.core) out.push(L("CORE {core} 类", "CORE {core}", { core: r.core }));
+    if (r.ccf) out.push(L("CCF {ccf} 类", "CCF {ccf}", { ccf: r.ccf }));
+    if (r.thcpl) out.push(L("清华 {thcpl} 类", "TH-CPL {thcpl}", { thcpl: r.thcpl }));
     return out;
+  }
+  // The overview's first lines, in sentences each language can translate whole (English and Chinese use the forms below).
+  function leadText(c, field, ranks, where) {
+    var v = { name: c.name, acronym: c.acronym, field: field, ranks: ranks.join(", "), year: c.year, dates: CN.fmtRange(c) + " " + c.start.slice(0, 4), place: where.replace(" · ", ", "), organizer: c.organizer };
+    var past = c._status === "past";
+    return [ranks.length ? L("{name}（{acronym}）是{field}方向的学术会议，评级为 {ranks}。", "{name} ({acronym}) is a conference in {field}, rated {ranks}.", v) : L("{name}（{acronym}）是{field}方向的学术会议。", "{name} ({acronym}) is a conference in {field}.", v),
+      c.mode === "online" ? (past ? L("{year} 年这一届于 {dates} 在线上举行。", "The {year} edition took place online, {dates}.", v) : L("{year} 年这一届将于 {dates} 在线上举行。", "The {year} edition takes place online, {dates}.", v)) :
+        (past ? L("{year} 年这一届于 {dates} 在 {place} 举行。", "The {year} edition took place in {place}, {dates}.", v) : L("{year} 年这一届将于 {dates} 在 {place} 举行。", "The {year} edition takes place in {place}, {dates}.", v)),
+      c.organizer ? L("主办方：{organizer}。", "Organized by {organizer}.", v) : ""].filter(Boolean).join(" ");
   }
   function aboutHtml(c, link) {
     var days = Math.round((Date.parse(c.end || c.start) - Date.parse(c.start)) / 864e5) + 1;
     var field = CN.fieldName(c.field, c.sub), ranks = rankText(c), where = CN.placeText(c);
     var host = ""; try { host = link ? new URL(link).hostname.replace(/^www\./, "") : ""; } catch (e) { host = ""; }
-    var lead = L(
+    var lead = CN.ui !== "en" && CN.ui !== "zh" ? leadText(c, field, ranks, where) : L(
       c.name + "（" + c.acronym + "）是" + field + "方向的学术会议" + (ranks.length ? "，评级为 " + ranks.join("、") : "") + "。" + c.year + " 年这一届于 " + CN.fmtRange(c) + (c.mode === "online" ? "在线上举行" : "在" + [CN.countryName(c.country), c.city && c.city !== CN.countryName(c.country) ? c.city : ""].filter(Boolean).join(" ") + " 举行") + (c.organizer ? "，由 " + c.organizer + " 主办" : "") + "。",
       c.name + " (" + c.acronym + ") is a conference in " + field + (ranks.length ? ", rated " + ranks.join(", ").replace(/, ([^,]*)$/, " and $1") : "") + ". The " + c.year + " edition " + (c._status === "past" ? "ran" : "runs") + " " + CN.fmtRange(c) + ", " + c.start.slice(0, 4) + (c.mode === "online" ? " online" : " in " + where.replace(" · ", ", ")) + (c.organizer ? ", organized by " + c.organizer : "") + ".");
     var map = c.mode !== "online" && (c.city || c.country) ? "https://www.google.com/maps/search/" + encodeURIComponent(c.placeText || where) : null;
@@ -261,7 +270,7 @@
     return '<section class="panel about-panel" data-sec="about" data-w="overview"><div class="panel-head"><h2>' + esc(L("会议简介", "About this conference")) + '</h2><span id="about-badge"></span></div>' +
       '<p class="about-lead">' + esc(lead) + '</p><div id="about-more"></div>' +
       '<dl class="about-facts">' +
-      fact(L("日期", "Dates"), esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + ' <span class="muted">' + esc(L("共 " + days + " 天", days + (days === 1 ? " day" : " days"))) + "</span>") +
+      fact(L("日期", "Dates"), esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + ' <span class="muted">' + esc(CN.Lp(days, "共 {n} 天", "{n} day", "{n} days")) + "</span>") +
       fact(L("地点", "Location"), esc(where) + (map ? ' <a class="muted" href="' + esc(map) + '" target="_blank" rel="noopener">' + esc(L("地图 ↗", "Map ↗")) + "</a>" : "")) +
       fact(L("形式", "Format"), esc(MODE(c.mode))) +
       fact(L("领域", "Field"), esc(field)) +
@@ -316,18 +325,17 @@
       if (!talks.length) return empty();
       var tz = p.tz || undefined;
       var dayOf = function (iso) { try { return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)); } catch (e) { return iso.slice(0, 10); } };
-      var time = function (iso, o) { try { return new Intl.DateTimeFormat(CN.lang === "zh" ? "zh-CN" : "en-GB", Object.assign({ timeZone: tz }, o)).format(new Date(iso)); } catch (e) { return iso.slice(11, 16); } };
+      var time = function (iso, o) { try { return new Intl.DateTimeFormat(CN.dateLocale(), Object.assign({ timeZone: tz }, o)).format(new Date(iso)); } catch (e) { return iso.slice(11, 16); } };
       var byDay = {}; talks.forEach(function (t) { (byDay[dayOf(t.start)] = byDay[dayOf(t.start)] || []).push(t); });
       var dayKeys = Object.keys(byDay).sort();
       var keynotes = talks.filter(function (t) { return t.kind === "keynote"; });
       var picks = (keynotes.length ? keynotes : talks).slice(0, 4);
       var href = "#/c/" + encodeURIComponent(c.id) + "?tab=schedule";
-      box.innerHTML = '<p class="prog-stats">' + esc(L(dayKeys.length + " 天 · " + talks.length + " 个报告" + (p.rooms.length ? " · " + p.rooms.length + " 个会场" : ""),
-          dayKeys.length + (dayKeys.length === 1 ? " day" : " days") + " · " + talks.length + " talks" + (p.rooms.length ? " · " + p.rooms.length + " rooms" : ""))) + "</p>" +
+      box.innerHTML = '<p class="prog-stats">' + esc([CN.Lp(dayKeys.length, "{n} 天", "{n} day", "{n} days"), CN.Lp(talks.length, "{n} 个报告", "{n} talk", "{n} talks")].concat(p.rooms.length ? [CN.Lp(p.rooms.length, "{n} 个会场", "{n} room", "{n} rooms")] : []).join(" · ")) + "</p>" +
         '<div class="prog-days">' + dayKeys.map(function (k, i) {
           var list = byDay[k], first = list[0].start, last = list[list.length - 1].end || list[list.length - 1].start;
-          return '<div class="prog-day"><b>' + esc(L("第 " + (i + 1) + " 天", "Day " + (i + 1))) + "</b><span>" + esc(time(first, { weekday: "short", day: "numeric", month: "short" })) + "</span><small>" +
-            esc(time(first, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) + "–" + time(last, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) + " · " + L(list.length + " 个报告", list.length + " talks")) + "</small></div>";
+          return '<div class="prog-day"><b>' + esc(L("第 {x1} 天", "Day {x1}", { x1: (i + 1) })) + "</b><span>" + esc(time(first, { weekday: "short", day: "numeric", month: "short" })) + "</span><small>" +
+            esc(time(first, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) + "–" + time(last, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) + " · " + L("{list} 个报告", "{list} talks", { list: list.length })) + "</small></div>";
         }).join("") + "</div>" +
         '<h3 class="sub-h">' + esc(keynotes.length ? L("主旨报告", "Keynotes") : L("开场报告", "Opening sessions")) + "</h3>" +
         '<ul class="prog-picks">' + picks.map(function (t) {
@@ -343,7 +351,7 @@
     return (c.deadlines || []).filter(function (d) { var k = CN.dl.category(d.type); return (k === "abstract" || k === "paper" || k === "proposal") && Date.parse(d.utc) > CN.nowMs; })
       .sort(function (a, b) { return Date.parse(a.utc) - Date.parse(b.utc); })[0] || null;
   }
-  function shortDay(ms) { var d = new Date(ms); return CN.lang === "zh" ? d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日" : d.getDate() + " " + CN.MON[d.getMonth()] + " " + d.getFullYear(); }
+  function shortDay(ms) { var d = new Date(ms); return CN.intl ? CN.dateStr(d, "ymd") : CN.lang === "zh" ? d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日" : d.getDate() + " " + CN.MON[d.getMonth()] + " " + d.getFullYear(); }
   // In the header, under the conference dates: the submission deadline, so nobody mistakes one for the other.
   function submissionLine(c) {
     var d = nextSubmission(c);
@@ -393,8 +401,7 @@
       '<section class="panel invite-panel" id="invite-panel" hidden></section>' +
       aboutHtml(c, link) +
       '<section class="panel" data-sec="about prepare" data-w="overview"><div class="panel-head"><h2>' + esc(L("重要日期", "Key dates")) + '</h2></div>' +
-      (nextSubmission(c) ? '<p class="muted small kd-note">' + esc(L("想在会上报告，先要在投稿截止前提交摘要或论文；会议本身在 " + CN.fmtRange(c) + " 举行。",
-        "To present, you submit an abstract or paper by the deadline first. The conference itself runs " + CN.fmtRange(c) + ".")) + "</p>" : "") +
+      (nextSubmission(c) ? '<p class="muted small kd-note">' + esc(L("想在会上报告，先要在投稿截止前提交摘要或论文；会议本身在 {fmtRange} 举行。", "To present, you submit an abstract or paper by the deadline first. The conference itself runs {fmtRange}.", { fmtRange: CN.fmtRange(c) })) + "</p>" : "") +
       '<ul class="deadlines key-dates" id="deadlines"></ul><div id="cfp-follow"></div></section>' +
       '<section class="panel" id="programme-panel" data-sec="about" data-w="overview"><div class="panel-head"><h2>' + esc(L("会议日程", "Programme")) + '</h2></div><div id="programme-peek"><div class="boot small"><span class="boot-sun"></span></div></div></section>' +
       (canTrip ? '<section class="panel trip-panel" id="trip-panel" data-sec="prepare" data-w="trip"></section>' : "") +
@@ -419,7 +426,7 @@
       "</div>" +
       '<aside class="conf-side">' +
       '<section class="panel" data-sec="people" data-w="overview trip discuss"><div class="panel-head"><h2>' + esc(L("参会学者", "Attendees")) + '</h2><span class="muted small" id="going-count"></span></div><div id="attendees"></div></section>' +
-      '<section class="panel muted small" data-sec="about" data-w="overview">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已与官网核对", "Dates verified against the official website")) + (c.verifiedOn ? esc(L("（" + c.verifiedOn.slice(0, 10) + "）", " (" + c.verifiedOn.slice(0, 10) + ")")) : "") +
+      '<section class="panel muted small" data-sec="about" data-w="overview">' + (c.verifiedAt && CN.safeUrl(c.verifiedAt) ? '<p class="ok-line small">✓ ' + esc(L("日期已与官网核对", "Dates verified against the official website")) + (c.verifiedOn ? esc(L("（{date}）", " ({date})", { date: c.verifiedOn.slice(0, 10) })) : "") +
         ' <a href="' + esc(c.verifiedAt) + '" target="_blank" rel="noopener"' + CN.gate("website") + ">" + esc(L("来源", "source")) + "</a></p>" : "") +
       (c.imageCredit ? creditLine(c.imageCredit) : "") +
       (c.source === "inspire" ? "<p>" + esc(L("来自 INSPIRE-HEP 公开会议库（CC0），经 Confeine 审核后收录。", "Listed in the INSPIRE-HEP conference database (CC0) and reviewed by Confeine.")) + "</p>" : "") +
@@ -441,7 +448,7 @@
         esc(CN.dl.leftText(ms)) + "</small></li>";
     }).join("") + (c.deadlines && c.deadlines.length ? "" : '<li class="muted">' + esc(L("官网尚未公布截止日期", "No deadlines announced yet")) + "</li>") +
       '<li class="kd-conf' + (c._status === "past" ? " past" : "") + '"><span>' + esc(L("会议举办", "Conference dates")) + "</span><b>" + esc(CN.fmtRange(c) + ", " + c.start.slice(0, 4)) + "</b><small>" +
-      esc(c._status === "live" ? L("正在进行", "In progress") : c._status === "past" ? L("已结束", "Ended") : L("还有 " + toGo + " 天", "in " + toGo + " days")) + "</small></li>";
+      esc(c._status === "live" ? L("正在进行", "In progress") : c._status === "past" ? L("已结束", "Ended") : L("还有 {toGo} 天", "in {toGo} days", { toGo: toGo })) + "</small></li>";
     if ($("#ics")) $("#ics").addEventListener("click", function () { icsDownload(c); });
     if ($("#coach-panel")) $("#coach-panel").addEventListener("click", function (e) { if (e.target.closest("[data-coach-open]")) CN.coachingOpen(c); });
     // Signed-out visitors on the website: one quiet line at the foot of the screen, dismissable (CN.guest.banner).
@@ -460,7 +467,7 @@
     function renderFollow() {
       var due = nextSub ? CN.dl.label(nextSub.type) + " " + shortDay(Date.parse(nextSub.utc)) : "";
       $("#cfp-follow").innerHTML = '<button type="button" class="btn ' + (following ? "ghost" : "sun") + ' small block dl-follow-btn" id="cfp-follow-btn" aria-pressed="' + following + '">' + CN.dl.BELL +
-        esc(following ? L("已开启投稿提醒", "Following submission dates") : due ? L("提醒我投稿（" + due + "）", "Remind me to submit (" + due + ")") : L("投稿开放和截止前提醒我", "Remind me when submissions open and close")) + "</button>" +
+        esc(following ? L("已开启投稿提醒", "Following submission dates") : due ? L("提醒我投稿（{due}）", "Remind me to submit ({due})", { due: due }) : L("投稿开放和截止前提醒我", "Remind me when submissions open and close")) + "</button>" +
         '<p class="muted small">' + esc(following ? L("投稿开放当天、截止前 7 天和 1 天将通过消息和邮件提醒您，下一届也会继续提醒。", "We will message and email you when submissions open and 7 days and 1 day before each deadline, and will continue for the next edition.") + " "
           : L("点“感兴趣”或“我要参加”也会收到这些提醒。", "Marking yourself Interested or Going turns these on too.") + " ") +
         '<a href="#/deadlines">' + esc(L("查看投稿日历", "View the deadline calendar")) + "</a></p>";
@@ -511,14 +518,14 @@
       var nGoing = detail.guest ? detail.counts.going : g.length;
       var fans = detail.guest ? detail.counts.going + detail.counts.interested : g.length + i.length; // everyone going is interested too
       var iMine = i.filter(function (u) { return circleRole(u.id); }), iRest = i.filter(function (u) { return !circleRole(u.id); });
-      $("#going-count").textContent = L(nGoing + " 人参加 · " + fans + " 人感兴趣", nGoing + " going · " + fans + " interested");
+      $("#going-count").textContent = L("{nGoing} 人参加 · {fans} 人感兴趣", "{nGoing} going · {fans} interested", { nGoing: nGoing, fans: fans });
       // Guests see how many are coming, not who: names are for members (the server sends guests counts only).
       if (detail.guest) {
         $("#attendees").innerHTML = !fans ? '<p class="muted">' + esc(L("暂无学者报名。", "No registered attendees yet.")) + "</p>" :
           '<div class="guest-people"><div class="avatar-row blurred" aria-hidden="true">' +
           Array.apply(null, Array(Math.min(fans, 8))).map(function (x, k) { return '<span class="ghost-av g' + (k % 4) + '"></span>'; }).join("") + "</div>" +
-          "<p>" + esc(nGoing ? L("已有 " + nGoing + " 位学者确认参会。注册后可查看参会名单并预约会面。", nGoing + (nGoing === 1 ? " researcher has" : " researchers have") + " confirmed attendance. Register to view the list and arrange meetings.")
-            : L("已有 " + fans + " 位学者关注本次会议。注册后可查看名单。", fans + (fans === 1 ? " researcher is" : " researchers are") + " following this conference. Register to view the list.")) + "</p>" +
+          "<p>" + esc(nGoing ? CN.Lp(nGoing, "已有 {n} 位学者确认参会。注册后可查看参会名单并预约会面。", "{n} researcher has confirmed attendance. Register to view the list and arrange meetings.", "{n} researchers have confirmed attendance. Register to view the list and arrange meetings.")
+            : CN.Lp(fans, "已有 {n} 位学者关注本次会议。注册后可查看名单。", "{n} researcher is following this conference. Register to view the list.", "{n} researchers are following this conference. Register to view the list.")) + "</p>" +
           '<button type="button" class="btn ghost small block"' + CN.gate("people") + ">" + esc(L("注册以查看参会学者", "Register to view attendees")) + "</button></div>";
         return;
       }
@@ -535,10 +542,10 @@
         var btn = g.joined ? '<a class="btn small" href="#/messages/' + encodeURIComponent("group:" + g.id) + '">' + esc(L("进入群聊", "Open group chat")) + '</a><button class="btn ghost small" data-leave="' + g.id + '">' + esc(L("退出", "Leave group")) + "</button>"
           : full ? '<span class="chip">' + esc(L("已满员", "Full")) + "</span>" : '<button class="btn sun small" data-join="' + g.id + '">' + esc(L("加入小组", "Join group")) + "</button>";
         var mine = g.members.filter(function (u) { return circleRole(u.id); })[0];
-        var tag = mine ? '<span class="group-circle r-' + ((near.people[mine.id] || {}).role || "sibling") + '">' + esc(L(circleRole(mine.id) + "在这个组", circleRole(mine.id) + " is in this group")) + "</span>" : "";
+        var tag = mine ? '<span class="group-circle r-' + ((near.people[mine.id] || {}).role || "sibling") + '">' + esc(L("{circleRole}在这个组", "{circleRole} is in this group", { circleRole: circleRole(mine.id) })) + "</span>" : "";
         return '<article class="group' + (mine ? " has-circle" : "") + '"><div class="group-top"><h3>' + esc(g.title) + tag + "</h3><span class=\"group-cap\">" + count + "/" + g.capacity + "</span></div>" +
           '<p class="group-meta">' + (g.from_city ? esc(L("出发地：", "From ") + g.from_city) : "") + (g.from_city && g.depart_date ? " · " : "") +
-          (g.depart_date ? esc(L(g.depart_date + " 出发", "leaves " + g.depart_date)) : "") + "</p>" +
+          (g.depart_date ? esc(L("{depart_date} 出发", "leaves {depart_date}", { depart_date: g.depart_date })) : "") + "</p>" +
           (g.note ? '<p class="group-note">' + esc(g.note) + "</p>" : "") +
           '<div class="group-foot"><div class="avatar-row">' + g.members.map(function (u) { return '<a href="#/u/' + u.id + '" title="' + esc(u.name) + '">' + CN.avatar(u, 30) + "</a>"; }).join("") +
           '</div><div class="row-actions">' + btn + (CN.me && CN.me.id !== g.owner_id ? '<button class="linkbtn small muted" data-report="group:' + g.id + '">' + esc(L("举报", "Report")) + "</button>" : "") + "</div></div></article>";
@@ -644,7 +651,7 @@
       var myGroup = detail && detail.groups.filter(function (g) { return g.joined; })[0];
       box.innerHTML = '<div class="panel-head"><h2>' + esc(L("邀请同行参会", "Invite colleagues to attend")) + '</h2><button class="linkbtn small" data-invite-close>' + esc(L("收起", "Close")) + "</button></div>" +
         '<div class="invite-group"><label class="f"><span>' + esc(L("以小组形式参会", "Attend as a group")) + "</span>" +
-        (myGroup ? '<select name="group"><option value="mine">' + esc(L("邀请加入我的结伴小组「" + myGroup.title + "」", "Join my travel group \u201c" + myGroup.title + "\u201d")) + '</option><option value="none">' + esc(L("仅邀请参会，不加入小组", "Invite only, without a group")) + "</option></select>"
+        (myGroup ? '<select name="group"><option value="mine">' + esc(L("邀请加入我的结伴小组「{title}」", "Join my travel group “{title}”", { title: myGroup.title })) + '</option><option value="none">' + esc(L("仅邀请参会，不加入小组", "Invite only, without a group")) + "</option></select>"
           : '<select name="group"><option value="new">' + esc(L("新建结伴小组，接受邀请者将自动加入", "Create a travel group; invitees who accept will join it automatically")) + '</option><option value="none">' + esc(L("仅邀请参会，不建小组", "Invite only, without a group")) + "</option></select>") +
         "</label></div>" +
         '<h3 class="sub-h">' + esc(L("站内邀请", "Invite on Confeine")) + "</h3>" +
@@ -679,7 +686,7 @@
     function selectCircle() {
       view.querySelectorAll("#invite-circle [data-pick]").forEach(function (x) { if (!x.disabled) { x.checked = true; picked[x.dataset.pick] = true; } });
       var n = Object.keys(picked).filter(function (k) { return picked[k]; }).length;
-      $("#invite-count").textContent = n ? L("已选 " + n + " 人", n + " selected") : "";
+      $("#invite-count").textContent = n ? L("已选 {n} 人", "{n} selected", { n: n }) : "";
     }
     function pickRow(u, note) {
       var going = detail && detail.going.concat(detail.interested).some(function (x) { return x.id === u.id; });
@@ -695,15 +702,15 @@
       if (e.target.closest("[data-invite-send]")) {
         var ids = Object.keys(picked).filter(function (k) { return picked[k]; }).map(Number);
         if (!ids.length) { CN.toast(L("请先选择邀请对象", "Please select the people to invite"), "bad"); return; }
-        CN.api("POST", "/api/conferences/" + encodeURIComponent(id) + "/invites", { user_ids: ids, group: groupSel.value, group_title: L(CN.me.name + " 的同行小组", CN.me.name + "'s group") })
-          .then(function (j) { CN.toast(L("已邀请 " + j.sent + " 人，对方接受后将加入", j.sent + " invited. They will join once they accept.")); $("#invite-panel").hidden = true; load(); })
+        CN.api("POST", "/api/conferences/" + encodeURIComponent(id) + "/invites", { user_ids: ids, group: groupSel.value, group_title: L("{name} 的同行小组", "{name}'s group", { name: CN.me.name }) })
+          .then(function (j) { CN.toast(L("已邀请 {sent} 人，对方接受后将加入", "{sent} invited. They will join once they accept.", { sent: j.sent })); $("#invite-panel").hidden = true; load(); })
           .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
         return;
       }
       if (e.target.closest("[data-invite-link]")) {
-        CN.api("POST", "/api/conferences/" + encodeURIComponent(id) + "/invite-link", { group: groupSel.value, group_title: L(CN.me.name + " 的同行小组", CN.me.name + "'s group") }).then(function (j) {
+        CN.api("POST", "/api/conferences/" + encodeURIComponent(id) + "/invite-link", { group: groupSel.value, group_title: L("{name} 的同行小组", "{name}'s group", { name: CN.me.name }) }).then(function (j) {
           var url = CN.PUBLIC_URL.replace(/\/$/, "") + "/j/" + j.token;
-          var msg = L("诚邀您一同参加 " + c.acronym + " " + c.year + "，请通过 Confeine 加入：", "You are invited to attend " + c.acronym + " " + c.year + " with me. Join on Confeine: ") + url;
+          var msg = L("诚邀您一同参加 {acronym} {year}，请通过 Confeine 加入：", "You are invited to attend {acronym} {year} with me. Join on Confeine: ", { acronym: c.acronym, year: c.year }) + url;
           $("#invite-link-box").innerHTML = '<input class="link-input" readonly value="' + esc(url) + '"><button class="btn small" data-copy="' + esc(url) + '">' + esc(L("复制", "Copy")) + "</button>" +
             '<a class="btn ghost small" href="https://wa.me/?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">WhatsApp</a>' +
             '<a class="btn ghost small" href="mailto:?subject=' + encodeURIComponent(c.acronym + " " + c.year) + "&body=" + encodeURIComponent(msg) + '">' + esc(L("邮件", "Email")) + "</a>";
@@ -720,7 +727,7 @@
         picked[pk.dataset.pick] = pk.checked;
         view.querySelectorAll('[data-pick="' + pk.dataset.pick + '"]').forEach(function (x) { x.checked = pk.checked; });
         var n = Object.keys(picked).filter(function (k) { return picked[k]; }).length;
-        $("#invite-count").textContent = n ? L("已选 " + n + " 人", n + " selected") : "";
+        $("#invite-count").textContent = n ? L("已选 {n} 人", "{n} selected", { n: n }) : "";
         return;
       }
       var sel = e.target.closest && e.target.closest("[data-tagselect]");
@@ -850,16 +857,16 @@
         return href ? '<a class="social" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(SOCIAL_LABEL(s)) + "</a>" : "";
       }).join("") + (u.wechat ? '<span class="social">' + esc(L("微信 ", "WeChat ") + u.wechat) + "</span>" : "");
       var shareUrl = CN.PUBLIC_URL.replace(/\/$/, "") + "/#/u/" + u.id;
-      var shareText = L(u.name + " 在 Confeine 的学术主页", u.name + " on Confeine");
+      var shareText = L("{name} 在 Confeine 的学术主页", "{name} on Confeine", { name: u.name });
       var upcoming = CN.remember(j.attendance.map(function (a) { return a.conf; }).filter(Boolean)).filter(function (c) { return c._status !== "past"; });
       upcoming.sort(function (a, b) { return a.start.localeCompare(b.start); });
       view.innerHTML = '<div class="profile-band"><div class="wrap profile-head">' + CN.avatar(u, 112) +
         '<div class="profile-id"><h1>' + esc(u.name) + (u.is_demo ? ' <span class="chip">' + esc(L("示例账号", "Demo account")) + "</span>" : "") + "</h1>" +
         '<p class="profile-line">' + esc(CN.userLine(u)) + "</p>" +
         '<p class="profile-line muted">' + esc([u.city, CN.countryName(u.country), CN.fieldName(u.field, u.sub),
-          j.friend_count ? L(j.friend_count + " 位好友", j.friend_count + " friend" + (j.friend_count > 1 ? "s" : "")) : ""].filter(Boolean).join(" · ")) + "</p>" +
+          j.friend_count ? CN.Lp(j.friend_count, "{n} 位好友", "{n} friend", "{n} friends") : ""].filter(Boolean).join(" · ")) + "</p>" +
         lineageLink(j.relations, u, self) +
-        (u.work_domain ? '<p class="verified-line"><i class="verified">✓</i> ' + esc(L("已验证工作邮箱 @" + u.work_domain, "Verified work email @" + u.work_domain)) + "</p>" : "") +
+        (u.work_domain ? '<p class="verified-line"><i class="verified">✓</i> ' + esc(L("已验证工作邮箱 @{work_domain}", "Verified work email @{work_domain}", { work_domain: u.work_domain })) + "</p>" : "") +
         '<div class="socials">' + links + "</div></div>" +
         '<div class="profile-actions">' + (self ? '<a class="btn" href="#/me">' + esc(L("编辑资料", "Edit profile")) + '</a><a class="btn ghost" href="#/friends">' + esc(L("我的好友", "My friends")) + '</a><a class="btn ghost" href="#/card">' + esc(L("我的名片", "My card")) + "</a>" + (CN.feature("enterprise") ? '<a class="btn ghost" href="#/consulting">' + esc(L("付费咨询", "Paid consultations")) + "</a>" : "") :
           (CN.blocked[u.id] ? "" : '<button class="btn sun" data-dm="' + u.id + '">' + esc(L("发消息", "Message")) + "</button>" + friendButtons(j.friendship, u.id))) +
@@ -875,7 +882,7 @@
         '<section class="panel metrics-panel">' + (u.metrics_verified ?
           '<div class="metrics"><div><b>' + CN.num(u.citations) + "</b><span>" + esc(L("总被引", "Citations")) + "</span></div><div><b>" + u.h_index + "</b><span>h-index</span></div>" +
           "<div><b>" + u.i10_index + "</b><span>i10-index</span></div><div><b>" + CN.num(u.works) + "</b><span>" + esc(L("论文", "Papers")) + "</span></div></div>" +
-          '<p class="muted small">' + (u.rank && u.rank.overall ? esc(L("全站第 " + u.rank.overall + " 名", "#" + u.rank.overall + " overall")) + (u.rank.field ? esc(L(" · " + CN.fieldName(u.field) + "第 " + u.rank.field + " 名", " · #" + u.rank.field + " in " + CN.fieldName(u.field))) : "") + " · " : "") +
+          '<p class="muted small">' + (u.rank && u.rank.overall ? esc(L("全站第 {overall} 名", "#{overall} overall", { overall: u.rank.overall })) + (u.rank.field ? esc(L(" · {fieldName}第 {field} 名", " · #{field} in {fieldName}", { field: u.rank.field, fieldName: CN.fieldName(u.field) })) : "") + " · " : "") +
           esc(L("数据来源：OpenAlex", "Data from OpenAlex")) + (u.metrics_updated ? esc(L("，更新于 ", ", updated ") + u.metrics_updated.slice(0, 10)) : "") + "</p>"
           : '<p class="muted">' + esc(self ? L("尚未导入学术成果。导入后将显示被引次数与 h 指数，并可进入排行榜。", "No publications imported yet. Once imported, citations and h-index will be shown and you will appear on the leaderboard.") : L("该学者尚未导入学术成果。", "This scholar has not yet imported publications.")) + "</p>" +
           (self ? '<a class="btn sun" href="#/me#import">' + esc(L("导入学术成果", "Import publications")) + "</a>" : "")) + "</section>" +
@@ -962,17 +969,17 @@
       var grp = function (title, items) { return '<section class="m-group">' + (title ? "<h2>" + esc(title) + "</h2>" : "") + items.join("") + "</section>"; };
       view.innerHTML = '<div class="m-me">' +
         '<a class="m-me-head" href="#/u/' + u.id + '">' + CN.avatar(u, 60) + '<span><b>' + esc(u.name) + "</b><small>" + esc(CN.userLine(u) || L("完善资料，让同行找到您", "Complete your profile so peers can find you")) + "</small></span><em>" + esc(L("主页", "Profile")) + " ›</em></a>" +
-        grp(L("我的学术圈", "My circle"), [item("#/card", L("电子名片", "Digital card")), item("#/friends", L("好友", "Friends"), pend.friends ? L(pend.friends + " 个请求", pend.friends + " requests") : ""),
+        grp(L("我的学术圈", "My circle"), [item("#/card", L("电子名片", "Digital card")), item("#/friends", L("好友", "Friends"), pend.friends ? L("{friends} 个请求", "{friends} requests", { friends: pend.friends }) : ""),
           item("#/tree/" + u.id, L("学术谱系", "Academic Lineage")), item("#/suggest", L("可能认识的人", "People you may know"))]) +
         grp(CN.feature("enterprise") ? L("参会与合作", "Conferences and collaboration") : L("参会", "Conferences"), [item("#/records", L("参会档案", "Conference records"))].concat(CN.feature("enterprise") ? [
-          item("#/collab", L("企业合作邀请", "Industry collaboration"), pend.collab ? L(pend.collab + " 项待回复", pend.collab + " to answer") : ""),
-          item("#/consulting", L("付费咨询", "Paid consultations"), pend.consult ? L(pend.consult + " 项待处理", pend.consult + " to handle") : ""), item("#/consults", L("我预约的咨询", "My bookings"))] : [])) +
+          item("#/collab", L("企业合作邀请", "Industry collaboration"), pend.collab ? L("{collab} 项待回复", "{collab} to answer", { collab: pend.collab }) : ""),
+          item("#/consulting", L("付费咨询", "Paid consultations"), pend.consult ? L("{consult} 项待处理", "{consult} to handle", { consult: pend.consult }) : ""), item("#/consults", L("我预约的咨询", "My bookings"))] : [])) +
         grp(L("设置", "Settings"), Object.keys(ME_PARTS).map(function (k) { return item("#/me?part=" + k, L(ME_PARTS[k][0], ME_PARTS[k][1])); })) +
         grp("", [item("#/rank", L("学者排行榜", "Leaderboard")), item("#/organizers", L("主办方登记会议", "For organizers")), item("#/support", L("帮助与支持", "Help & support")), item("#/feedback", L("意见反馈", "Send feedback")), item("#/about", L("关于 Confeine", "About Confeine")),
-          '<button type="button" class="m-li" data-mlang="1"><span>' + esc(L("语言", "Language")) + "</span><em>" + (CN.lang === "zh" ? "中文" : "English") + '</em><i aria-hidden="true">›</i></button>',
+          '<button type="button" class="m-li" data-mlang="1"><span>' + esc(L("语言", "Language")) + "</span><em>" + esc(CN.langInfo().name) + '</em><i aria-hidden="true">›</i></button>',
           '<button type="button" class="m-li danger" data-mout="1"><span>' + esc(L("退出登录", "Sign out")) + "</span></button>"]) + "</div>";
       view.addEventListener("click", function (e) {
-        if (e.target.closest("[data-mlang]")) { var l = $("#lang"); if (l) l.click(); }
+        if (e.target.closest("[data-mlang]")) CN.openLangPicker(CN.langChanged);
         if (e.target.closest("[data-mout]")) { var o = $("#logout"); if (o) o.click(); }
       });
       return null;
@@ -1048,7 +1055,7 @@
 
       '<div class="me-part" data-part="import"><section class="panel" id="import"><h2>' + esc(L("导入学术成果", "Import publications")) + '</h2><p class="muted small">' +
       esc(L("Google Scholar 未提供公开接口，我们从 OpenAlex（收录逾 2.5 亿篇论文的开放学术数据库）导入您的论文、被引次数和 h 指数。仅导入的数据计入排行榜。", "Google Scholar does not offer a public API, so publications, citations and h-index are imported from OpenAlex, an open database of more than 250 million works. Only imported metrics count towards the leaderboard.")) + "</p>" +
-      (u.openalex_id ? '<p class="ok-line">✓ ' + esc(L("已关联 OpenAlex 作者 " + u.openalex_id + "：被引 " + CN.num(u.citations) + "，h 指数 " + u.h_index, "Linked to OpenAlex author " + u.openalex_id + ": " + CN.num(u.citations) + " citations, h-index " + u.h_index)) +
+      (u.openalex_id ? '<p class="ok-line">✓ ' + esc(L("已关联 OpenAlex 作者 {openalex_id}：被引 {num}，h 指数 {h_index}", "Linked to OpenAlex author {openalex_id}: {num} citations, h-index {h_index}", { openalex_id: u.openalex_id, num: CN.num(u.citations), h_index: u.h_index })) +
         ' <button class="linkbtn" type="button" id="refresh-oa">' + esc(L("重新同步", "Sync again")) + "</button></p>" : "") +
       '<form id="oa-form" class="inline-form"><input id="oa-q" type="search" value="' + esc(u.name) + '" placeholder="' + esc(L("请输入您发表论文时使用的英文姓名", "Your name as it appears on your publications")) + '"><button class="btn" type="submit">' + esc(L("查找", "Find")) + "</button></form>" +
       '<ul class="oa-results" id="oa-results"></ul></section>' +
@@ -1105,14 +1112,14 @@
     var vb = $("#verify-btn");
     if (vb) vb.addEventListener("click", function () {
       CN.api("POST", "/api/me/verify-email").then(function (j) {
-        if (j.sent) CN.toast(L("验证邮件已发送到 " + u.work_email, "Verification email sent to " + u.work_email));
+        if (j.sent) CN.toast(L("验证邮件已发送到 {work_email}", "Verification email sent to {work_email}", { work_email: u.work_email }));
         else if (j.devLink) { $("#we-status").innerHTML = esc(L("开发模式（未配置邮件服务）：", "Development mode (no mail service): ")) + '<a href="' + esc(j.devLink) + '">' + esc(L("点击此处完成验证", "click here to verify")) + "</a>"; }
       }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
     });
     function importAuthor(idv) {
       $("#oa-results").innerHTML = '<li class="muted">' + esc(L("正在导入…", "Importing…")) + "</li>";
       CN.api("POST", "/api/me/openalex", { id: idv }).then(function (j) {
-        CN.me = j.user; CN.toast(L("已导入 " + j.imported + " 篇论文", "Imported " + j.imported + " papers")); CN.views.me(view, new URLSearchParams(part ? "part=import" : "section=import"));
+        CN.me = j.user; CN.toast(L("已导入 {imported} 篇论文", "Imported {imported} papers", { imported: j.imported })); CN.views.me(view, new URLSearchParams(part ? "part=import" : "section=import"));
       }).catch(function (err) { $("#oa-results").innerHTML = ""; CN.toast(CN.errText(err), "bad"); });
     }
     $("#oa-form").addEventListener("submit", function (e) {
@@ -1121,7 +1128,7 @@
       $("#oa-results").innerHTML = '<li class="muted">' + esc(L("正在查找…", "Searching…")) + "</li>";
       CN.api("GET", "/api/openalex/authors?q=" + encodeURIComponent(qv)).then(function (j) {
         $("#oa-results").innerHTML = j.results.length ? j.results.map(function (a) {
-          return '<li><span><b>' + esc(a.name) + "</b><small>" + esc([a.institution, L(a.works + " 篇论文", a.works + " works"), L("被引 " + CN.num(a.citations), CN.num(a.citations) + " citations"), "h " + a.h_index].filter(Boolean).join(" · ")) +
+          return '<li><span><b>' + esc(a.name) + "</b><small>" + esc([a.institution, L("{works} 篇论文", "{works} works", { works: a.works }), L("被引 {num}", "{num} citations", { num: CN.num(a.citations) }), "h " + a.h_index].filter(Boolean).join(" · ")) +
             "</small><small>" + esc(a.topics.join(" · ")) + '</small></span><button class="btn small" data-import="' + esc(a.id) + '">' + esc(L("这是我本人", "This is me")) + "</button></li>";
         }).join("") : '<li class="muted">' + esc(L("未找到匹配结果，请尝试使用论文中的英文署名。", "No match found. Please try the name used on your publications.")) + "</li>";
       }).catch(function (err) { $("#oa-results").innerHTML = '<li class="muted">' + esc(CN.errText(err)) + "</li>"; });
@@ -1203,19 +1210,19 @@
         if (invites.length) html += '<section class="tag-requests"><h2>' + esc(L("会议邀请", "Conference invitations")) + "</h2>" + invites.map(function (v) {
           var c = v.conf ? CN.remember([v.conf])[0] : null;
           return '<div class="tag-req">' + (c ? '<a href="#/c/' + encodeURIComponent(c.id) + '">' + CN.coverHtml(c, "mini") + "</a>" : "<span></span>") + '<div><p class="small">' +
-            esc(L(v.from.name + " 邀请您参加 " + (c ? c.acronym + " " + c.year : ""), v.from.name + " invites you to " + (c ? c.acronym + " " + c.year : "a conference"))) +
+            esc((c ? L("{name} 邀请您参加 {conf}", "{name} invites you to {conf}", { name: v.from.name, conf: c.acronym + " " + c.year }) : L("{name} 邀请您参加会议", "{name} invites you to a conference", { name: v.from.name }))) +
             (c ? '<br><span class="muted">' + esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</span>" : "") +
-            (v.group ? '<br><span class="muted">' + esc(L("并加入结伴小组「" + v.group.title + "」（" + v.group.members + "/" + v.group.capacity + "）", "and join the travel group \u201c" + v.group.title + "\u201d (" + v.group.members + "/" + v.group.capacity + ")")) + "</span>" : "") +
+            (v.group ? '<br><span class="muted">' + esc(L("并加入结伴小组「{title}」（{members}/{capacity}）", "and join the travel group “{title}” ({members}/{capacity})", { title: v.group.title, members: v.group.members, capacity: v.group.capacity })) + "</span>" : "") +
             '</p><div class="row-actions"><button class="btn sun small" data-inv="' + v.id + ':going">' + esc(L("接受", "Accept")) + '</button><button class="btn ghost small" data-inv="' + v.id + ':interested">' + esc(L("感兴趣", "Interested")) +
             '</button><button class="linkbtn small muted" data-inv="' + v.id + ':decline">' + esc(L("婉拒", "Decline")) + "</button></div></div></div>";
         }).join("") + "</section>";
         if (CN.pending.consult && CN.feature("enterprise")) html += '<a class="tag-requests notice-link" href="#/consulting">' + esc(L(CN.pending.consult + " 项付费咨询待处理 →", CN.pending.consult + " paid consultation" + (CN.pending.consult > 1 ? "s" : "") + " awaiting your action →")) + "</a>";
         if (CN.pending.collab && CN.feature("enterprise")) html += '<a class="tag-requests notice-link" href="#/collab">' + esc(L(CN.pending.collab + " 项来自企业与机构的合作邀请待回复 →", CN.pending.collab + " collaboration proposal" + (CN.pending.collab > 1 ? "s" : "") + " from industry awaiting your reply →")) + "</a>";
-        if (CN.pending.friends) html += '<a class="tag-requests notice-link" href="#/friends">' + esc(L(CN.pending.friends + " 个好友请求或关系确认待处理 →", CN.pending.friends + " friend request" + (CN.pending.friends > 1 ? "s" : "") + " to answer →")) + "</a>";
+        if (CN.pending.friends) html += '<a class="tag-requests notice-link" href="#/friends">' + esc(CN.Lp(CN.pending.friends, "{n} 个好友请求或关系确认待处理 →", "{n} friend request to answer →", "{n} friend requests to answer →")) + "</a>";
         if (tags.length) html += '<section class="tag-requests"><h2>' + esc(L("您在照片中被标记", "You have been tagged in photos")) + "</h2>" + tags.map(function (p) {
           return '<div class="tag-req"><a href="' + (p.conf ? "#/c/" + encodeURIComponent(p.conf_id) : esc(CN.asset(p.file))) + '"><img src="' + esc(CN.asset(p.file)) + '" alt=""></a><div><p class="small">' +
-            esc(p.conf ? L((p.tagged_by ? p.tagged_by.name : "") + " 在 " + p.conf.acronym + " " + p.conf.year + " 的照片中标记了您", (p.tagged_by ? p.tagged_by.name : "Someone") + " tagged you in a photo from " + p.conf.acronym + " " + p.conf.year)
-              : L((p.tagged_by ? p.tagged_by.name : "") + " 上传了您与其的合影", (p.tagged_by ? p.tagged_by.name : "Someone") + " shared a photo of you together")) + '</p><div class="row-actions">' +
+            esc(p.conf ? L("{name} 在 {conf} 的照片中标记了您", "{name} tagged you in a photo from {conf}", { name: p.tagged_by ? p.tagged_by.name : L("有人", "Someone"), conf: p.conf.acronym + " " + p.conf.year })
+              : L("{name} 上传了您与其的合影", "{name} shared a photo of you together", { name: p.tagged_by ? p.tagged_by.name : L("有人", "Someone") })) + '</p><div class="row-actions">' +
             '<button class="btn sun small" data-approve="' + p.id + '">' + esc(L("是我本人", "This is me")) + '</button><button class="btn ghost small" data-reject="' + p.id + '">' + esc(L("不是我 / 不显示", "Not me / hide")) + "</button></div></div></div>";
         }).join("") + '<p class="muted small">' + esc(L("确认后，照片将显示在您的主页及双方的合影中。", "Once confirmed, the photo will appear on your profile and among your photos together.")) + "</p></section>";
         box.innerHTML = '<div class="updates-grid">' + html + '<div id="forum-notes"></div></div>';
@@ -1481,7 +1488,7 @@
       var u = j.user, self = CN.me && CN.me.id === u.id;
       function card(p, big) {
         if (p.placeholder) return phCard(p);
-        var counts = big ? "" : [p.advisor_count ? L("导师 " + p.advisor_count, p.advisor_count + " up") : "", p.student_count ? L("学生 " + p.student_count, p.student_count + " down") : ""].filter(Boolean).join(" · ");
+        var counts = big ? "" : [p.advisor_count ? L("导师 {advisor_count}", "{advisor_count} up", { advisor_count: p.advisor_count }) : "", p.student_count ? L("学生 {student_count}", "{student_count} down", { student_count: p.student_count }) : ""].filter(Boolean).join(" · ");
         return '<a class="tree-card' + (big ? " me" : "") + '" href="' + (big ? "#/u/" + p.id : "#/tree/" + p.id) + '">' + CN.avatar(p, big ? 72 : 48) +
           "<b>" + esc(p.name) + "</b><small>" + esc(CN.userLine(p) || "") + "</small>" + (counts ? '<em>' + esc(counts) + "</em>" : "") +
           (!big && p.degree && !p.cohort ? '<span class="tree-deg">' + esc(degreeText(p.degree)) + "</span>" : "") + "</a>";
@@ -1489,7 +1496,7 @@
       // Someone added by name who isn't on Confeine yet. The real person can say "that's me"; the creator confirms.
       function phCard(p) {
         var mine = CN.me && CN.me.id === p.created_by, act = "";
-        if (mine && p.claim) act = '<p class="small">' + esc(L(p.claim.user.name + " 说 TA 就是这位", p.claim.user.name + " says this is them")) + '</p><div class="row-actions center">' +
+        if (mine && p.claim) act = '<p class="small">' + esc(L("{name} 说 TA 就是这位", "{name} says this is them", { name: p.claim.user.name })) + '</p><div class="row-actions center">' +
           '<button class="btn sun small" data-ph-approve="' + p.pid + '">' + esc(L("是", "Yes")) + '</button><button class="btn ghost small" data-ph-reject="' + p.pid + '">' + esc(L("不是", "No")) + "</button></div>";
         else if (mine) act = '<button class="linkbtn small muted" data-ph-delete="' + p.pid + '">' + esc(L("删除", "Remove")) + "</button>";
         else if (p.claim && p.claim.by_me) act = '<span class="muted small">' + esc(L("已认领，等待确认", "Claimed, awaiting confirmation")) + '</span> <button class="linkbtn small" data-ph-reject="' + p.pid + '">' + esc(L("撤回", "Withdraw")) + "</button>";
@@ -1505,18 +1512,18 @@
         groups.sort(function (a, b) { return (b.cohort || -1) - (a.cohort || -1); });
         if (groups.length === 1 && !groups[0].cohort) return '<div class="tree-row">' + list.map(function (p) { return card(p); }).join("") + "</div>";
         return groups.map(function (g) {
-          return '<div class="cohort"><h3 class="cohort-head"><span>' + esc(g.cohort ? L(g.cohort + "级", "Class of " + g.cohort) : L("未填写届次", "Cohort not specified")) + '</span><small class="muted">' +
-            esc(L(g.people.length + " 人", g.people.length + "")) + "</small></h3>" + '<div class="tree-row">' + g.people.map(function (p) { return card(p); }).join("") + "</div></div>";
+          return '<div class="cohort"><h3 class="cohort-head"><span>' + esc(g.cohort ? L("{cohort}级", "Class of {cohort}", { cohort: g.cohort }) : L("未填写届次", "Cohort not specified")) + '</span><small class="muted">' +
+            esc(L("{people} 人", "{people}", { people: g.people.length })) + "</small></h3>" + '<div class="tree-row">' + g.people.map(function (p) { return card(p); }).join("") + "</div></div>";
         }).join("");
       }
       function tier(title, list, hiddenFlag, emptyText, grouped) {
         return '<section class="tree-tier"><h2>' + esc(title) + (list.length ? ' <small class="muted">' + list.length + "</small>" : "") + "</h2>" +
           (list.length ? (grouped ? cohorts(list) : '<div class="tree-row">' + list.map(function (p) { return card(p); }).join("") + "</div>") :
-            '<p class="muted small center">' + esc(hiddenFlag ? L(u.name + " 选择不公开", u.name + " keeps this private") : emptyText) + "</p>") + "</section>";
+            '<p class="muted small center">' + esc(hiddenFlag ? L("{name} 选择不公开", "{name} keeps this private", { name: u.name }) : emptyText) + "</p>") + "</section>";
       }
       var sibs = j.siblings || [];
       var siblings = sibs.length ? '<section class="tree-sibs"><h3>' + esc(L("同门", "Academic siblings")) + ' <small class="muted">' + sibs.length + "</small></h3>" +
-        '<div class="sib-row">' + sibs.map(function (x) { return '<a href="#/tree/' + x.id + '" class="sib">' + CN.avatar(x, 28) + "<span>" + esc(x.name) + (x.cohort ? " <small>" + esc(L(String(x.cohort).slice(2) + "级", "'" + String(x.cohort).slice(2))) + "</small>" : "") + "</span></a>"; }).join("") + "</div></section>" : "";
+        '<div class="sib-row">' + sibs.map(function (x) { return '<a href="#/tree/' + x.id + '" class="sib">' + CN.avatar(x, 28) + "<span>" + esc(x.name) + (x.cohort ? " <small>" + esc(L("{slice}级", "'{slice}", { slice: String(x.cohort).slice(2) })) + "</small>" : "") + "</span></a>"; }).join("") + "</div></section>" : "";
       var addForm = self ? '<section class="panel tree-add"><h2>' + esc(L("添加尚未注册的导师或学生", "Add an advisor or student who is not yet registered")) + "</h2>" +
         '<form id="ph-form" class="ph-form"><select name="role"><option value="advisor">' + esc(L("对方是我的导师", "This person is my advisor")) + '</option><option value="student">' + esc(L("对方是我的学生", "This person is my student")) + "</option></select>" +
         '<input name="name" required maxlength="80" placeholder="' + esc(L("姓名", "Name")) + '"><input name="institution" maxlength="120" placeholder="' + esc(L("学校或机构（选填）", "Institution (optional)")) + '">' + cohortSelects() +
@@ -1624,7 +1631,7 @@
         }).join("") + "</ul></section>";
         if (confirmations.length) html += '<section class="panel"><h2>' + esc(L("待确认的关系", "Relationships awaiting confirmation")) + '</h2><ul class="friend-list">' + confirmations.map(function (f) {
           return row(f, '<button class="btn sun small" data-f="confirm:' + f.user.id + '">' + esc(L("确认", "Confirm")) +
-            '</button><button class="btn ghost small" data-f="unrel:' + f.user.id + '">' + esc(L("不正确", "Incorrect")) + "</button>", false, L("对方标注：TA 是" + relText(f), "They say: " + relText(f)));
+            '</button><button class="btn ghost small" data-f="unrel:' + f.user.id + '">' + esc(L("不正确", "Incorrect")) + "</button>", false, L("对方标注：TA 是{relText}", "They say: {relText}", { relText: relText(f) }));
         }).join("") + "</ul></section>";
         html += '<section class="panel"><h2>' + esc(L("我的好友", "My friends")) + ' <small class="muted">' + j.friends.length + "</small></h2>" + (j.friends.length ? '<ul class="friend-list">' + j.friends.map(function (f) {
           return row(f, '<button class="linkbtn small muted" data-f="remove:' + f.user.id + '">' + esc(L("删除", "Remove")) + "</button>", true);
@@ -1657,9 +1664,9 @@
       var next = "/c/" + encodeURIComponent(c.id);
       var auth = "?invite=" + encodeURIComponent(token) + "&next=" + encodeURIComponent(next);
       view.innerHTML = '<div class="wrap page narrow"><section class="panel invite-card">' + CN.coverHtml(c, "hero-cover") +
-        '<div class="invite-body"><div class="invite-from">' + CN.avatar(v.from, 48) + "<p>" + esc(L(v.from.name + " 邀请您参加", v.from.name + " invites you to")) + "</p></div>" +
+        '<div class="invite-body"><div class="invite-from">' + CN.avatar(v.from, 48) + "<p>" + esc(L("{name} 邀请您参加", "{name} invites you to", { name: v.from.name })) + "</p></div>" +
         "<h1>" + esc(c.acronym + " " + c.year) + '</h1><p class="muted">' + esc(c.name) + "</p><p>" + esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</p>" +
-        (v.group ? '<p class="muted small">' + esc(L("接受后将加入结伴小组「" + v.group.title + "」（" + v.group.members + " 人）。", "You will join the travel group \u201c" + v.group.title + "\u201d (" + v.group.members + " people).")) + "</p>" : "") +
+        (v.group ? '<p class="muted small">' + esc(L("接受后将加入结伴小组「{title}」（{members} 人）。", "You will join the travel group “{title}” ({members} people).", { title: v.group.title, members: v.group.members })) + "</p>" : "") +
         '<div class="row-actions">' + (CN.me ? '<button class="btn sun" data-join="going">' + esc(L("接受", "Accept")) + '</button><button class="btn ghost" data-join="interested">' + esc(L("暂时关注", "Follow only")) + "</button>"
           : '<a class="btn sun" href="#/register' + auth + '">' + esc(L("注册并加入", "Register and join")) + '</a><a class="btn ghost" href="#/login' + auth + '">' + esc(L("已有账号，登录", "Sign in to my account")) + "</a>") +
         '</div><p class="muted small">' + esc(L("Confeine 是面向学者的学术会议社区：查询全球学术会议，了解同行参会计划，并结伴参会。", "Confeine is an academic conference community: find conferences worldwide, see where colleagues are going and travel together.")) + "</p></div></section></div>";

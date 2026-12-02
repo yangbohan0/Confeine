@@ -77,6 +77,17 @@
   }
   CN.renderBadge = renderBadge;
 
+  // Short label beside the globe: "EN", "中文", "繁中", "DE", "日本語"…
+  function langShort() {
+    var x = CN.langInfo();
+    return { zh: "中文", "zh-Hant": "繁中", ja: "日本語", ko: "한국어", ar: "عربي", th: "ไทย", ru: "РУ" }[x.code] || x.code.toUpperCase();
+  }
+  // After a new language is chosen: tell the server (emails use English or Chinese) and redraw everything.
+  CN.langChanged = function () {
+    if (CN.me && CN.me.lang !== CN.lang) { CN.me.lang = CN.lang; CN.api("PUT", "/api/me/lang", { lang: CN.lang }).catch(function () {}); }
+    CN.prepare(); route(); renderFoot();
+  };
+
   CN.renderNav = function () {
     var r = currentRoute().name;
     function link(href, name, label, extra) { return '<a href="' + href + '" class="' + (r === name ? "on" : "") + '">' + esc(label) + (extra || "") + "</a>"; }
@@ -86,7 +97,7 @@
       link("#/rank", "rank", L("排行榜", "Leaderboard")) +
       (CN.me ? link("#/messages", "messages", L("消息", "Messages"), '<span class="badge" id="nav-unread" hidden></span>') : "") +
       "</nav>" +
-      '<div class="nav-right"><button type="button" class="lang" id="lang">' + (CN.lang === "zh" ? "EN" : "中文") + "</button>" +
+      '<div class="nav-right"><button type="button" class="lang" id="lang" aria-haspopup="dialog" aria-label="' + esc(L("语言", "Language") + (CN.ui !== "en" ? " / Language" : "")) + '" title="' + esc(CN.langInfo().name) + '">' + CN.globe + '<span class="lang-cur">' + esc(langShort()) + "</span></button>" +
       (CN.me ? '<a class="me-link" href="#/u/' + CN.me.id + '" title="' + esc(L("我的主页", "My profile")) + '">' + CN.avatar(CN.me, 34) + "</a>" +
         '<button type="button" class="linkbtn small" id="logout">' + esc(L("退出", "Sign out")) + "</button>" :
         '<a class="btn ghost small" href="#/login">' + esc(L("登录", "Sign in")) + '</a><a class="btn sun small" href="#/register">' + esc(L("注册", "Register")) + "</a>") +
@@ -95,12 +106,7 @@
     if (CN.APP) renderTabbar(r); else renderWebTabbar(r);
     if (CN.afterNav) CN.afterNav(); // the app's top bar (assets/appviews.js)
     renderBadge();
-    $("#lang").addEventListener("click", function () {
-      CN.lang = CN.lang === "zh" ? "en" : "zh"; CN.store("confeine.lang", CN.lang);
-      if (CN.me) CN.api("PUT", "/api/me/lang", { lang: CN.lang }).catch(function () {});
-      document.documentElement.lang = CN.lang === "zh" ? "zh-CN" : "en";
-      CN.prepare(); route(); renderFoot();
-    });
+    $("#lang").addEventListener("click", function () { CN.openLangPicker(CN.langChanged); });
     var lo = $("#logout");
     if (lo) lo.addEventListener("click", function () {
       (CN.mobile ? CN.mobile.signOut() : Promise.resolve()).then(function () { return CN.api("POST", "/api/logout"); }).then(function () {
@@ -114,7 +120,7 @@
     var gen = CN.data && CN.data.generated ? CN.data.generated.slice(0, 10) : "";
     $("#foot").innerHTML = '<div class="wrap foot-row"><p><b>Confeine</b> · ' + esc(L("连接全球学术会议与参会学者。查询会议、结识同行、结伴出行。", "Academic conferences and the scholars attending them. Find conferences, meet colleagues and travel together.")) + "</p>" +
       "<p>" + esc(L("会议数据：", "Conference data: ")) + '<a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener">CCF Deadlines</a> (MIT), <a href="https://inspirehep.net/conferences" target="_blank" rel="noopener">INSPIRE-HEP</a> (CC0)' +
-      esc(L("，每周更新" + (gen ? "，最近 " + gen : ""), ", updated weekly" + (gen ? ", last " + gen : ""))) + " · " + esc(L("学术指标：", "Metrics: ")) +
+      esc((gen ? L("，每周更新，最近 {date}", ", updated weekly, last {date}", { date: gen }) : L("，每周更新", ", updated weekly"))) + " · " + esc(L("学术指标：", "Metrics: ")) +
       '<a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> · <a href="#/organizers">' + esc(L("主办方登记会议", "For organizers")) + '</a>' + (CN.feature("enterprise") ? ' · <a href="#/industry">' + esc(L("企业与机构合作", "For industry")) + '</a> · <a href="#/consulting">' + esc(L("学者付费咨询", "Paid consultations")) + "</a>" : "") + "</p>" +
       '<p><a href="#/about">' + esc(L("关于我们", "About")) + '</a> · <a href="#/feedback">' + esc(L("意见反馈", "Send feedback")) + '</a> · <a href="#/support">' + esc(L("帮助与支持", "Help and support")) + '</a> · <a href="#/terms">' + esc(L("用户协议", "Terms of Use")) + '</a> · <a href="#/privacy">' + esc(L("隐私政策", "Privacy Policy")) + "</a></p></div>";
   }
@@ -157,7 +163,7 @@
     var r = currentRoute();
     if (r.name === "messages" && r.arg === m.room) return;
     CN.unread++; renderBadge();
-    CN.toast(L(m.user.name + "：", m.user.name + ": ") + m.body.slice(0, 60));
+    CN.toast(L("{name}：", "{name}: ", { name: m.user.name }) + m.body.slice(0, 60));
   });
 
   CN.boot = function () {
@@ -174,8 +180,7 @@
     });
   };
 
-  document.documentElement.lang = CN.lang === "zh" ? "zh-CN" : "en";
-  CN.loadToken().then(function () { return CN.boot(); }).then(function () { return CN.reloadData(); }).then(function () {
+  CN.loadToken().then(function () { return Promise.all([CN.boot(), CN.loadLang(CN.ui)]); }).then(function () { return CN.reloadData(); }).then(function () {
     if (CN.mobile) CN.mobile.start();
     if (!CN.data) throw new Error("no data");
     // The app opens on Today; the website on the conference wall.

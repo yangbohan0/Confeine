@@ -129,11 +129,11 @@
           '<div class="a-card a-list">' + items.map(function (c) {
             if (d.key === "dl") {
               var nd = nextDeadline(c), n = nd ? daysTo(nd.ms) : null;
-              return confRow(c, n !== null ? '<span class="a-pill ' + (n <= 7 ? "warn" : "") + '">' + esc(L(n + " 天", n === 1 ? "1 day" : n + " days")) + "</span>" : CHEV,
+              return confRow(c, n !== null ? '<span class="a-pill ' + (n <= 7 ? "warn" : "") + '">' + esc(CN.Lp(n, "{n} 天", "{n} day", "{n} days")) + "</span>" : CHEV,
                 cityOf(c) + " · " + (nd ? CN.dl.label(nd.d.type) : CN.fmtRange(c)));
             }
             var going = c.stats && c.stats.going;
-            return confRow(c, CHEV, cityOf(c) + " · " + CN.fmtRange(c) + (going ? " · " + L(going + " 人参加", going + " going") : ""));
+            return confRow(c, CHEV, cityOf(c) + " · " + CN.fmtRange(c) + (going ? " · " + L("{going} 人参加", "{going} going", { going: going }) : ""));
           }).join("") + "</div>";
       }).join("") || '<div class="a-empty"><p>' + esc(L("该领域暂无会议。", "No conferences in this field yet.")) + "</p></div>";
     });
@@ -165,7 +165,7 @@
       search(q).then(function (j) {
         if (!view.isConnected) return;
         items = items.concat(j.items);
-        $("#a-total").textContent = L("共 " + j.total + " 场", j.total + (j.total === 1 ? " conference" : " conferences"));
+        $("#a-total").textContent = CN.Lp(j.total, "共 {n} 场", "{n} conference", "{n} conferences");
         $("#a-results").innerHTML = items.length ? items.map(function (c) { return confRow(c, rankChip(c)); }).join("") :
           '<div class="a-empty"><p>' + esc(L("暂无符合条件的会议，请更换关键词或放宽筛选条件。", "No conferences match. Please try other keywords or fewer filters.")) + "</p></div>";
         $("#a-more").innerHTML = page < j.pages && !j.locked ? '<button type="button" class="btn ghost block" id="a-more-btn">' + esc(L("加载更多", "Load more")) + "</button>" :
@@ -198,14 +198,14 @@
       '<div class="a-card a-group">' +
         row("#/me?section=email", "bell", "#c98300", L("通知与邮件", "Notifications and email"), "") +
         row("#/me?section=blocked", "lock", "#11905c", L("隐私与拉黑", "Privacy and blocking"), "") +
-        '<button type="button" class="a-row" id="a-lang">' + gi("lang", "#6a5ba8") + '<span class="a-grow"><b>' + esc(L("语言", "Language")) + '</b></span><span class="a-val">' + esc(CN.lang === "zh" ? "中文" : "English") + "</span>" + CHEV + "</button>" +
+        '<button type="button" class="a-row" id="a-lang">' + gi("lang", "#6a5ba8") + '<span class="a-grow"><b>' + esc(L("语言", "Language")) + '</b></span><span class="a-val">' + esc(CN.langInfo().name) + "</span>" + CHEV + "</button>" +
         row("#/support", "help", "#5b6b85", L("帮助与支持", "Help and support"), "") +
         row("#/feedback", "edit", "#c0570b", L("意见反馈", "Send feedback"), "") +
         row("#/about", "globe", "#1c4f9c", L("关于 Confeine", "About Confeine"), "") + "</div>" +
       '<div class="a-card a-group a-signout"><button type="button" class="a-row" id="a-out"><span class="a-grow"><b>' + esc(L("退出登录", "Sign out")) + "</b></span></button></div>" +
       '<p class="a-fine"><a href="#/terms">' + esc(L("用户协议", "Terms")) + '</a> · <a href="#/privacy">' + esc(L("隐私政策", "Privacy policy")) + "</a></p></div>";
     $("#a-qr").addEventListener("click", function () { if (CN.onsite && CN.onsite.qrDialog) CN.onsite.qrDialog(); else location.hash = "#/friends"; });
-    $("#a-lang").addEventListener("click", function () { var b = $("#lang"); if (b) b.click(); });
+    $("#a-lang").addEventListener("click", function () { CN.openLangPicker(CN.langChanged); });
     $("#a-out").addEventListener("click", function () { var b = $("#logout"); if (b) b.click(); });
     var fb = $("#a-friends-badge"); if (fb && CN.pending.friends) { fb.textContent = CN.pending.friends; fb.hidden = false; }
     CN.api("GET", "/api/users/" + u.id).then(function (j) {

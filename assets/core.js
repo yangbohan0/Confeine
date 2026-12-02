@@ -12,9 +12,94 @@
     '<path d="M15.5 15 25.03 20.5 25.03 31.5 15.5 37 5.97 31.5 5.97 20.5Z"/><path d="M25.03 20.5 35.49 17.1 41.96 26 35.49 34.9 25.03 31.5"/></g>' +
     '<circle cx="15.5" cy="15" r="5.4" fill="var(--sun)"/></svg>';
   CN.brandWord = '<svg class="brand-word" viewBox="34 -706 3672 720" aria-hidden="true"><path fill="currentColor" d="M405 14Q330 14 263 -10Q196 -33 144 -77Q93 -121 64 -182Q34 -244 34 -319Q34 -389 63 -451Q92 -513 145 -561Q198 -609 272 -636Q345 -664 433 -664Q467 -664 498 -660Q528 -655 557 -648Q586 -642 614 -632Q625 -628 632 -621Q638 -614 639 -602Q643 -572 645 -542Q647 -513 647 -484Q648 -474 640 -470Q632 -465 623 -468Q614 -472 610 -483Q602 -511 592 -536Q581 -560 560 -577Q537 -596 502 -608Q467 -619 420 -619Q366 -619 322 -597Q278 -575 246 -536Q215 -497 198 -448Q181 -399 181 -345Q181 -281 196 -224Q212 -167 244 -124Q275 -80 320 -56Q365 -31 423 -31Q497 -31 543 -63Q589 -95 621 -158Q629 -174 643 -174Q657 -173 657 -157Q657 -145 654 -127Q651 -109 646 -88Q640 -68 633 -48Q629 -36 623 -30Q617 -24 605 -19Q567 -3 516 6Q464 14 405 14ZM945 14Q886 14 839 -12Q792 -39 764 -86Q736 -133 736 -192Q736 -238 754 -280Q772 -322 803 -355Q834 -388 876 -408Q918 -427 966 -427Q1027 -427 1076 -398Q1124 -370 1153 -323Q1182 -276 1182 -220Q1182 -158 1156 -104Q1129 -51 1076 -18Q1024 14 945 14ZM965 -25Q990 -25 1010 -35Q1029 -45 1041 -66Q1053 -87 1058 -122Q1062 -156 1062 -196Q1062 -249 1048 -292Q1034 -335 1009 -361Q984 -387 950 -387Q931 -387 916 -380Q900 -374 887 -359Q869 -338 862 -302Q856 -265 856 -217Q856 -169 870 -125Q885 -81 910 -53Q934 -25 965 -25ZM1251 3Q1243 3 1237 -0Q1231 -4 1231 -10Q1231 -18 1238 -22Q1244 -26 1254 -29Q1269 -33 1282 -40Q1294 -47 1294 -67V-291Q1294 -314 1288 -330Q1281 -347 1260 -352Q1256 -354 1253 -358Q1250 -361 1250 -369Q1250 -382 1259 -384Q1294 -392 1328 -406Q1363 -419 1389 -434Q1393 -436 1397 -439Q1401 -442 1405 -442Q1410 -442 1412 -438Q1413 -435 1413 -431Q1413 -424 1410 -405Q1408 -386 1408 -372Q1408 -368 1408 -364Q1409 -359 1410 -358Q1444 -390 1480 -408Q1517 -426 1563 -426Q1614 -426 1648 -387Q1683 -348 1683 -284V-66Q1683 -46 1695 -40Q1707 -34 1722 -29Q1730 -26 1737 -22Q1744 -17 1744 -9Q1744 -3 1738 0Q1731 3 1725 3Q1705 3 1690 2Q1675 0 1660 -1Q1646 -2 1628 -2Q1611 -2 1596 -1Q1581 0 1566 2Q1550 3 1530 3Q1525 3 1519 0Q1513 -3 1513 -9Q1513 -17 1519 -22Q1525 -26 1533 -29Q1548 -34 1560 -40Q1571 -46 1571 -66V-269Q1571 -309 1552 -332Q1532 -355 1499 -355Q1472 -355 1452 -347Q1432 -339 1413 -324Q1409 -321 1407 -316Q1405 -310 1405 -304V-66Q1405 -46 1416 -40Q1428 -33 1443 -29Q1464 -22 1464 -10Q1464 -4 1459 -0Q1454 3 1446 3Q1426 3 1411 2Q1396 0 1382 -1Q1368 -2 1350 -2Q1333 -2 1318 -1Q1303 0 1287 2Q1271 3 1251 3ZM1804 3Q1796 3 1790 -0Q1784 -4 1784 -10Q1784 -18 1790 -22Q1795 -26 1804 -28Q1830 -36 1838 -44Q1847 -52 1847 -70V-353Q1837 -353 1824 -354Q1811 -354 1795 -355Q1790 -356 1786 -365Q1781 -374 1781 -381Q1781 -384 1784 -386Q1787 -388 1789 -389Q1804 -396 1818 -402Q1831 -408 1847 -415Q1849 -498 1874 -554Q1898 -610 1935 -644Q1972 -677 2014 -692Q2055 -706 2091 -706Q2155 -706 2184 -688Q2214 -669 2214 -634Q2214 -612 2204 -600Q2194 -587 2177 -587Q2168 -587 2160 -594Q2151 -602 2141 -614Q2125 -630 2104 -646Q2082 -662 2049 -662Q2007 -662 1982 -625Q1958 -588 1958 -510V-425Q1958 -418 1962 -416Q1966 -413 1972 -413H2089Q2096 -413 2100 -408Q2104 -404 2104 -398Q2104 -390 2102 -380Q2100 -371 2096 -365Q2092 -357 2088 -357H1988Q1970 -357 1964 -352Q1958 -348 1958 -337V-81Q1958 -57 1970 -46Q1982 -36 2023 -29Q2044 -25 2044 -11Q2044 -5 2039 -1Q2034 3 2026 3Q1996 3 1963 0Q1930 -2 1904 -2Q1887 -2 1872 -1Q1857 0 1840 2Q1824 3 1804 3ZM2295 14Q2240 14 2198 -14Q2156 -42 2132 -92Q2108 -141 2108 -204Q2108 -265 2136 -316Q2165 -366 2213 -396Q2261 -426 2318 -426Q2360 -426 2393 -408Q2426 -391 2446 -360Q2465 -330 2465 -292Q2465 -256 2434 -256H2231Q2217 -256 2210 -248Q2204 -241 2204 -221Q2204 -179 2222 -145Q2241 -111 2272 -91Q2303 -71 2343 -71Q2372 -71 2396 -82Q2421 -94 2443 -114Q2447 -117 2450 -120Q2453 -122 2456 -122Q2466 -122 2466 -110Q2466 -96 2454 -76Q2442 -53 2420 -32Q2397 -11 2365 2Q2333 14 2295 14ZM2231 -295H2302Q2328 -295 2341 -296Q2354 -297 2366 -300Q2371 -301 2373 -308Q2375 -316 2375 -326Q2375 -353 2354 -372Q2334 -390 2304 -390Q2283 -390 2263 -378Q2243 -365 2230 -346Q2217 -327 2218 -307Q2218 -295 2231 -295ZM2531 3Q2523 3 2518 -0Q2513 -4 2513 -10Q2513 -18 2519 -22Q2525 -26 2533 -28Q2557 -34 2568 -41Q2578 -48 2578 -65V-282Q2578 -314 2568 -330Q2558 -346 2534 -350Q2529 -351 2526 -356Q2523 -360 2523 -366Q2523 -380 2534 -381Q2582 -391 2618 -408Q2653 -426 2672 -436Q2686 -443 2690 -443Q2701 -443 2701 -433Q2700 -419 2697 -394Q2694 -370 2692 -342Q2689 -315 2689 -291V-66Q2689 -51 2700 -43Q2711 -35 2735 -28Q2743 -25 2749 -22Q2755 -18 2755 -10Q2755 2 2738 2Q2719 2 2702 1Q2684 0 2668 -1Q2651 -2 2633 -2Q2616 -2 2600 -1Q2584 0 2568 2Q2551 3 2531 3ZM2631 -501Q2602 -501 2582 -521Q2562 -541 2562 -569Q2562 -600 2582 -620Q2602 -640 2631 -640Q2661 -640 2681 -620Q2701 -600 2701 -569Q2701 -541 2681 -521Q2661 -501 2631 -501ZM2812 3Q2804 3 2798 -0Q2792 -4 2792 -10Q2792 -18 2798 -22Q2805 -26 2815 -29Q2830 -33 2842 -40Q2855 -47 2855 -67V-291Q2855 -314 2848 -330Q2842 -347 2821 -352Q2817 -354 2814 -358Q2811 -361 2811 -369Q2811 -382 2820 -384Q2855 -392 2890 -406Q2924 -419 2950 -434Q2954 -436 2958 -439Q2962 -442 2966 -442Q2971 -442 2972 -438Q2974 -435 2974 -431Q2974 -424 2972 -405Q2969 -386 2969 -372Q2969 -368 2970 -364Q2970 -359 2971 -358Q3005 -390 3042 -408Q3078 -426 3124 -426Q3175 -426 3210 -387Q3244 -348 3244 -284V-66Q3244 -46 3256 -40Q3268 -34 3283 -29Q3291 -26 3298 -22Q3305 -17 3305 -9Q3305 -3 3298 0Q3292 3 3286 3Q3266 3 3251 2Q3236 0 3222 -1Q3207 -2 3189 -2Q3172 -2 3157 -1Q3142 0 3126 2Q3111 3 3091 3Q3086 3 3080 0Q3074 -3 3074 -9Q3074 -17 3080 -22Q3086 -26 3094 -29Q3109 -34 3120 -40Q3132 -46 3132 -66V-269Q3132 -309 3112 -332Q3093 -355 3060 -355Q3033 -355 3013 -347Q2993 -339 2974 -324Q2970 -321 2968 -316Q2966 -310 2966 -304V-66Q2966 -46 2978 -40Q2989 -33 3004 -29Q3025 -22 3025 -10Q3025 -4 3020 -0Q3015 3 3007 3Q2987 3 2972 2Q2957 0 2943 -1Q2929 -2 2911 -2Q2894 -2 2879 -1Q2864 0 2848 2Q2832 3 2812 3ZM3535 14Q3480 14 3438 -14Q3396 -42 3372 -92Q3348 -141 3348 -204Q3348 -265 3376 -316Q3405 -366 3453 -396Q3501 -426 3558 -426Q3600 -426 3633 -408Q3666 -391 3686 -360Q3705 -330 3705 -292Q3705 -256 3674 -256H3471Q3457 -256 3450 -248Q3444 -241 3444 -221Q3444 -179 3462 -145Q3481 -111 3512 -91Q3543 -71 3583 -71Q3612 -71 3636 -82Q3661 -94 3683 -114Q3687 -117 3690 -120Q3693 -122 3696 -122Q3706 -122 3706 -110Q3706 -96 3694 -76Q3682 -53 3660 -32Q3637 -11 3605 2Q3573 14 3535 14ZM3471 -295H3542Q3568 -295 3581 -296Q3594 -297 3606 -300Q3611 -301 3613 -308Q3615 -316 3615 -326Q3615 -353 3594 -372Q3574 -390 3544 -390Q3523 -390 3503 -378Q3483 -365 3470 -346Q3457 -327 3458 -307Q3458 -295 3471 -295Z"/></svg>';
-  CN.lang = store("confeine.lang") || ((navigator.language || "zh").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
-  // L("中文", "English") picks the string for the current language.
-  CN.L = function (zh, en) { return CN.lang === "zh" ? zh : en; };
+  /* Interface languages. Strings are written in the code as L("中文", "English"); every other language is a
+     catalogue in assets/i18n/<code>.json keyed by the English text (see scripts/i18n.js), loaded on demand.
+     A string missing from a catalogue falls back to English (Traditional Chinese falls back to Simplified).
+     CN.ui is the chosen language; CN.lang stays "zh" or "en" (the base used for bilingual data and formats). */
+  CN.LANGS = [
+    { code: "en", name: "English", en: "English" },
+    { code: "zh", name: "简体中文", en: "Chinese (Simplified)", tag: "zh-CN" },
+    { code: "zh-Hant", name: "繁體中文", en: "Chinese (Traditional)", tag: "zh-Hant" },
+    { code: "es", name: "Español", en: "Spanish" },
+    { code: "fr", name: "Français", en: "French" },
+    { code: "de", name: "Deutsch", en: "German" },
+    { code: "pt", name: "Português", en: "Portuguese" },
+    { code: "it", name: "Italiano", en: "Italian" },
+    { code: "ru", name: "Русский", en: "Russian" },
+    { code: "tr", name: "Türkçe", en: "Turkish" },
+    { code: "ar", name: "العربية", en: "Arabic", rtl: true },
+    { code: "ja", name: "日本語", en: "Japanese" },
+    { code: "ko", name: "한국어", en: "Korean" },
+    { code: "ms", name: "Bahasa Melayu", en: "Malay" },
+    { code: "id", name: "Bahasa Indonesia", en: "Indonesian" },
+    { code: "vi", name: "Tiếng Việt", en: "Vietnamese" },
+    { code: "th", name: "ไทย", en: "Thai" },
+  ];
+  CN.I18N = {}; // code -> { "English text": "translation" }
+  function langInfo(code) { return CN.LANGS.find(function (x) { return x.code === code; }); }
+  // "zh-TW" → "zh-Hant", "pt-BR" → "pt", "nb" → null.
+  CN.matchLang = function (tag) {
+    tag = String(tag || "").trim();
+    if (!tag) return null;
+    if (langInfo(tag)) return tag;
+    var t = tag.toLowerCase();
+    if (/^zh[-_](hant|tw|hk|mo)/.test(t)) return "zh-Hant";
+    var base = t.split(/[-_]/)[0];
+    if (base === "zh") return "zh";
+    if (base === "in") base = "id"; // old code for Indonesian
+    return langInfo(base) ? base : null;
+  };
+  function pickLang() {
+    var q = null;
+    try { q = new URLSearchParams(location.search).get("lang"); } catch (e) { /* ignore */ }
+    var chosen = CN.matchLang(q) || CN.matchLang(store("confeine.lang"));
+    if (chosen) return chosen;
+    var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+    for (var i = 0; i < prefs.length; i++) { var m = CN.matchLang(prefs[i]); if (m) return m; }
+    return "en";
+  }
+  function applyLang(code) {
+    var info = langInfo(code) || CN.LANGS[0];
+    CN.ui = info.code;
+    CN.lang = info.code.indexOf("zh") === 0 ? "zh" : "en";
+    CN.locale = info.tag || info.code;
+    CN.rtl = !!info.rtl;
+    // Languages other than English and Chinese format dates and names through Intl.
+    CN.intl = CN.lang === "en" && CN.ui !== "en";
+    document.documentElement.lang = CN.locale;
+    document.documentElement.dir = CN.rtl ? "rtl" : "ltr";
+  }
+  applyLang(pickLang());
+  if (/[?&]lang=/.test(location.search)) store("confeine.lang", CN.ui); // a shared ?lang= link sets the language
+  CN.langInfo = function (code) { return langInfo(code || CN.ui); };
+  // Load the catalogue for a language (no-op for English and Simplified Chinese).
+  CN.loadLang = function (code) {
+    if (code === "en" || code === "zh" || CN.I18N[code]) return Promise.resolve();
+    return fetch("assets/i18n/" + code + ".json").then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (t) { CN.I18N[code] = t.strings || {}; }).catch(function () { /* English fallback */ });
+  };
+  CN.setLang = function (code) {
+    return CN.loadLang(code).then(function () { applyLang(code); store("confeine.lang", CN.ui); });
+  };
+  function fill(s, vars) {
+    return vars ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? vars[k] : m; }) : s;
+  }
+  // L("中文", "English") picks the string for the current language. Optional vars fill {placeholders}:
+  // L("还剩 {n} 天", "{n} days left", { n: 3 }).
+  CN.L = function (zh, en, vars) {
+    if (CN.ui === "zh") return fill(zh, vars);
+    if (CN.ui === "en") return fill(en, vars);
+    var t = CN.I18N[CN.ui];
+    var hit = t && t[en];
+    return fill(hit != null ? hit : CN.ui === "zh-Hant" ? zh : en, vars);
+  };
+  // Counted phrases: Lp(n, "{n} 天", "{n} day", "{n} days").
+  CN.Lp = function (n, zh, one, other) { return CN.L(zh, n === 1 ? one : other, { n: CN.ui === "en" || CN.ui === "zh" ? n : CN.fmtNum(n) }); };
+  // A translated word with no Chinese source text (data such as field names, continents).
+  CN.T = function (en) { var t = CN.I18N[CN.ui]; return (t && t[en]) || en; };
+  // Locale for Intl date formats (English pages use day-month order).
+  CN.dateLocale = function () { return CN.ui === "en" ? "en-GB" : CN.ui === "zh" ? "zh-CN" : CN.locale; };
+  CN.fmtNum = function (n) { try { return new Intl.NumberFormat(CN.locale).format(n); } catch (e) { return String(n); } };
   var L = CN.L;
 
   /* ---------- small helpers ---------- */
@@ -118,10 +203,25 @@
     return { theme: theme, blocks: blocks };
   };
 
-  CN.monthName = function (y, m) { return CN.lang === "zh" ? y + "年" + m + "月" : CN.MON[m - 1] + " " + y; };
-  CN.monthShort = function (m) { return CN.lang === "zh" ? m + "月" : CN.MON[m - 1]; };
+  // Intl date text in the interface language: CN.dfmt(date, { month: "short", day: "numeric" }).
+  CN.dfmt = function (d, opts) {
+    try { return new Intl.DateTimeFormat(CN.locale, opts).format(d); } catch (e) { return d.toDateString(); }
+  };
+  // Day-level dates used across pages. style: "ymd" (5 Mar 2026), "md" (Mar 5), "mon" (Mar). utc reads the UTC date.
+  CN.dateStr = function (d, style, utc) {
+    var o = style === "mon" ? { month: "short" } : style === "md" ? { month: "short", day: "numeric" } : { year: "numeric", month: "short", day: "numeric" };
+    if (utc) o.timeZone = "UTC";
+    return CN.dfmt(d, o);
+  };
+  CN.monthName = function (y, m) { return CN.intl ? CN.dfmt(new Date(y, m - 1, 1), { year: "numeric", month: "long" }) : CN.lang === "zh" ? y + "年" + m + "月" : CN.MON[m - 1] + " " + y; };
+  CN.monthShort = function (m) { return CN.intl ? CN.dfmt(new Date(2000, m - 1, 1), { month: "short" }) : CN.lang === "zh" ? m + "月" : CN.MON[m - 1]; };
   CN.fmtRange = function (c) {
     var s = CN.parseDay(c.start), e = CN.parseDay(c.end);
+    if (CN.intl) {
+      var f = { month: "short", day: "numeric" };
+      if (c.start === c.end) return CN.dfmt(s, f);
+      try { return new Intl.DateTimeFormat(CN.locale, f).formatRange(s, e); } catch (x) { return CN.dfmt(s, f) + "–" + CN.dfmt(e, f); }
+    }
     var sm = s.getMonth() + 1, em = e.getMonth() + 1, sd = s.getDate(), ed = e.getDate();
     if (CN.lang === "zh") {
       if (c.start === c.end) return sm + "月" + sd + "日";
@@ -132,6 +232,7 @@
   };
   CN.fmtDateTime = function (ms) {
     var d = new Date(ms), hm = CN.pad(d.getHours()) + ":" + CN.pad(d.getMinutes());
+    if (CN.intl) return CN.dfmt(d, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
     return CN.lang === "zh" ? d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + hm
       : CN.MON[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear() + " " + hm;
   };
@@ -139,10 +240,12 @@
     var d = new Date(iso), n = new Date();
     var hm = CN.pad(d.getHours()) + ":" + CN.pad(d.getMinutes());
     if (CN.localDateStr(d) === CN.localDateStr(n)) return hm;
+    if (CN.intl) return CN.dfmt(d, { month: "short", day: "numeric" }) + " " + hm;
     return (CN.lang === "zh" ? (d.getMonth() + 1) + "月" + d.getDate() + "日 " : CN.MON[d.getMonth()] + " " + d.getDate() + " ") + hm;
   };
   CN.num = function (n) {
     n = n || 0;
+    if (CN.intl) { try { return new Intl.NumberFormat(CN.locale, n >= 10000 ? { notation: "compact", maximumFractionDigits: n >= 100000 ? 0 : 1 } : {}).format(n); } catch (e) { /* fall through */ } }
     if (n >= 10000) return CN.lang === "zh" ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + "万" : (n / 1000).toFixed(n >= 100000 ? 0 : 1) + "k";
     return String(n);
   };
@@ -163,8 +266,25 @@
   // Site switches from /api/config. "enterprise" = organisation accounts and paid consultations (off until the data center opens them).
   CN.feature = function (name) { return !!(CN.config.features && CN.config.features[name]); };
 
-  CN.name = function (o) { return o ? o[CN.lang] || o.en : ""; };
-  CN.countryName = function (code) { return code && CN.data.countries[code] ? CN.name(CN.data.countries[code]) : ""; };
+  // Bilingual data ({ zh, en }): other languages use the catalogue, keyed by the English name.
+  CN.name = function (o) {
+    if (!o) return "";
+    if (CN.ui === "en" || CN.ui === "zh") return o[CN.lang] || o.en;
+    var t = CN.I18N[CN.ui], hit = t && o.en && t[o.en];
+    return hit || (CN.ui === "zh-Hant" ? o.zh || o.en : o.en);
+  };
+  var regionNames = {};
+  CN.countryName = function (code) {
+    if (!code || !CN.data.countries[code]) return "";
+    if (CN.ui !== "en" && CN.ui !== "zh") {
+      try {
+        var rn = regionNames[CN.locale] || (regionNames[CN.locale] = new Intl.DisplayNames([CN.locale], { type: "region" }));
+        var n = rn.of(code);
+        if (n && n !== code) return n;
+      } catch (e) { /* older browsers: catalogue below */ }
+    }
+    return CN.name(CN.data.countries[code]);
+  };
   CN.fieldName = function (field, sub) {
     var f = CN.data.fields.find(function (x) { return x.id === field; });
     var s = f && sub ? f.subs.find(function (x) { return x.id === sub; }) : null;
@@ -488,6 +608,43 @@
     return [city, cn].filter(Boolean).join(" · ");
   };
 
+  /* ---------- language picker ----------
+     The globe button in the top bar (and "Language" rows in the phone menus) open this list. Each language
+     is shown in its own name, with the English name below, so anyone can find theirs. onPick(code) re-renders. */
+  CN.globe = '<svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/>' +
+    '<path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9s1.3-6.4 3.9-9z"/></g></svg>';
+  CN.openLangPicker = function (onPick) {
+    var old = document.querySelector(".lang-dialog"); if (old) old.remove();
+    var d = document.createElement("dialog");
+    d.className = "lang-dialog";
+    var title = L("选择语言", "Choose your language");
+    d.innerHTML = '<form method="dialog" class="lang-box"><div class="lang-head"><h2>' + CN.globe + "<span>" + esc(title) + "</span></h2>" +
+      (CN.ui !== "en" ? '<p class="muted small" lang="en" dir="ltr">Choose your language</p>' : "") +
+      '<button class="lang-x" value="close" aria-label="' + esc(L("关闭", "Close")) + '">×</button></div>' +
+      '<div class="lang-list" role="listbox" aria-label="' + esc(title) + '">' + CN.LANGS.map(function (x) {
+        var on = x.code === CN.ui;
+        return '<button class="lang-opt' + (on ? " on" : "") + '" value="' + x.code + '" role="option" aria-selected="' + on + '" lang="' + (x.tag || x.code) + '"' + (x.rtl ? ' dir="rtl"' : "") + ">" +
+          "<b>" + esc(x.name) + '</b><small lang="en" dir="ltr">' + esc(x.en) + "</small>" + (on ? '<i aria-hidden="true">✓</i>' : "") + "</button>";
+      }).join("") + "</div>" +
+      (CN.ui !== "en" && CN.ui !== "zh" ? '<p class="lang-note">' + esc(L("此语言的界面文字为机器翻译，正在请母语人士审阅。", "Interface text in this language is machine-translated and is being reviewed by native speakers.")) + "</p>" : "") +
+      "</form>";
+    document.body.appendChild(d);
+    d.addEventListener("close", function () {
+      var v = d.returnValue;
+      d.remove();
+      if (!v || v === "close" || v === CN.ui) return;
+      CN.setLang(v).then(function () { if (onPick) onPick(v); });
+    });
+    d.addEventListener("click", function (e) { if (e.target === d) d.close(); }); // tap outside closes
+    d.showModal();
+    var cur = d.querySelector(".lang-opt.on"); if (cur) cur.focus();
+  };
+  // English-only documents (Terms, Privacy): a note in the reader's language that the English text applies.
+  CN.englishOnlyNote = function () {
+    if (CN.ui === "en" || CN.ui === "zh") return "";
+    return '<p class="lang-note doc-note">' + esc(L("本文件以英文提供，英文版本具有约束力。", "This document is provided in English. The English version is authoritative.")) + "</p>";
+  };
+
   /* ---------- report something ---------- */
   CN.report = function (kind, target, label) {
     if (!CN.requireLogin()) return;
@@ -663,7 +820,7 @@
   function subOptions(field, sid) {
     if (!field) return '<option value="">' + esc(L("细分方向（先选领域）", "Area (choose a field first)")) + "</option>";
     if (!field.subs.length) return '<option value="">' + esc(L("无细分方向", "No narrower areas")) + "</option>";
-    return '<option value="">' + esc(L("全部" + CN.name(field), "All of " + CN.name(field))) + "</option>" + field.subs.map(function (s) {
+    return '<option value="">' + esc(L("全部{name}", "All of {name}", { name: CN.name(field) })) + "</option>" + field.subs.map(function (s) {
       return '<option value="' + s.id + '"' + (s.id === sid ? " selected" : "") + ">" + esc(CN.name(s)) + "</option>";
     }).join("");
   }
@@ -682,7 +839,7 @@
   }, true);
 
   CN.countryOptions = function(sel) {
-    var codes = Object.keys(CN.data.countries).sort(function (a, b) { return CN.countryName(a).localeCompare(CN.countryName(b), CN.lang === "zh" ? "zh" : "en"); });
+    var codes = Object.keys(CN.data.countries).sort(function (a, b) { return CN.countryName(a).localeCompare(CN.countryName(b), CN.locale); });
     return codes.map(function (c) { return '<option value="' + c + '"' + (sel === c ? " selected" : "") + ">" + esc(CN.countryName(c)) + "</option>"; }).join("");
   };
   // Fetch the conference list again (after an admin change or a new submission).

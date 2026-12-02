@@ -73,7 +73,7 @@
       tl(L("5 月 31 日", "31 May"), L("录用通知", "Notification")) + tl(L("8 月 10 日", "10 Aug"), L("会议开幕", "Conference opens"), "event") + "</ol>" +
       '<p class="org-sample-foot">' + esc(L("128 位学者关注 · 日程 46 个报告", "128 scholars following · 46 talks in the programme")) + "</p></div></aside>";
     view.innerHTML = '<section class="org-hero"><div class="wrap org-hero-grid"><div><p class="eyebrow">' + esc(L("面向会议主办方", "FOR CONFERENCE ORGANIZERS")) + "</p>" +
-      "<h1>" + (CN.lang === "zh" ? "在 Confeine<br>发布您的学术会议" : esc("Present your conference on Confeine")) + "</h1>" +
+      "<h1>" + (CN.lang === "zh" ? "在 Confeine<br>发布您的学术会议" : esc(L("在 Confeine 发布您的学术会议", "Present your conference on Confeine"))) + "</h1>" +
       '<p class="org-lead">' + esc(L("Confeine 帮助学者查找学术会议、跟踪投稿截止日期并安排参会。主办方可以在此登记会议、发布日程，并随时更新信息，让相关领域的学者及时获知。登记会议和学者使用均免费。",
         "Confeine helps scholars discover academic conferences, keep track of submission deadlines and plan their attendance. Organizers can list their conference, publish the programme and keep the details current, so that scholars in the field are informed in good time. Listing a conference is free of charge, as is Confeine for scholars.")) + "</p>" +
       '<div class="row-actions"><a class="btn sun" href="#/submit">' + esc(L("登记会议", "Submit a conference")) + '</a><a class="btn ghost" href="#org-find">' + esc(L("更新已收录的会议", "Update an existing listing")) + "</a></div></div>" + sample + "</div></section>" +
@@ -134,7 +134,7 @@
     var from = L((n ? n + " 份材料" : "") + (n && site ? "和" : "") + (site ? "会议官网" : "") || "您提供的文字",
       (n ? n + (n === 1 ? " document" : " documents") : "") + (n && site ? " and " : "") + (site ? "the conference website" : "") || "the text you provided");
     return '<section class="ai-banner"><span class="ai-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></span><div>' +
-      "<b>" + esc(L("已根据" + from + "整理出初稿", "Draft prepared from " + from)) + "</b>" +
+      "<b>" + esc(L("已根据{from}整理出初稿", "Draft prepared from {from}", { from: from })) + "</b>" +
       "<p>" + esc(L("请逐项核对。标有“请核对”的内容在材料中不够明确，请特别留意；材料中没有的内容留空即可，审核通过后仍可补充。", "Please check each section. Items marked \u201cPlease check\u201d were unclear in the material and need particular attention. Anything the material does not cover can be left blank and added after approval.")) + "</p>" +
       (failed.length ? '<p class="ai-failed">' + esc(L("以下内容未能读取：", "Could not be read: ") + failed.map(function (x) { return x.name; }).join(", ")) + "</p>" : "") +
       (ai.already ? '<p class="ai-failed">' + esc(L("该会议可能已经收录：", "This conference may already be listed: ") + ai.already.acronym + " " + ai.already.year) + ' <a href="#/submit?conf=' + encodeURIComponent(ai.already.id) + '">' + esc(L("改为更新已收录的会议", "Update the existing listing instead")) + "</a></p>" : "") +
@@ -340,8 +340,8 @@
         esc(L("会议的宗旨、主要议题、面向的研究者，以及往届规模等。", "The aims and main topics of the conference, who it is for, and the scale of past editions.")) + '">' + esc(d.about || "") + '</textarea><small class="muted">' + esc(L("段落之间空一行。以“- ”开头的行显示为列表；“主旨演讲嘉宾：姓名（单位）、姓名（单位）”这样的写法会自动排成名单。",
           "Leave a blank line between paragraphs. Lines starting with \u201c- \u201d appear as a list, and \u201cKeynote speakers: Name (Institution), Name (Institution)\u201d is laid out as a list of speakers.")) + '</small><small id="about-count"></small></label>' +
         '<label class="f wide"><span>' + esc(L("宣传图片", "Banner image")) + '</span><input type="file" name="poster" accept="image/png,image/jpeg,image/webp"><small>' +
-        esc(L("横版图片效果最佳，不超过 6 MB。" + (d.image ? "已上传一张图片；如需更换，请重新选择。" : ""), "A landscape image works best, up to 6 MB." + (d.image ? " An image is already on file; choose a new one to replace it." : ""))) + "</small>" +
-          (ai && ai.image ? '<label class="f-check"><input type="checkbox" id="use-doc-image" checked><span>' + esc(L("使用已上传的图片“" + ai.image.name + "”", "Use the uploaded image \u201c" + ai.image.name + "\u201d")) + "</span></label>" : "") + "</label>") +
+        esc(L("横版图片效果最佳，不超过 6 MB。", "A landscape image works best, up to 6 MB.") + (d.image ? " " + L("已上传一张图片；如需更换，请重新选择。", "An image is already on file; choose a new one to replace it.") : "")) + "</small>" +
+          (ai && ai.image ? '<label class="f-check"><input type="checkbox" id="use-doc-image" checked><span>' + esc(L("使用已上传的图片“{name}”", "Use the uploaded image “{name}”", { name: ai.image.name })) + "</span></label>" : "") + "</label>") +
       sec("2", L("日期与地点", "Dates and venue"), "",
         inp("start", L("开幕日期 *", "Opening day *"), 'type="date" required') + inp("end", L("闭幕日期 *", "Closing day *"), 'type="date" required') +
         '<label class="f"><span>' + esc(L("举办形式", "Format")) + '</span><select name="mode">' + [["in-person", L("线下", "In person")], ["hybrid", L("线上线下结合", "Hybrid")], ["online", L("线上", "Online")]].map(function (m) {
@@ -388,13 +388,13 @@
       var p = parsed, box = $("#prog-preview");
       if (!p.rows.length && !p.errors.length) { $("#prog-status").textContent = ""; box.innerHTML = ""; return; }
       var days = {}; p.rows.forEach(function (r) { days[r.start.slice(0, 10)] = 1; });
-      $("#prog-status").textContent = L(p.rows.length + " 个报告，" + Object.keys(days).length + " 天", p.rows.length + (p.rows.length === 1 ? " item" : " items") + " over " + Object.keys(days).length + (Object.keys(days).length === 1 ? " day" : " days"));
+      $("#prog-status").textContent = CN.Lp(p.rows.length, "{n} 个报告", "{n} item", "{n} items") + " · " + CN.Lp(Object.keys(days).length, "{n} 天", "{n} day", "{n} days");
       box.innerHTML = (p.errors.length ? '<p class="sub-err">' + esc(L("第 " + p.errors.slice(0, 8).join("、") + " 行无法识别（需要日期、开始时间和标题）。", "Line " + p.errors.slice(0, 8).join(", ") + (p.errors.length > 8 ? "…" : "") + " could not be read: each row needs a date, a start time and a title.")) + "</p>" : "") +
         (p.rows.length ? '<div class="table-scroll"><table class="stable prog-mini"><thead><tr><th>' + esc(L("日期", "Date")) + "</th><th>" + esc(L("时间", "Time")) + "</th><th>" + esc(L("会场", "Room")) + "</th><th>" + esc(L("标题", "Title")) + "</th></tr></thead><tbody>" +
           p.rows.slice(0, 6).map(function (r) {
             return "<tr><td>" + esc(r.start.slice(0, 10)) + "</td><td>" + esc(r.start.slice(11) + (r.end ? "–" + r.end.slice(11) : "")) + "</td><td>" + esc(r.room) + '</td><td><b>' + esc(r.title) + "</b>" +
               (r.kind !== "talk" ? ' <span class="chip">' + esc(r.kind) + "</span>" : "") + (r.speakers ? "<br><small class=\"muted\">" + esc(r.speakers) + "</small>" : "") + "</td></tr>";
-          }).join("") + "</tbody></table></div>" + (p.rows.length > 6 ? '<p class="muted small">' + esc(L("另有 " + (p.rows.length - 6) + " 条", "and " + (p.rows.length - 6) + " more")) + "</p>" : "") : "");
+          }).join("") + "</tbody></table></div>" + (p.rows.length > 6 ? '<p class="muted small">' + esc(L("另有 {x1} 条", "and {x1} more", { x1: (p.rows.length - 6) })) + "</p>" : "") : "");
     }
     fm.programme.addEventListener("input", preview); preview();
     $("#prog-file").addEventListener("change", function (e) {
@@ -453,7 +453,7 @@
         if (err.code === "already_listed" && info.conf_id) {
           alertBox("<p>" + esc(L("该会议已收录。您可以直接补充或更正它的信息。", "This conference is already listed. You can add to or correct its details instead.")) + '</p><a class="btn small" href="#/submit?conf=' + encodeURIComponent(info.conf_id) + '">' + esc(L("更新已收录的会议", "Update the existing listing")) + "</a>");
         } else if (err.code === "invalid_programme_row" && info.row) {
-          alertBox("<p>" + esc(L("日程第 " + info.row + " 行有误：请检查日期和时间是否在会议期间，结束时间是否晚于开始时间。", "Programme row " + info.row + " is not valid: please check that the times are correct and that the end follows the start.")) + "</p>");
+          alertBox("<p>" + esc(L("日程第 {row} 行有误：请检查日期和时间是否在会议期间，结束时间是否晚于开始时间。", "Programme row {row} is not valid: please check that the times are correct and that the end follows the start.", { row: info.row })) + "</p>");
         } else alertBox("<p>" + esc(CN.errText(err)) + "</p>");
       });
     });
@@ -485,9 +485,8 @@
   function done(view, s, upd) {
     var d = s.data;
     view.innerHTML = '<div class="wrap page narrow"><section class="panel sub-done"><span class="sub-done-mark">✓</span><h1>' + esc(upd ? L("修改已提交", "Your changes have been submitted") : L("感谢您的提交", "Thank you for your submission")) + "</h1>" +
-      '<p class="lead">' + esc(L("“" + d.acronym + " " + d.start.slice(0, 4) + "”已进入审核。我们将对照会议官网核实信息，审核结果会通过站内通知和邮件告知您。",
-        d.acronym + " " + d.start.slice(0, 4) + " is now under review. We will verify the details against the official website and let you know the outcome by notification and email.")) + "</p>" +
-      (s.talks ? '<p class="muted">' + esc(L("随附日程 " + s.talks + " 条，将在审核通过后一并发布。", "The programme you provided (" + s.talks + " items) will be published together with the listing.")) + "</p>" : "") +
+      '<p class="lead">' + esc(L("“{acronym} {slice}”已进入审核。我们将对照会议官网核实信息，审核结果会通过站内通知和邮件告知您。", "{acronym} {slice} is now under review. We will verify the details against the official website and let you know the outcome by notification and email.", { acronym: d.acronym, slice: d.start.slice(0, 4) })) + "</p>" +
+      (s.talks ? '<p class="muted">' + esc(L("随附日程 {talks} 条，将在审核通过后一并发布。", "The programme you provided ({talks} items) will be published together with the listing.", { talks: s.talks })) + "</p>" : "") +
       '<div class="row-actions"><a class="btn" href="#/submit?sid=' + s.id + '">' + esc(L("继续修改", "Continue editing")) + '</a><a class="btn ghost" href="#/submit">' + esc(L("登记另一场会议", "Submit another conference")) + '</a><a class="btn ghost" href="#/">' + esc(L("返回会议列表", "Back to conferences")) + "</a></div></section></div>";
     window.scrollTo(0, 0);
   }

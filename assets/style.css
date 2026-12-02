@@ -2903,3 +2903,62 @@ p.about-org.muted { display: block; }
 .ab-glance-foot { margin: 8px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); }
 @media (max-width: 900px) { .ab-glance { max-width: 420px; } }
 @media (max-width: 640px) { .ab-glance li { padding: 8px 0; } .ab-glance b { font-size: 1.35rem; min-width: 52px; } }
+
+/* ---------- languages: globe picker, per-script fonts, right-to-left ---------- */
+.lang { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); white-space: nowrap; }
+.lang .globe { width: 17px; height: 17px; flex: none; }
+.lang-cur { font-weight: 600; letter-spacing: 0.02em; }
+.lang-dialog { border: 0; border-radius: 18px; padding: 0; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); box-shadow: 0 30px 70px -24px rgba(16, 26, 48, 0.55); }
+.lang-dialog::backdrop { background: rgba(16, 26, 48, 0.45); backdrop-filter: blur(2px); }
+.lang-box { margin: 0; padding: 22px 22px 18px; }
+.lang-head { position: relative; padding-inline-end: 36px; margin-bottom: 14px; }
+.lang-head h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.25rem; }
+.lang-head h2 .globe { width: 22px; height: 22px; color: var(--blue); flex: none; }
+.lang-head p { margin: 4px 0 0 32px; }
+.lang-x { position: absolute; inset-inline-end: -6px; top: -6px; width: 36px; height: 36px; border: 0; background: transparent; font-size: 24px; line-height: 1; color: var(--muted); cursor: pointer; border-radius: 50%; }
+.lang-x:hover { background: var(--bg); }
+.lang-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+.lang-opt { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; padding: 10px 30px 10px 12px; padding-inline: 12px 30px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; text-align: start; font: inherit; color: var(--ink); }
+.lang-opt:hover, .lang-opt:focus-visible { border-color: var(--blue); outline: none; background: #f6f9ff; }
+.lang-opt b { font-weight: 600; font-size: 0.95rem; line-height: 1.35; overflow-wrap: anywhere; }
+.lang-opt small { color: var(--muted); font-size: 0.75rem; line-height: 1.3; }
+.lang-opt.on { border-color: var(--blue); background: #eef4ff; }
+.lang-opt i { position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--blue); font-weight: 700; }
+.lang-opt[dir="rtl"] { align-items: flex-end; text-align: end; }
+.lang-note { margin: 14px 0 0; font-size: 0.75rem; color: var(--muted); line-height: 1.5; }
+.doc-note { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #fff8e6; color: #6b4f00; font-size: 0.8125rem; }
+@media (max-width: 640px) {
+  .lang-dialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 18px 18px 0 0; max-height: 86vh; }
+  .lang-list { grid-template-columns: 1fr 1fr; }
+  .lang-opt { padding-block: 9px; }
+}
+
+/* Fonts with the right glyphs for each script (Japanese kanji, Korean, Traditional Chinese, Thai, Arabic). */
+:root:lang(zh-Hant) {
+  --sans: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Songti TC", "Noto Serif CJK TC", "Noto Serif TC", serif;
+}
+:root:lang(ja) {
+  --sans: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif;
+}
+:root:lang(ko) {
+  --sans: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "AppleMyungjo", "Noto Serif CJK KR", "Noto Serif KR", serif;
+}
+:root:lang(th) {
+  --sans: system-ui, -apple-system, "Segoe UI", "Leelawadee UI", "Thonburi", "Noto Sans Thai", "Noto Sans Thai UI", "Tahoma", sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Thonburi", "Leelawadee UI", "Noto Serif Thai", "Noto Sans Thai", serif;
+}
+:root:lang(ar) {
+  --sans: system-ui, -apple-system, "Segoe UI", "Geeza Pro", "Noto Sans Arabic", "Noto Sans Arabic UI", "Tahoma", sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Geeza Pro", "Noto Naskh Arabic", "Noto Sans Arabic", "Times New Roman", serif;
+}
+/* Korean wraps between words, Japanese with strict kinsoku; Arabic letters must stay joined (no letter-spacing). */
+:root:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
+:root:lang(ja) body { line-break: strict; }
+:root:lang(ar) body * { letter-spacing: 0 !important; }
+:root:lang(th) body { line-height: 1.7; }
+/* Long compound words (German, Russian, Turkish…) hyphenate in running text and never push past their box. */
+:root:is(:lang(de), :lang(ru), :lang(tr), :lang(fr), :lang(es), :lang(it), :lang(pt), :lang(id), :lang(ms), :lang(vi)) :is(h1, h2, h3, p, li, dd) { hyphens: auto; }
+:root:not(:lang(en)):not(:lang(zh-CN)) :is(.btn, button, .chip, h1, h2, h3, a) { overflow-wrap: anywhere; }

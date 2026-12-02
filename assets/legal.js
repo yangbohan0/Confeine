@@ -10,8 +10,8 @@
   function contact() { return (CN.config && CN.config.contact) || CONTACT; }
   function page(view, title, sections) {
     view.innerHTML = '<div class="wrap page narrow legal"><div class="page-head"><h1>' + esc(title) + '</h1><p class="muted small">' +
-      esc(L("最近更新：", "Last updated: ") + UPDATED) + "</p></div>" + sections.map(function (s) {
-        return '<section class="panel"><h2>' + esc(s[0]) + "</h2>" + s[1].map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") + "</section>";
+      esc(L("最近更新：", "Last updated: ") + UPDATED) + "</p>" + CN.englishOnlyNote() + "</div>" + sections.map(function (s) {
+        return '<section class="panel"' + (CN.intl ? ' lang="en" dir="ltr"' : "") + "><h2>" + esc(s[0]) + "</h2>" + s[1].map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") + "</section>";
       }).join("") + "</div>";
   }
 

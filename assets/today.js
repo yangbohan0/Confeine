@@ -28,7 +28,7 @@
   function daysUntil(day) { return CN.dayDiff(CN.today, day); }
   function dateBox(day) {
     var d = CN.parseDay(day);
-    return '<span class="t-date"><small>' + esc(CN.lang === "zh" ? (d.getMonth() + 1) + "月" : CN.MON[d.getMonth()].toUpperCase()) + "</small><b>" + d.getDate() + "</b></span>";
+    return '<span class="t-date"><small>' + esc(CN.lang === "zh" ? (d.getMonth() + 1) + "月" : CN.monthShort(d.getMonth() + 1).toLocaleUpperCase(CN.locale)) + "</small><b>" + d.getDate() + "</b></span>";
   }
   function confHref(c, sec) { return "#/c/" + encodeURIComponent(c.id) + (sec ? "?sec=" + sec : ""); }
   function title(c) { return c.acronym + " " + c.year; }
@@ -44,7 +44,7 @@
   /* ============================================================ Today */
   CN.views.today = function (view) {
     var d = new Date(), wd = CN.lang === "zh" ? ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][d.getDay()] : ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getDay()];
-    var dateLine = CN.lang === "zh" ? (d.getMonth() + 1) + "月" + d.getDate() + "日 " + wd : wd + ", " + d.getDate() + " " + CN.MON[d.getMonth()];
+    var dateLine = CN.intl ? CN.dfmt(d, { weekday: "long", day: "numeric", month: "short" }) : CN.lang === "zh" ? (d.getMonth() + 1) + "月" + d.getDate() + "日 " + wd : wd + ", " + d.getDate() + " " + CN.MON[d.getMonth()];
     view.innerHTML = '<div class="wrap today"><header class="t-head"><div><p class="t-kicker" id="t-kicker">' + esc(dateLine) + "</p><h1>" + esc(L("今天", "Today")) + "</h1></div>" +
       '<div class="t-head-actions">' + (CN.me ? '<button type="button" class="t-icon" id="t-card" aria-label="' + esc(L("我的名片与扫码加好友", "My card and QR code")) + '">' + svg("qr") + "</button>" +
         '<a class="t-me" href="#/u/' + CN.me.id + '" aria-label="' + esc(L("我的主页", "My profile")) + '">' + CN.avatar(CN.me, 38) + "</a>" : "") + "</div></header>" +
@@ -88,14 +88,14 @@
     var at = live[0] && live[0].c;
     if (at) {
       var day = daysUntil(at.start) * -1 + 1, days = CN.dayDiff(at.start, at.end) + 1;
-      $("#t-kicker").textContent = title(at) + " · " + L("第 " + day + " 天，共 " + days + " 天", "Day " + day + " of " + days);
+      $("#t-kicker").textContent = title(at) + " · " + L("第 {day} 天，共 {days} 天", "Day {day} of {days}", { day: day, days: days });
       html += liveHtml(at);
     }
     html += deadlineHtml(dl);
     if (CN.pendingTotal() - (CN.pending.deadlines || 0) > 0) {
       var n = CN.pendingTotal() - (CN.pending.deadlines || 0);
       html += '<a class="t-card t-row t-link t-pending" href="#/messages"><span class="t-count">' + n + '</span><span class="t-grow"><b>' +
-        esc(L(n + " 项事务待您回复", n === 1 ? "1 request is waiting for you" : n + " requests are waiting for you")) + "</b><small>" +
+        esc(CN.Lp(n, "{n} 项事务待您回复", "{n} request is waiting for you", "{n} requests are waiting for you")) + "</b><small>" +
         esc(L("好友、邀请、照片标记", "Friends, invitations, photo tags")) + '</small></span><span class="t-chev">›</span></a>';
     }
     var rest = upcoming.filter(function (x) { return !at || x.c.id !== at.id; });
@@ -105,7 +105,7 @@
     if (rest.length || recap.length) {
       html += '<div class="t-card t-list">' + rest.slice(0, 5).map(function (x) {
         var c = x.c, n = daysUntil(c.start);
-        return rowHtml(c, city(c) + " · " + (x.status === "going" ? L(n + " 天后", "in " + n + " days") : L("感兴趣", "Interested")),
+        return rowHtml(c, city(c) + " · " + (x.status === "going" ? L("{n} 天后", "in {n} days", { n: n }) : L("感兴趣", "Interested")),
           x.status === "going" ? '<span class="t-pill sun">' + esc(L("参加", "Going")) + "</span>" : '<span class="t-pill grey">' + esc(L("待定", "Undecided")) + "</span>", confHref(c));
       }).join("") + recap.slice(0, 3).map(function (x) {
         return rowHtml(x.c, city(x.c) + " · " + L("讨论与照片", "Talks and photos"), '<span class="t-pill blue">' + esc(L("会后回顾", "Review")) + "</span>", confHref(x.c, "discuss"));
@@ -126,7 +126,7 @@
     if (!it) return "";
     var c = (dl.conferences && dl.conferences[it.conf_id]) || CN.byId[it.conf_id] || { acronym: it.conf_id, year: "" };
     var ms = Date.parse(it.utc), left = ms - CN.nowMs, n = Math.max(0, Math.ceil(left / DAY));
-    var big = left < DAY ? Math.max(1, Math.round(left / 3600e3)) : n, unit = left < DAY ? L("小时", "hours remaining") : L("天", n === 1 ? "day left" : "days left");
+    var big = left < DAY ? Math.max(1, Math.round(left / 3600e3)) : n, unit = left < DAY ? L("小时", "hours remaining") : (n === 1 ? L("天", "day left") : L("天", "days left"));
     return '<a class="t-card t-deadline" href="#/deadlines"><span class="t-grow"><small class="t-tag">' + esc(L("下一个截止", "Next deadline") + " · " + CN.dl.label(it.type, it.cat)) + "</small>" +
       "<b>" + esc(title(c)) + "</b><small>" + esc(CN.fmtDateTime(ms)) + '</small></span><span class="t-left' + (n <= 7 ? " soon" : "") + '"><b>' + big + "</b><small>" + esc(unit) + "</small></span></a>";
   }
@@ -138,7 +138,7 @@
   function featuredHtml(c) {
     var n = daysUntil(c.start);
     return '<section class="t-card t-feature"><a class="t-cover" href="' + confHref(c) + '">' + CN.coverHtml(c, "t-cover-img") + '<span class="t-shade"></span>' +
-      '<span class="t-chip">' + esc(n === 0 ? L("今日开始", "Starts today") : L(n + " 天后出发", "Going · in " + n + " days")) + "</span>" +
+      '<span class="t-chip">' + esc(n === 0 ? L("今日开始", "Starts today") : L("{n} 天后出发", "Going · in {n} days", { n: n })) + "</span>" +
       '<span class="t-cover-text"><small>' + esc(CN.fmtRange(c) + " " + c.start.slice(0, 4) + " · " + place(c)) + "</small><b>" + esc(title(c)) + "</b></span></a>" +
       '<div class="t-next" id="t-next"><div class="t-progress"><span>' + esc(L("出行准备", "Travel planning")) + '</span><small></small></div><div class="t-bar"><i style="width:0"></i></div>' +
       '<a class="t-step" href="' + confHref(c, "prepare") + '"><span class="t-grow"><b>' + esc(L("签证、预算、住宿与合住", "Visa, budget, accommodation")) + "</b></span><span class=\"btn small\">" + esc(L("开始", "Start")) + "</span></a></div></section>";
@@ -152,12 +152,12 @@
       if (!box) return;
       var steps = CN.tripSteps(c, t.visa), checks = (t.plan && t.plan.checks) || {};
       var done = steps.filter(function (s) { return checks[s.k]; }).length, next = steps.filter(function (s) { return !checks[s.k]; })[0];
-      box.querySelector(".t-progress small").textContent = L("已完成 " + done + " / " + steps.length, done + " of " + steps.length + " done");
+      box.querySelector(".t-progress small").textContent = L("已完成 {done} / {steps}", "{done} of {steps} done", { done: done, steps: steps.length });
       box.querySelector(".t-bar i").style.width = Math.round(100 * done / steps.length) + "%";
       if (!next) { box.querySelector(".t-step b").textContent = L("已全部完成", "All complete"); return; }
       var by = next.by ? daysUntil(next.by) : null;
       box.querySelector(".t-step .t-grow").innerHTML = "<b>" + esc(L("下一步：", "Next step: ") + next.t) + "</b>" +
-        (by !== null ? "<small" + (by < 0 ? ' class="late"' : "") + ">" + esc(by < 0 ? L("建议尽快办理", "Recommended as soon as possible") : L("建议 " + by + " 天内", "Aim to do it within " + by + " days")) + "</small>" : "");
+        (by !== null ? "<small" + (by < 0 ? ' class="late"' : "") + ">" + esc(by < 0 ? L("建议尽快办理", "Recommended as soon as possible") : L("建议 {by} 天内", "Aim to do it within {by} days", { by: by })) + "</small>" : "");
     }).catch(function () {});
   }
 
@@ -192,13 +192,13 @@
       function where(i) { return i.talk ? (i.talk.room || "") : i.meeting.status === "pending" ? L("等待对方回复", "Awaiting reply") : L("已确认", "Confirmed"); }
       var html = "";
       if (cur) {
-        html += '<a class="t-now" href="' + confHref(c, "schedule") + '"><small>' + esc(L("正在进行 · " + hm(cur.end) + " 结束", "Happening now · ends " + hm(cur.end))) + "</small><b>" + esc(what(cur)) + "</b><span>" + esc(where(cur)) + "</span></a>";
+        html += '<a class="t-now" href="' + confHref(c, "schedule") + '"><small>' + esc(L("正在进行 · {hm} 结束", "Happening now · ends {hm}", { hm: hm(cur.end) })) + "</small><b>" + esc(what(cur)) + "</b><span>" + esc(where(cur)) + "</span></a>";
       }
       var changed = items.filter(function (i) { return i.talk && i.talk.unseen && i.talk.changed; })[0];
       if (changed) {
         var ch = changed.talk.changed;
         html += '<a class="t-alert" href="' + confHref(c, "schedule") + '"><b>' + esc(ch.status ? L("报告取消", "Cancelled.") : ch.room ? L("更换会场", "Room change.") : L("时间调整", "Time change.")) + "</b> " +
-          esc(ch.room ? L(hm(changed.start) + " 的报告改到 " + changed.talk.room, "Your " + hm(changed.start) + " talk moved to " + changed.talk.room + ".") : L("“" + changed.talk.title + "”改到 " + hm(changed.start), "\u201c" + changed.talk.title + "\u201d now starts at " + hm(changed.start) + ".")) + "</a>";
+          esc(ch.room ? L("{hm} 的报告改到 {room}", "Your {hm} talk moved to {room}.", { hm: hm(changed.start), room: changed.talk.room }) : L("“{title}”改到 {hm}", "“{title}” now starts at {hm}.", { title: changed.talk.title, hm: hm(changed.start) })) + "</a>";
       }
       html += '<h2 class="t-label t-label-row"><span>' + esc(L("接下来", "Up next")) + '</span><a href="' + confHref(c, "schedule") + '">' + esc(L("完整日程", "Full schedule")) + "</a></h2>";
       html += next.length ? '<div class="t-card t-list">' + next.map(function (i) {

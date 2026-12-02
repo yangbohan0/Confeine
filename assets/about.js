@@ -145,7 +145,7 @@
       CN.api("POST", "/api/feedback", body).then(function () {
         var reply = me ? me.email : (f.email && f.email.value);
         view.querySelector(".fb-page").innerHTML = '<div class="panel fb-done"><span class="coach-check" aria-hidden="true">✓</span><h1>' + esc(L("感谢您的反馈", "Thank you for your feedback")) + "</h1><p>" +
-          esc(reply ? L("我们已收到您的留言，如需回复，将发送至 " + reply + "。", "We have received your message. If a reply is needed, we will write to " + reply + ".")
+          esc(reply ? L("我们已收到您的留言，如需回复，将发送至 {reply}。", "We have received your message. If a reply is needed, we will write to {reply}.", { reply: reply })
             : L("我们已收到您的留言。", "We have received your message.")) + '</p><div class="row-actions"><a class="btn sun" href="' + esc(lastPage || "#/") + '">' +
           esc(L("返回", "Back to where I was")) + '</a><a class="btn ghost" href="#/feedback">' + esc(L("再写一条", "Send another")) + "</a></div></div>";
         window.scrollTo(0, 0);
