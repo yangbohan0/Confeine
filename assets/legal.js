@@ -5,8 +5,9 @@
   var CN = window.CN, L = CN.L, esc = CN.esc;
   var UPDATED = "2026-11-29";
   var OPERATOR = "[Company name], [registered address]";
-  var CONTACT = "privacy@confeine.com";
+  var CONTACT = "support@confeine.com"; // replaced by the configured address (CONTACT_EMAIL) when the pages render
 
+  function contact() { return (CN.config && CN.config.contact) || CONTACT; }
   function page(view, title, sections) {
     view.innerHTML = '<div class="wrap page narrow legal"><div class="page-head"><h1>' + esc(title) + '</h1><p class="muted small">' +
       esc(L("最近更新：", "Last updated: ") + UPDATED) + "</p></div>" + sections.map(function (s) {
@@ -49,7 +50,7 @@
       [L("8. 免责与适用法律", "8. Liability and governing law"), [
         L("Confeine 按“现状”提供。在法律允许的范围内，我们不对因使用平台造成的间接损失负责。本协议适用 [适用法律] 法律。",
           "Confeine is provided as is. To the extent the law allows, we are not liable for indirect losses from using the service. These terms are governed by the laws of [jurisdiction]."),
-        L("联系我们：" + CONTACT, "Contact: " + CONTACT),
+        L("联系我们：" + contact(), "Contact: " + contact()),
       ]],
     ]);
   };
@@ -108,8 +109,8 @@
           "We measure use of the site ourselves, without third-party analytics. Visits are counted once a day using an anonymous identifier that changes daily and is deleted the next day. We keep only daily totals (such as the number of visitors, the domain of the referring site and the number of registrations), never IP addresses, and do not use them to identify anyone."),
       ]],
       [L("你的权利", "Your rights"), [
-        L("根据马来西亚《个人数据保护法》、欧盟 GDPR 等适用法律，你有权访问、更正、导出和删除你的个人数据，也可以反对某些处理。请联系 " + CONTACT + "。",
-          "Under applicable laws, including Malaysia's Personal Data Protection Act and the EU GDPR, you can access, correct, export and delete your personal data, and object to some processing. Contact " + CONTACT + "."),
+        L("根据马来西亚《个人数据保护法》、欧盟 GDPR 等适用法律，你有权访问、更正、导出和删除你的个人数据，也可以反对某些处理。请联系 " + contact() + "。",
+          "Under applicable laws, including Malaysia's Personal Data Protection Act and the EU GDPR, you can access, correct, export and delete your personal data, and object to some processing. Contact " + contact() + "."),
         L("数据控制者：" + OPERATOR + "。", "Data controller: " + OPERATOR + "."),
       ]],
     ]);

@@ -108,7 +108,7 @@ docker run -d -p 3000:3000 -v confeine-data:/data \
 | `ADMIN_EMAILS` | 管理员的登录邮箱（逗号分隔），这些账号可以进入数据中心 |
 | `COACHING_EMAIL` | 会议页“预约投稿咨询”发到哪个邮箱（逗号分隔）；不设置时发给 `ADMIN_EMAILS`。需要先配置邮件服务 |
 | `FEEDBACK_EMAIL` | 用户“意见反馈”发到哪个邮箱（逗号分隔）；不设置时发给 `ADMIN_EMAILS`。需要先配置邮件服务 |
-| `CONTACT_EMAIL` | “关于我们”和“帮助与支持”页公开显示的联系邮箱；不设置时只显示意见反馈表单 |
+| `CONTACT_EMAIL` | “关于我们”“帮助与支持”、用户协议和隐私政策里公开显示的客服邮箱，默认 `support@confeine.com`（需先按 DEPLOY.md“开通客服邮箱”设置转发）；设为 `off` 则只显示意见反馈表单 |
 | `ADMIN_PATH` | 数据中心（后台）的网址，默认 `/admin`。建议改成只有你知道的地址，比如 `/ops-7f3k` |
 | `TRACKER` | `1` 开启、`0` 关闭自动追踪；正式环境（`NODE_ENV=production`）默认开启，每小时检查一批 |
 | `TRACKER_BROWSER=1` | 追踪时对“能打开但内容靠脚本显示”的官网用模拟浏览器再读一次（需要 `npm install playwright && npx playwright install chromium`，或用 `BROWSER_PATH` 指向已有的 Chromium）。只用于正常可访问的页面，不会绕过拦截程序访问的网站 |
