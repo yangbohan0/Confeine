@@ -253,6 +253,19 @@
    "pages.js"
   ]
  },
+ "{n} citations": {
+  "zh": "被引 {n}",
+  "files": [
+   "home.js",
+   "pages.js"
+  ]
+ },
+ "{n} cites": {
+  "zh": "被引 {n}",
+  "files": [
+   "pages.js"
+  ]
+ },
  "{n} conference": {
   "zh": "共 {n} 场",
   "files": [
@@ -559,6 +572,12 @@
   "zh": "{n} 个结伴小组",
   "files": [
    "home.js"
+  ]
+ },
+ "{n}% match": {
+  "zh": "相似度 {n}%",
+  "files": [
+   "pages.js"
   ]
  },
  "{n}d ago": {

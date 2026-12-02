@@ -11,12 +11,12 @@
     if (!s || s.score == null) return "";
     var lvl = s.score >= 60 ? "hi" : s.score >= 30 ? "mid" : "lo";
     return '<span class="sim sim-' + lvl + (big ? " big" : "") + '" title="' + esc(L("研究方向相似度", "Research similarity")) + '">' +
-      esc(L("相似度 ", "") + s.score + "%" + L("", " match")) + "</span>";
+      esc(L("相似度 {n}%", "{n}% match", { n: s.score })) + "</span>";
   }
   CN.simBadge = simBadge;
   function metricLine(u) {
     if (!u.metrics_verified) return "";
-    return '<span class="metric-mini">' + esc(L("被引 ", "") + CN.num(u.citations) + L("", " cites") + " · h " + u.h_index) + "</span>";
+    return '<span class="metric-mini">' + esc(L("被引 {n}", "{n} cites", { n: CN.num(u.citations) }) + " · h " + u.h_index) + "</span>";
   }
 
   /* =================================================================== chat */
@@ -906,7 +906,7 @@
         (j.publications.length ? '<ol class="pubs">' + j.publications.map(function (p) {
           var href = CN.safeUrl(p.url);
           return "<li>" + (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(p.title) + "</a>" : "<span>" + esc(p.title) + "</span>") +
-            "<small>" + esc([p.venue, p.year].filter(Boolean).join(" · ")) + (p.citations ? '<em>' + esc(L("被引 ", "") + CN.num(p.citations) + L("", " citations")) + "</em>" : "") + "</small></li>";
+            "<small>" + esc([p.venue, p.year].filter(Boolean).join(" · ")) + (p.citations ? '<em>' + esc(L("被引 {n}", "{n} citations", { n: CN.num(p.citations) })) + "</em>" : "") + "</small></li>";
         }).join("") + "</ol>" : '<p class="muted">' + esc(L("暂无", "None")) + "</p>") + "</section></div>" +
         '<aside class="profile-side">' +
         (u.contact ? '<section class="panel"><h2>' + esc(L("联系方式", "Contact")) + '</h2><p class="copyable">' + esc(u.contact.work_email) + (u.contact.verified ? ' <i class="verified">✓</i>' : "") + "</p></section>" :

@@ -45,6 +45,8 @@
   "{list} talks": "{list} communications",
   "{n} advisor": "{n} directeur de thèse",
   "{n} advisors": "{n} directeurs de thèse",
+  "{n} citations": "{n} citations",
+  "{n} cites": "{n} cit.",
   "{n} conference": "{n} conférence",
   "{n} conferences": "{n} conférences",
   "{n} day": "{n} jour",
@@ -95,6 +97,7 @@
   "{n} talks have changed, marked in amber.": "{n} communications ont été modifiées ; elles sont signalées en orange.",
   "{n} travel group": "{n} groupe de voyage",
   "{n} travel groups": "{n} groupes de voyage",
+  "{n}% match": "{n} % de correspondance",
   "{n}d ago": "il y a {n} j",
   "{n}h ago": "il y a {n} h",
   "{n}m ago": "il y a {n} min",
@@ -865,6 +868,7 @@
   "leaves {depart_date}": "part le {depart_date}",
   "Length": "Durée",
   "Life Sciences": "Sciences de la vie",
+  "Line {lines} could not be read: each row needs a date, a start time and a title.": "La ligne {lines} n’a pas pu être lue : chaque ligne doit comporter une date, une heure de début et un titre.",
   "Lineage": "Filiation",
   "Lineage visibility": "Visibilité de la filiation",
   "Linguistics": "Linguistique",
@@ -1897,7 +1901,6 @@
   "Your research fields": "Vos domaines de recherche",
   "Your role": "Votre rôle",
   "Your suggestion": "Votre suggestion",
-  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Vos communications, notes et justificatifs de remboursement pour chaque conférence, réunis en un seul endroit. Visible par vous seul.",
-  "Line {lines} could not be read: each row needs a date, a start time and a title.": "La ligne {lines} n’a pas pu être lue : chaque ligne doit comporter une date, une heure de début et un titre."
+  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Vos communications, notes et justificatifs de remboursement pour chaque conférence, réunis en un seul endroit. Visible par vous seul."
  }
 }

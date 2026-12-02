@@ -45,6 +45,8 @@
   "{list} talks": "{list} Vorträge",
   "{n} advisor": "{n} Betreuer/in",
   "{n} advisors": "{n} Betreuer/innen",
+  "{n} citations": "{n} Zitationen",
+  "{n} cites": "{n} Zit.",
   "{n} conference": "{n} Konferenz",
   "{n} conferences": "{n} Konferenzen",
   "{n} day": "{n} Tag",
@@ -95,6 +97,7 @@
   "{n} talks have changed, marked in amber.": "{n} Vorträge wurden geändert und sind gelb markiert.",
   "{n} travel group": "{n} Reisegruppe",
   "{n} travel groups": "{n} Reisegruppen",
+  "{n}% match": "{n} % Übereinstimmung",
   "{n}d ago": "vor {n} T.",
   "{n}h ago": "vor {n} Std.",
   "{n}m ago": "vor {n} Min.",
@@ -865,6 +868,7 @@
   "leaves {depart_date}": "reist am {depart_date} ab",
   "Length": "Dauer",
   "Life Sciences": "Biowissenschaften",
+  "Line {lines} could not be read: each row needs a date, a start time and a title.": "Zeile {lines} konnte nicht gelesen werden: Jede Zeile benötigt ein Datum, eine Startzeit und einen Titel.",
   "Lineage": "Abstammung",
   "Lineage visibility": "Sichtbarkeit der Abstammung",
   "Linguistics": "Sprachwissenschaft",
@@ -1897,7 +1901,6 @@
   "Your research fields": "Ihre Forschungsgebiete",
   "Your role": "Ihre Rolle",
   "Your suggestion": "Ihr Vorschlag",
-  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Ihre Vorträge, Notizen und Abrechnungsunterlagen zu jeder Konferenz an einem Ort. Nur für Sie sichtbar.",
-  "Line {lines} could not be read: each row needs a date, a start time and a title.": "Zeile {lines} konnte nicht gelesen werden: Jede Zeile benötigt ein Datum, eine Startzeit und einen Titel."
+  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Ihre Vorträge, Notizen und Abrechnungsunterlagen zu jeder Konferenz an einem Ort. Nur für Sie sichtbar."
  }
 }

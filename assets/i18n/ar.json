@@ -45,6 +45,8 @@
   "{list} talks": "العروض: {list}",
   "{n} advisor": "المشرفون: {n}",
   "{n} advisors": "المشرفون: {n}",
+  "{n} citations": "{n} استشهاد",
+  "{n} cites": "{n} استشهاد",
   "{n} conference": "{n} مؤتمر",
   "{n} conferences": "المؤتمرات: {n}",
   "{n} day": "{n} يوم",
@@ -95,6 +97,7 @@
   "{n} talks have changed, marked in amber.": "العروض التي تغيّرت: {n}، وهي مميَّزة باللون الكهرماني.",
   "{n} travel group": "{n} مجموعة سفر",
   "{n} travel groups": "مجموعات السفر: {n}",
+  "{n}% match": "تطابق {n}%",
   "{n}d ago": "قبل {n} يوم",
   "{n}h ago": "قبل {n} ساعة",
   "{n}m ago": "قبل {n} دقيقة",
@@ -865,6 +868,7 @@
   "leaves {depart_date}": "يغادر {depart_date}",
   "Length": "المدة",
   "Life Sciences": "علوم الحياة",
+  "Line {lines} could not be read: each row needs a date, a start time and a title.": "تعذّرت قراءة السطر {lines}: يجب أن يتضمن كل صف تاريخًا ووقت بدء وعنوانًا.",
   "Lineage": "النسب الأكاديمي",
   "Lineage visibility": "ظهور النسب الأكاديمي",
   "Linguistics": "اللسانيات",
@@ -1897,7 +1901,6 @@
   "Your research fields": "مجالاتكم البحثية",
   "Your role": "دوركم",
   "Your suggestion": "اقتراحكم",
-  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "عروضكم وملاحظاتكم ومستندات الاسترداد لكل مؤتمر، محفوظة في مكان واحد. لا يراها أحد سواكم.",
-  "Line {lines} could not be read: each row needs a date, a start time and a title.": "تعذّرت قراءة السطر {lines}: يجب أن يتضمن كل صف تاريخًا ووقت بدء وعنوانًا."
+  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "عروضكم وملاحظاتكم ومستندات الاسترداد لكل مؤتمر، محفوظة في مكان واحد. لا يراها أحد سواكم."
  }
 }

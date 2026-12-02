@@ -45,6 +45,8 @@
   "{list} talks": "{list} sunum",
   "{n} advisor": "{n} danışman",
   "{n} advisors": "{n} danışman",
+  "{n} citations": "{n} atıf",
+  "{n} cites": "{n} atıf",
   "{n} conference": "{n} konferans",
   "{n} conferences": "{n} konferans",
   "{n} day": "{n} gün",
@@ -95,6 +97,7 @@
   "{n} talks have changed, marked in amber.": "{n} sunumda değişiklik var, sarı ile işaretlendi.",
   "{n} travel group": "{n} seyahat grubu",
   "{n} travel groups": "{n} seyahat grubu",
+  "{n}% match": "%{n} eşleşme",
   "{n}d ago": "{n} g önce",
   "{n}h ago": "{n} sa önce",
   "{n}m ago": "{n} dk önce",
@@ -865,6 +868,7 @@
   "leaves {depart_date}": "ayrılış: {depart_date}",
   "Length": "Süre",
   "Life Sciences": "Yaşam Bilimleri",
+  "Line {lines} could not be read: each row needs a date, a start time and a title.": "{lines}. satır okunamadı: her satırda bir tarih, başlangıç saati ve başlık bulunmalıdır.",
   "Lineage": "Soy ağacı",
   "Lineage visibility": "Soy ağacı görünürlüğü",
   "Linguistics": "Dilbilim",
@@ -1897,7 +1901,6 @@
   "Your research fields": "Araştırma alanlarınız",
   "Your role": "Rolünüz",
   "Your suggestion": "Öneriniz",
-  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Her konferans için sunumlarınız, notlarınız ve masraf iadesi belgeleriniz tek bir yerde. Yalnızca siz görebilirsiniz.",
-  "Line {lines} could not be read: each row needs a date, a start time and a title.": "{lines}. satır okunamadı: her satırda bir tarih, başlangıç saati ve başlık bulunmalıdır."
+  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Her konferans için sunumlarınız, notlarınız ve masraf iadesi belgeleriniz tek bir yerde. Yalnızca siz görebilirsiniz."
  }
 }

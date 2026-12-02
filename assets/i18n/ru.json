@@ -45,6 +45,8 @@
   "{list} talks": "Докладов: {list}",
   "{n} advisor": "Руководитель: {n}",
   "{n} advisors": "Руководители: {n}",
+  "{n} citations": "Цитирований: {n}",
+  "{n} cites": "цит.: {n}",
   "{n} conference": "{n} конференция",
   "{n} conferences": "Конференций: {n}",
   "{n} day": "{n} день",
@@ -95,6 +97,7 @@
   "{n} talks have changed, marked in amber.": "Изменений в докладах: {n}; они выделены жёлтым.",
   "{n} travel group": "{n} группа попутчиков",
   "{n} travel groups": "Групп попутчиков: {n}",
+  "{n}% match": "Совпадение {n}%",
   "{n}d ago": "{n} дн. назад",
   "{n}h ago": "{n} ч назад",
   "{n}m ago": "{n} мин назад",
@@ -865,6 +868,7 @@
   "leaves {depart_date}": "выезд {depart_date}",
   "Length": "Длительность",
   "Life Sciences": "Науки о жизни",
+  "Line {lines} could not be read: each row needs a date, a start time and a title.": "Не удалось прочитать строку {lines}: в каждой строке должны быть дата, время начала и название.",
   "Lineage": "Генеалогия",
   "Lineage visibility": "Видимость генеалогии",
   "Linguistics": "Лингвистика",
@@ -1897,7 +1901,6 @@
   "Your research fields": "Ваши научные направления",
   "Your role": "Ваша роль",
   "Your suggestion": "Ваше предложение",
-  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Ваши доклады, заметки и документы для возмещения расходов по каждой конференции — в одном месте. Видно только Вам.",
-  "Line {lines} could not be read: each row needs a date, a start time and a title.": "Не удалось прочитать строку {lines}: в каждой строке должны быть дата, время начала и название."
+  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Ваши доклады, заметки и документы для возмещения расходов по каждой конференции — в одном месте. Видно только Вам."
  }
 }

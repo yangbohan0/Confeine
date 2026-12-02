@@ -148,7 +148,7 @@
       esc(mine === "going" ? L("✓ 会参加", "✓ Going") : mine ? L("★ 已关注", "★ Following") : L("☆ 感兴趣", "☆ Interested")) + "</button>" : "";
     var top = st.top ? '<a class="star" href="#/u/' + st.top.id + '" title="' + esc(st.top.institution || "") + '">' + CN.avatar(st.top, 22) +
       "<span>" + esc((st.going > 1 ? L("{name} 等 {n} 位学者参加", "{name} + {more} more going", { name: st.top.name, n: st.going, more: st.going - 1 }) : L("{name} 参加", "{name} is going", { name: st.top.name }))) +
-      '</span><em>' + esc(L("被引 ", "") + CN.num(st.top.citations) + L("", " citations")) + "</em></a>" : "";
+      '</span><em>' + esc(L("被引 {n}", "{n} citations", { n: CN.num(st.top.citations) })) + "</em></a>" : "";
     var dl = "";
     if (c._next) {
       var left = Math.floor((c._next.ms - CN.nowMs) / 864e5);

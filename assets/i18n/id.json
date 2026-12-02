@@ -45,6 +45,8 @@
   "{list} talks": "{list} presentasi",
   "{n} advisor": "{n} pembimbing",
   "{n} advisors": "{n} pembimbing",
+  "{n} citations": "{n} sitasi",
+  "{n} cites": "{n} sitasi",
   "{n} conference": "{n} konferensi",
   "{n} conferences": "{n} konferensi",
   "{n} day": "{n} hari",
@@ -95,6 +97,7 @@
   "{n} talks have changed, marked in amber.": "{n} presentasi telah berubah, ditandai dengan warna kuning.",
   "{n} travel group": "{n} grup perjalanan",
   "{n} travel groups": "{n} grup perjalanan",
+  "{n}% match": "{n}% kecocokan",
   "{n}d ago": "{n} hari lalu",
   "{n}h ago": "{n} jam lalu",
   "{n}m ago": "{n} menit lalu",
@@ -865,6 +868,7 @@
   "leaves {depart_date}": "berangkat {depart_date}",
   "Length": "Durasi",
   "Life Sciences": "Ilmu Hayati",
+  "Line {lines} could not be read: each row needs a date, a start time and a title.": "Baris {lines} tidak dapat dibaca: setiap baris memerlukan tanggal, waktu mulai, dan judul.",
   "Lineage": "Silsilah",
   "Lineage visibility": "Visibilitas silsilah",
   "Linguistics": "Linguistik",
@@ -1897,7 +1901,6 @@
   "Your research fields": "Bidang penelitian Anda",
   "Your role": "Peran Anda",
   "Your suggestion": "Saran Anda",
-  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Presentasi, catatan, dan dokumen penggantian biaya Anda untuk setiap konferensi, tersimpan di satu tempat. Hanya dapat dilihat oleh Anda.",
-  "Line {lines} could not be read: each row needs a date, a start time and a title.": "Baris {lines} tidak dapat dibaca: setiap baris memerlukan tanggal, waktu mulai, dan judul."
+  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Presentasi, catatan, dan dokumen penggantian biaya Anda untuk setiap konferensi, tersimpan di satu tempat. Hanya dapat dilihat oleh Anda."
  }
 }

@@ -45,6 +45,8 @@
   "{list} talks": "発表 {list} 件",
   "{n} advisor": "指導教員 {n}",
   "{n} advisors": "指導教員 {n}",
+  "{n} citations": "被引用 {n}",
+  "{n} cites": "被引用 {n}",
   "{n} conference": "{n} 件",
   "{n} conferences": "{n} 件",
   "{n} day": "{n} 日",
@@ -95,6 +97,7 @@
   "{n} talks have changed, marked in amber.": "{n} 件の発表に変更があります（黄色で表示）。",
   "{n} travel group": "同行グループ {n} 件",
   "{n} travel groups": "同行グループ {n} 件",
+  "{n}% match": "類似度 {n}%",
   "{n}d ago": "{n} 日前",
   "{n}h ago": "{n} 時間前",
   "{n}m ago": "{n} 分前",
@@ -865,6 +868,7 @@
   "leaves {depart_date}": "{depart_date} 出発",
   "Length": "時間",
   "Life Sciences": "生命科学",
+  "Line {lines} could not be read: each row needs a date, a start time and a title.": "{lines} 行目を読み取れませんでした。各行には日付、開始時刻、タイトルが必要です。",
   "Lineage": "学術系譜",
   "Lineage visibility": "系譜の公開設定",
   "Linguistics": "言語学",
@@ -1897,7 +1901,6 @@
   "Your research fields": "あなたの研究分野",
   "Your role": "あなたの役割",
   "Your suggestion": "ご提案",
-  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "学会ごとの発表、メモ、精算書類をひとつにまとめて保管。ご本人のみ閲覧できます。",
-  "Line {lines} could not be read: each row needs a date, a start time and a title.": "{lines} 行目を読み取れませんでした。各行には日付、開始時刻、タイトルが必要です。"
+  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "学会ごとの発表、メモ、精算書類をひとつにまとめて保管。ご本人のみ閲覧できます。"
  }
 }

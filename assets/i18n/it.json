@@ -45,6 +45,8 @@
   "{list} talks": "{list} interventi",
   "{n} advisor": "{n} supervisore",
   "{n} advisors": "{n} supervisori",
+  "{n} citations": "{n} citazioni",
+  "{n} cites": "{n} cit.",
   "{n} conference": "{n} conferenza",
   "{n} conferences": "{n} conferenze",
   "{n} day": "{n} giorno",
@@ -95,6 +97,7 @@
   "{n} talks have changed, marked in amber.": "{n} interventi sono stati modificati e sono evidenziati in arancione.",
   "{n} travel group": "{n} gruppo di viaggio",
   "{n} travel groups": "{n} gruppi di viaggio",
+  "{n}% match": "{n}% di affinità",
   "{n}d ago": "{n} g fa",
   "{n}h ago": "{n} h fa",
   "{n}m ago": "{n} min fa",
@@ -865,6 +868,7 @@
   "leaves {depart_date}": "parte il {depart_date}",
   "Length": "Durata",
   "Life Sciences": "Scienze della vita",
+  "Line {lines} could not be read: each row needs a date, a start time and a title.": "Impossibile leggere la riga {lines}: ogni riga deve contenere una data, un orario di inizio e un titolo.",
   "Lineage": "Genealogia",
   "Lineage visibility": "Visibilità della genealogia",
   "Linguistics": "Linguistica",
@@ -1897,7 +1901,6 @@
   "Your research fields": "I Suoi ambiti di ricerca",
   "Your role": "Il Suo ruolo",
   "Your suggestion": "Il Suo suggerimento",
-  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Interventi, note e documenti di rimborso di ogni conferenza, raccolti in un unico posto. Visibile solo a Lei.",
-  "Line {lines} could not be read: each row needs a date, a start time and a title.": "Impossibile leggere la riga {lines}: ogni riga deve contenere una data, un orario di inizio e un titolo."
+  "Your talks, notes and reimbursement documents for each conference, kept in one place. Visible only to you.": "Interventi, note e documenti di rimborso di ogni conferenza, raccolti in un unico posto. Visibile solo a Lei."
  }
 }
