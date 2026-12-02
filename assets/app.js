@@ -117,10 +117,11 @@
     $("#foot").innerHTML = '<div class="wrap foot-row"><p><b>Confeine</b> · ' + esc(L("连接全球学术会议与参会学者。查询会议、结识同行、结伴出行。", "Academic conferences and the scholars attending them. Find conferences, meet colleagues and travel together.")) + "</p>" +
       "<p>" + esc(L("会议数据：", "Conference data: ")) + '<a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener">CCF Deadlines</a> (MIT), <a href="https://inspirehep.net/conferences" target="_blank" rel="noopener">INSPIRE-HEP</a> (CC0)' +
       esc(L("，每周更新" + (gen ? "，最近 " + gen : ""), ", updated weekly" + (gen ? ", last " + gen : ""))) + " · " + esc(L("学术指标：", "Metrics: ")) +
-      '<a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> · <a href="#/organizers">' + esc(L("主办方登记会议", "For organizers")) + '</a> · <a href="#/industry">' + esc(L("企业与机构合作", "For industry")) + '</a> · <a href="#/consulting">' + esc(L("学者付费咨询", "Paid consultations")) + "</a></p>" +
+      '<a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> · <a href="#/organizers">' + esc(L("主办方登记会议", "For organizers")) + '</a>' + (CN.feature("enterprise") ? ' · <a href="#/industry">' + esc(L("企业与机构合作", "For industry")) + '</a> · <a href="#/consulting">' + esc(L("学者付费咨询", "Paid consultations")) + "</a>" : "") + "</p>" +
       '<p><a href="#/terms">' + esc(L("用户协议", "Terms of Use")) + '</a> · <a href="#/privacy">' + esc(L("隐私政策", "Privacy Policy")) + '</a> · <a href="#/support">' + esc(L("帮助与支持", "Help and support")) + "</a></p></div>";
   }
 
+  var ENTERPRISE_PAGES = { collab: 1, org: 1, industry: 1, expert: 1, consulting: 1, consults: 1 };
   function currentRoute() {
     var h = location.hash.replace(/^#/, "") || "/";
     var qi = h.indexOf("?"), path = qi >= 0 ? h.slice(0, qi) : h, qs = qi >= 0 ? h.slice(qi + 1) : "";
@@ -129,7 +130,9 @@
     var parts = path.split("/").filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
     var name = parts[0] || "home", arg = parts.slice(1).join("/");
     var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", organizers: "organizers", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", deadlines: "deadlines", discuss: "discuss", topic: "topic", card: "card", today: "today", record: "record", welcome: "welcome", records: "records", collab: "collab", org: "org", industry: "industry", expert: "expert", consulting: "consulting", consults: "consults" };
-    return { name: map[name] || "missing", arg: arg, query: query, path: path };
+    var n = map[name] || "missing";
+    if (ENTERPRISE_PAGES[n] && !CN.feature("enterprise")) n = "missing"; // not open yet: same page as any unknown address
+    return { name: n, arg: arg, query: query, path: path };
   }
 
   var lastPath = null;

@@ -15,7 +15,9 @@
       return;
     }
     var tab = query.get("tab") || "review";
-    var TABS = [["analytics", L("运营看板", "Analytics")], ["review", L("审核队列", "Review queue")], ["submissions", L("会议提交", "Submissions")], ["reports", L("举报处理", "Reports")], ["coaching", L("投稿咨询", "Coaching")], ["claims", L("报告认领", "Talk claims")], ["orgs", L("企业机构", "Organisations")], ["consults", L("付费咨询", "Consultations")], ["series", L("会议系列", "Series")],
+    // Organisation accounts and paid consultations are hidden from the public site until the switch on the Analytics tab is on.
+    var off = CN.feature("enterprise") ? "" : L("（未开放）", " (off)");
+    var TABS = [["analytics", L("运营看板", "Analytics")], ["review", L("审核队列", "Review queue")], ["submissions", L("会议提交", "Submissions")], ["reports", L("举报处理", "Reports")], ["coaching", L("投稿咨询", "Coaching")], ["claims", L("报告认领", "Talk claims")], ["orgs", L("企业机构", "Organisations") + off], ["consults", L("付费咨询", "Consultations") + off], ["series", L("会议系列", "Series")],
       ["new", L("新建系列", "New series")], ["sources", L("发现来源", "Discovery sources")], ["programme", L("会议日程", "Programme")], ["coverage", L("学科覆盖", "Coverage")]];
     view.innerHTML = '<div class="wrap page"><div class="page-head admin-head"><div><p class="eyebrow">Confeine</p><h1>' + esc(L("数据中心", "Data center")) +
       '</h1><p class="muted">' + esc(L("核心会议数据库：追踪程序的发现、学者投稿和会议系列都在这里管理。", "The core conference database: tracker findings, submissions and series.")) + "</p></div>" +

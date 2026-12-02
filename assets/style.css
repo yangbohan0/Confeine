@@ -2817,3 +2817,28 @@ p.about-org.muted { display: block; }
 /* Card grids use auto-fit, so a short row (two or three cards) spreads across the width instead of
    leaving empty columns on the right; a lone card is centred at a readable width. */
 .wall > :only-child:not(.empty), .scholar-grid > :only-child:not(.empty), .wl-confs > :only-child, .here-list > :only-child { width: 100%; max-width: 440px; justify-self: center; }
+
+/* Data center: monthly-active-scholar milestones and the enterprise switch (assets/admin-analytics.js) */
+.ms-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.ms-now { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ms-now b { font: 700 2.25rem/1 var(--serif); font-variant-numeric: tabular-nums; color: var(--ink); }
+.ms-now span { color: var(--muted); font-size: var(--s-1); }
+.ms-next { margin: 0; font-size: var(--s-1); color: var(--muted); }
+.ms-next b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.ms-track { position: relative; height: 10px; border-radius: 999px; background: #eef1f6; overflow: hidden; }
+.ms-track span { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: #2c6cd0; min-width: 4px; }
+.ms-list { list-style: none; margin: 16px 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.ms-list li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); min-width: 0; }
+.ms-list li b { font-variant-numeric: tabular-nums; }
+.ms-dot { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 12px; color: #fff; margin-top: 1px; }
+.ms-list li.done .ms-dot { background: #1f7a3f; border-color: #1f7a3f; }
+.ms-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0 4px; border-top: 1px solid var(--line); margin-top: 12px; }
+.ms-switch p { margin: 4px 0 0; max-width: 70ch; }
+.ms-switch .btn { flex: none; }
+.ms-edit { margin-top: 10px; }
+.ms-edit summary { cursor: pointer; color: var(--blue); }
+.ms-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+@media (max-width: 640px) { .ms-switch { flex-direction: column; align-items: flex-start; } }
+.ms-row input { min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: var(--s-1); background: #fff; }
+.ms-row input:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: transparent; }
+.ms-edit .btn { margin-top: 4px; }
