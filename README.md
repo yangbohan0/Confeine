@@ -1,6 +1,7 @@
 # Confeine
 
-*Your daily dose of academic connection.* 每天一剂学术连接。
+*Where great minds meet.* 让思想相遇，让学术连接。
+The social network for the global academic community. 面向全球学术群体的社交网络。
 
 为学者做的平台：查全球学术会议，看哪些学者也会去，约上研究方向相近的人一起出发。
 

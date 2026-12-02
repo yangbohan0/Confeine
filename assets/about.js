@@ -36,9 +36,9 @@
       fig(fields.length, L("个学科领域", "disciplines")) + fig(subs, L("个细分研究方向", "research areas")) + "</ul>" +
       '<p class="ab-glance-foot">' + esc(L("会议信息每周更新", "Listings are updated weekly")) + "</p></aside>";
     view.innerHTML = '<section class="org-hero ab-hero"><div class="wrap org-hero-grid"><div><p class="eyebrow">' + esc(L("关于 CONFEINE", "ABOUT CONFEINE")) + "</p>" +
-      "<h1>" + esc(L("为参会学者打造的学术会议社区", "An academic conference community, built for the scholars who attend")) + "</h1>" +
-      '<p class="org-lead">' + esc(L("Confeine 汇集全球各学科的学术会议，帮助学者查找值得参加的会议、跟踪投稿截止日期，了解同行与同门的参会安排，并在会前、会中和会后保持学术交流。",
-        "Confeine brings together academic conferences across every discipline worldwide. It helps scholars find the meetings worth attending, keep track of submission deadlines, see which colleagues and lab-mates are going, and stay in conversation before, during and after each conference.")) + "</p>" +
+      "<h1>" + esc(L("让思想相遇，让学术连接。", "Where great minds meet.")) + "</h1>" +
+      '<p class="org-lead">' + esc(L("Confeine 是面向全球学术群体的社交网络。我们汇集全球各学科的学术会议，帮助学者查找值得参加的会议、跟踪投稿截止日期，了解同行与同门的参会安排，并在会前、会中和会后保持学术交流。",
+        "Confeine is the social network for the global academic community. It brings together academic conferences across every discipline worldwide and helps scholars find the meetings worth attending, keep track of submission deadlines, see which colleagues and lab-mates are going, and stay in conversation before, during and after each conference.")) + "</p>" +
       '<div class="row-actions"><a class="btn sun" href="#/">' + esc(L("浏览会议", "Browse conferences")) + '</a><a class="btn ghost" href="#ab-contact">' + esc(L("联系我们", "Contact us")) + "</a></div></div>" + glance + "</div></section>" +
       '<div class="wrap page ab-page">' +
       '<section class="org-steps"><h2>' + esc(L("贯穿参会的每个阶段", "Through every stage of a conference")) + '</h2><div class="org-step-row four">' +

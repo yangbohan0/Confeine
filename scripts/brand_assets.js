@@ -38,7 +38,8 @@ function lockup(color, line, dot) {
 
 const BG_LIGHT = "radial-gradient(circle at 80% 12%, #ffe8a8 0, rgba(255,232,168,0) 48%), radial-gradient(circle at 0% 100%, #e3efff 0, rgba(227,239,255,0) 52%), #fdf8ec";
 const BG_DARK = "radial-gradient(circle at 80% 12%, #23467f 0, rgba(35,70,127,0) 50%), " + NAVY;
-const TAGLINE = "Your daily dose of academic connection";
+const TAGLINE = "Where great minds meet.";
+const SUBLINE = "The social network for the global academic community.";
 
 function splashHTML(w, h, dark) {
   const u = Math.min(w, h) / 1000;
@@ -61,7 +62,7 @@ function walk(dir, name, out = []) {
   const { chromium } = require("playwright");
   const browser = await chromium.launch();
   const page = await browser.newPage();
-  const fontCss = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=block">';
+  const fontCss = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=block">';
   async function shot(file, w, h, html, transparent) {
     await page.setViewportSize({ width: w, height: h });
     await page.setContent("<!doctype html><html><head>" + fontCss + "<style>*{box-sizing:border-box}svg{display:block}</style></head>" + html + "</html>", { waitUntil: "networkidle" }).catch(() => {});
@@ -91,8 +92,8 @@ function walk(dir, name, out = []) {
   await shot(path.join(ROOT, "assets/apple-touch-icon.png"), 180, 180, iconTile(180, 0.66, "0"));
   await shot(path.join(ROOT, "assets/og-image.png"), 1200, 630, '<body style="margin:0;width:1200px;height:630px;background:' + BG_LIGHT + ';display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif">' +
     '<div style="width:620px">' + lockup(INK, BLUE, SUN).replace("<svg ", '<svg width="620" ') + "</div>" +
-    '<div style="margin-top:34px;font-size:30px;color:#3a4760">' + TAGLINE + "</div>" +
-    '<div style="margin-top:12px;font-size:22px;color:#6b7890">Academic conferences worldwide, and the scholars who are going.</div></body>');
+    '<div style="margin-top:38px;font-size:36px;font-weight:600;color:#16213a">' + TAGLINE + "</div>" +
+    '<div style="margin-top:12px;font-size:22px;color:#6b7890">' + SUBLINE + '</div></body>');
 
   // App sources (resources/) used by @capacitor/assets, and the PWA-style icon set.
   await shot(path.join(ROOT, "resources/icon-only.png"), 1024, 1024, iconTile(1024, 0.62, "0"));
