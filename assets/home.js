@@ -205,7 +205,7 @@
     var rest = results.total - list.length, more = "";
     if (results.locked) {
       more = '<div class="more-wrap locked-more"><p>' + esc(L("还有 " + rest + " 场会议，注册后即可查看全部，并关注、结伴、和学者交流。", rest + " more conferences. Join free to see them all, follow conferences and meet scholars.")) +
-        '</p><a class="btn sun" href="#/register?next=' + encodeURIComponent(location.hash.slice(1) || "/") + '">' + esc(L("免费注册", "Create a free account")) + '</a><a class="btn ghost" href="#/login">' + esc(L("登录", "Sign in")) + "</a></div>";
+        '</p><a class="btn sun" href="#/register?next=' + encodeURIComponent(CN.here()) + '">' + esc(L("免费注册", "Create a free account")) + '</a><a class="btn ghost" href="#/login">' + esc(L("登录", "Sign in")) + "</a></div>";
     } else if (results.page < results.pages) {
       more = '<div class="more-wrap"><button type="button" class="btn ghost" data-more="1">' + esc(L("再看 " + Math.min(PAGE, rest) + " 场", "Show " + Math.min(PAGE, rest) + " more")) + "</button></div>";
     }
@@ -216,7 +216,9 @@
     var p = new URLSearchParams();
     Object.keys(DEFAULTS).forEach(function (k) { if (state[k] !== DEFAULTS[k]) p.set(k, state[k] === true ? "1" : state[k]); });
     var h = "#/" + (p.toString() ? "?" + p.toString() : "");
-    if (location.hash !== h && !(h === "#/" && !location.hash)) history.replaceState(null, "", h);
+    // On a listing address such as /conferences/country/malaysia the filters already match it: keep that address.
+    var cur = location.hash || "#" + (CN.pathRoute() || "/");
+    if (cur !== h && !(h === "#/" && !location.hash)) history.replaceState(null, "", (CN.APP || location.pathname === "/" ? "" : "/") + h);
   }
   function set(patch) { Object.assign(state, patch); writeQuery(); return runSearch(false); }
 

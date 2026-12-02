@@ -43,6 +43,7 @@ server/features.js     站点开关与月活里程碑：enterprise 开关（企�
 server/ai.js           调 Claude 读日程/收据/主办方会议材料；server/officedoc.js 读 .docx/.pptx 文字（ANTHROPIC_API_KEY，没有就关闭）；server/zip.js 无压缩 ZIP
 server/feedback.js     意见反馈：#/feedback（访客也可提交，可附截图，自动附带页面/浏览器/屏幕信息），截图私存 DATA_DIR/private/feedback，数据中心“用户反馈”标签处理，邮件发 FEEDBACK_EMAIL / ADMIN_EMAILS
 assets/about.js        关于我们 #/about（英文为主，附中文；不提企业/付费功能）和意见反馈页 #/feedback；公开客服邮箱默认 support@confeine.com（Alex 2026-12-02 定，靠域名邮件转发，见 DEPLOY.md），CONTACT_EMAIL 可改，=off 只显示反馈表单；用户协议/隐私政策也用它
+server/seo.js          搜索引擎与分享预览：真实网址 /conferences/<id>（schema.org Event）、/conferences/country/<国家>、/conferences/field/<领域>[/<方向>]、/deadlines、sitemap.xml、robots.txt；服务器把 index.html 填好标题/描述/canonical/Open Graph 和纯 HTML 内容，浏览器再照常启动（core.js CN.pathRoute）；只用公开会议数据，学者主页、名单、照片一律不进搜索引擎；静态文件加 ?v= 版本号长期缓存
 server/similarity.js   研究方向相似度；server/moderation.js 内容过滤；server/mailer.js 邮件
 assets/core.js         公共：多语言 L()、API、SSE、封面图、领域两级菜单 CN.fieldPicker
 assets/home.js         首页会议墙；assets/pages.js 其他页面（会议、学者、主页、消息、好友、邀请…）
@@ -78,6 +79,7 @@ DEPLOY.md              服务器上线手册（中文）    APP.md  上架 App S
 npm test                         # 全部测试（不需要联网）
 npm run demo                     # 本地带测试数据启动（38 位虚构学者，主账号 aina@confeine-demo.invalid，密码 demo12345）
 node --no-warnings scripts/demo_data.js remove   # 删除全部测试数据（正式服务器用 deploy/demo-data.sh add|remove|status）
+node --no-warnings scripts/remove_test_data.js   # 上线清理：默认只列清单；--confirm 先备份再删测试账号（保留 Gong Jiankun、管理员、真实用户、全部会议；服务器用 deploy/remove-demo-data.sh）
 npm start                        # 启动（PORT、DATA_DIR、ADMIN_EMAILS、ADMIN_PATH 等见 README）
 python3 scripts/build_data.py    # 重新生成 data/conferences.json
 node --no-warnings scripts/fetch_city_images.js   # 补城市照片
