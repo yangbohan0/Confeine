@@ -114,5 +114,8 @@ sudo chown -R confeine:confeine /var/lib/confeine && sudo systemctl start confei
 
 ## 可选功能
 
+- **自动识别（纸质日程照片 → 日程、发票收据 → 金额日期）**：在 `/etc/confeine.env` 加 `ANTHROPIC_API_KEY=你的密钥`（在 console.anthropic.com 创建；可选 `AI_MODEL`，默认 `claude-opus-5-5`），然后重启。不设置时网站照常运行：上传日程的入口不显示，文件需要手动填写金额。上传的文件只发给识别服务读取，不用于其他用途
+- **学者付费咨询的在线收付款（Stripe Connect）**：在 `/etc/confeine.env` 加 `STRIPE_SECRET_KEY=sk_live_…`，并在 Stripe 后台开通 Connect（Express 账户），添加 Webhook 指向 `https://你的域名/api/pay/stripe/webhook`（事件：`checkout.session.completed`、`checkout.session.async_payment_succeeded`、`account.updated`），把签名密钥填为 `STRIPE_WEBHOOK_SECRET=whsec_…`，再设置 `PUBLIC_URL`，重启。不设置时：客户点付款后由数据中心“付费咨询”标签手动确认银行转账到账、手动标记已向专家转账。服务费分段在 `data/consult.json`，改完重启生效。
+
 - **发邮件（工作邮箱验证 + 邀请/好友/关系确认/照片标记的邮件提醒）**：见下面“开通邮件”。不开通时网站照常运行，只是不发邮件
 - **模拟浏览器读取官网**：`cd /opt/confeine && sudo -u confeine npm install playwright && sudo -u confeine npx playwright install chromium`，然后在设置里加 `TRACKER_BROWSER=1` 并重启（会多占约 300 MB 内存）

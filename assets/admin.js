@@ -15,7 +15,7 @@
       return;
     }
     var tab = query.get("tab") || "review";
-    var TABS = [["analytics", L("运营看板", "Analytics")], ["review", L("审核队列", "Review queue")], ["submissions", L("会议提交", "Submissions")], ["reports", L("举报处理", "Reports")], ["coaching", L("投稿咨询", "Coaching")], ["series", L("会议系列", "Series")],
+    var TABS = [["analytics", L("运营看板", "Analytics")], ["review", L("审核队列", "Review queue")], ["submissions", L("会议提交", "Submissions")], ["reports", L("举报处理", "Reports")], ["coaching", L("投稿咨询", "Coaching")], ["claims", L("报告认领", "Talk claims")], ["orgs", L("企业机构", "Organisations")], ["consults", L("付费咨询", "Consultations")], ["series", L("会议系列", "Series")],
       ["new", L("新建系列", "New series")], ["sources", L("发现来源", "Discovery sources")], ["programme", L("会议日程", "Programme")], ["coverage", L("学科覆盖", "Coverage")]];
     view.innerHTML = '<div class="wrap page"><div class="page-head admin-head"><div><p class="eyebrow">Confeine</p><h1>' + esc(L("数据中心", "Data center")) +
       '</h1><p class="muted">' + esc(L("核心会议数据库：追踪程序的发现、学者投稿和会议系列都在这里管理。", "The core conference database: tracker findings, submissions and series.")) + "</p></div>" +
@@ -29,7 +29,7 @@
         function st(n, label, warn) { return '<div class="ov' + (warn && n ? " warn" : "") + '"><b>' + n + "</b><span>" + esc(label) + "</span></div>"; }
         $("#ov").innerHTML = st(o.series, L("会议系列", "series")) + st(o.tracked, L("自动追踪中", "tracked")) + st(o.upcoming, L("即将举办的届次", "upcoming editions")) +
           st(o.verified30, L("30 天内官网核实", "verified in 30 days")) + st(o.reviews, L("待审核发现", "findings to review"), true) +
-          st(o.submissions, L("待审会议提交", "submissions to review"), true) + st(o.reports, L("待处理举报", "open reports"), true) + st(o.coaching || 0, L("新的投稿咨询", "new coaching requests"), true) + st(o.checks24h, L("24 小时内检查网页", "pages checked in 24h")) + st(o.sources, L("发现来源", "discovery sources"));
+          st(o.submissions, L("待审会议提交", "submissions to review"), true) + st(o.reports, L("待处理举报", "open reports"), true) + st(o.coaching || 0, L("新的投稿咨询", "new coaching requests"), true) + st(o.claims || 0, L("待审报告认领与日程", "talk claims and programmes"), true) + st(o.orgs || 0, L("待审企业机构", "organisations to verify"), true) + st(o.checks24h, L("24 小时内检查网页", "pages checked in 24h")) + st(o.sources, L("发现来源", "discovery sources"));
         if (tab === "coverage") coverage(o);
       });
     }
@@ -48,6 +48,9 @@
     else if (tab === "coaching") coaching(query.get("status") || "new");
     else if (tab === "programme") programme(query.get("conf"));
     else if (tab === "analytics") CN.adminAnalytics(body, query);
+    else if (tab === "claims" && CN.adminClaims) CN.adminClaims(body, overview);
+    else if (tab === "orgs" && CN.adminOrgs) CN.adminOrgs(body, overview);
+    else if (tab === "consults" && CN.adminConsults) CN.adminConsults(body, query);
 
     /* ---------------- review queue ---------------- */
     function review(source) {

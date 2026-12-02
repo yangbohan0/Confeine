@@ -1,0 +1,14 @@
+{
+  "_comment": "Paid expert consultations (server/consult.js). Platform fee tiers are marginal, like tax brackets: each rate applies only to the part of the amount inside its band, so the effective rate falls smoothly as the amount grows. Bands are in US dollars; other currencies are converted with the rough reference rates below (US dollars per unit), updated by hand. The fee covers card processing. Change this file and restart to apply.",
+  "tiers": [
+    { "up_to_usd": 1000, "rate": 0.20 },
+    { "up_to_usd": 5000, "rate": 0.15 },
+    { "up_to_usd": 20000, "rate": 0.10 },
+    { "up_to_usd": null, "rate": 0.08 }
+  ],
+  "usd_per_unit": { "USD": 1, "EUR": 1.08, "GBP": 1.27, "MYR": 0.22, "SGD": 0.74, "AUD": 0.65, "HKD": 0.128, "CAD": 0.72 },
+  "min_amount_usd": 50,
+  "max_amount_usd": 200000,
+  "release_days": 7,
+  "terms_version": "2026-12"
+}

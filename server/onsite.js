@@ -155,7 +155,7 @@ function install(h) {
     const topics = topicsFor(c.id);
     const counts = Object.fromEntries(q("SELECT s.talk_id id, COUNT(*) n FROM talk_saves s JOIN talks t ON t.id = s.talk_id WHERE t.conf_id = ? GROUP BY s.talk_id").all(c.id).map((r) => [r.id, r.n]));
     return {
-      conf_id: c.id, tz: tzOf(c), updated_at: p ? p.updated_at : null, forum: !!q("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'forum_topics'").get(),
+      conf_id: c.id, tz: tzOf(c), updated_at: p ? p.updated_at : null, source: (p && p.source) || "", forum: !!q("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'forum_topics'").get(),
       rooms: [...new Set(talks.map((t) => t.room).filter(Boolean))].sort(),
       talks: talks.map((t) => talkOut(t, { saved: saved.has(t.id), saves: counts[t.id] || 0, topic_id: topics[t.id] || null, changed: changes[t.id] ? Object.assign({}, changes[t.id], { last_at: iso(changes[t.id].last_at) }) : null })),
     };

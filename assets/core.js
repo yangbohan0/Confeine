@@ -151,7 +151,7 @@
   CN.unread = 0;
   // Things waiting for my answer: photo tags, friend requests (and relations to confirm), invitations.
   CN.pending = { tags: 0, friends: 0, invites: 0, deadlines: 0, forum: 0, meetings: 0 };
-  CN.pendingTotal = function () { return (CN.pending.tags || 0) + (CN.pending.friends || 0) + (CN.pending.invites || 0) + (CN.pending.deadlines || 0) + (CN.pending.forum || 0) + (CN.pending.meetings || 0); };
+  CN.pendingTotal = function () { return (CN.pending.tags || 0) + (CN.pending.friends || 0) + (CN.pending.invites || 0) + (CN.pending.deadlines || 0) + (CN.pending.forum || 0) + (CN.pending.meetings || 0) + (CN.pending.collab || 0) + (CN.pending.consult || 0); };
   CN.blocked = {};       // userId -> true, people I blocked
   CN.config = { imageProxy: true };
 
@@ -314,6 +314,7 @@
     invalid_start_time: ["开始时间格式有误", "Invalid start time"],
     invalid_end: ["结束时间须晚于开始时间", "The end time must be later than the start time"],
   };
+  CN.addErrors = function (m) { Object.keys(m).forEach(function (k) { ERRORS[k] = m[k]; }); };
   CN.errText = function (e) {
     var m = e && ERRORS[e.code];
     if (m) return L(m[0], m[1]);

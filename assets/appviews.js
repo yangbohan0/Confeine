@@ -263,7 +263,7 @@
     head.innerHTML = "<div><h1>" + esc(L("消息", "Inbox")) + '</h1></div><a class="a-icon" href="#/friends" aria-label="' + esc(L("好友", "Friends")) + '">' + svg("people") + "</a>";
     var tabs = document.createElement("div");
     tabs.className = "a-seg";
-    function count() { return (CN.pending.tags || 0) + (CN.pending.friends || 0) + (CN.pending.invites || 0) + (CN.pending.deadlines || 0) + (CN.pending.forum || 0) + (CN.pending.meetings || 0); }
+    function count() { return (CN.pending.tags || 0) + (CN.pending.friends || 0) + (CN.pending.invites || 0) + (CN.pending.deadlines || 0) + (CN.pending.forum || 0) + (CN.pending.meetings || 0) + (CN.pending.collab || 0) + (CN.pending.consult || 0); }
     function draw() {
       var n = count();
       tabs.innerHTML = '<button type="button" data-seg="chats" class="' + (seg === "chats" ? "on" : "") + '">' + esc(L("聊天", "Chats")) + "</button>" +
