@@ -2914,7 +2914,7 @@ p.about-org.muted { display: block; }
 .lang-head { position: relative; padding-inline-end: 36px; margin-bottom: 14px; }
 .lang-head h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.25rem; }
 .lang-head h2 .globe { width: 22px; height: 22px; color: var(--blue); flex: none; }
-.lang-head p { margin-block: 4px 0; margin-inline: 32px 0; }
+.lang-head p { margin: 4px 0 0; margin-inline-start: 32px; }
 .lang-x { position: absolute; inset-inline-end: -6px; top: -6px; width: 36px; height: 36px; border: 0; background: transparent; font-size: 24px; line-height: 1; color: var(--muted); cursor: pointer; border-radius: 50%; }
 .lang-x:hover { background: var(--bg); }
 .lang-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
@@ -2975,3 +2975,5 @@ p.about-org.muted { display: block; }
 .ssr .ssr-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.3em 1.2em; }
 .ssr .ssr-facts dt { font-weight: 600; }
 .ssr .ssr-facts dd { margin: 0; }
+/* Right to left (Arabic): logical properties above mirror most layouts; these few need it said explicitly. */
+[dir="rtl"] .m-search input { background-position: right 12px center; }
