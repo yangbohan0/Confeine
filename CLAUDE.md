@@ -66,7 +66,7 @@ assets/legal.js        用户协议、隐私政策、帮助页（草稿，方括
 data/                  conferences.json（生成，勿手改）、curated/*.yml、manual.yml、images.json、
                        city_images.json、blocklist.json（掠夺性会议）、moderation.json
 scripts/               build_data.py、fetch_images.py、fetch_city_images.js、demo_data.js（测试数据：add/remove/status）、demo/（示例照片和讲稿）、
-                       build_app.js、store_shots.js、version.js
+                       build_app.js、store_shots.js、version.js、brand_assets.js（logo 全套文件：网页图标、分享图、App 图标和启动画面，一处修改全部重新生成；网页顶部的 logo 在 core.js 的 CN.brandMark / CN.brandWord）
 deploy/                setup.sh（一键安装）、update.sh（更新）、backup.sh、refresh-data.sh（每周）
 tests/                 node --test：api / friends / extract / tracker / push / imgproxy / profilefill / trip
 DEPLOY.md              服务器上线手册（中文）    APP.md  上架 App Store / Google Play 手册（中文）
