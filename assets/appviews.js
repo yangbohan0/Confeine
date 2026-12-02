@@ -247,7 +247,7 @@
         '<div class="a-card a-stats"><div><b>' + went.length + "</b><small>" + esc(L("参加过", "Attended")) + "</small></div><div><b>" + Object.keys(countries).length + "</b><small>" + esc(L("国家和地区", "Countries")) + "</small></div><div><b>" + photos + "</b><small>" + esc(L("合照", "Photos")) + "</small></div></div>" +
         (went.length ? Object.keys(byYear).sort().reverse().map(function (y) {
           return '<h2 class="a-label"><span>' + esc(y) + '</span></h2><div class="a-card a-list">' + byYear[y].map(function (c) { return confRow(c, CHEV, cityOf(c) + " · " + CN.fmtRange(c)); }).join("") + "</div>";
-        }).join("") : '<div class="a-empty"><p>' + esc(L("会议结束后，您“报名参加”的会议将显示在此处，成为您的参会履历。", "After a conference ends, the conferences you marked \u201cI will attend\u201d appear here as your record.")) + "</p></div>") +
+        }).join("") : '<div class="a-empty"><p>' + esc(L("会议结束后，您“我会参加”的会议将显示在此处，成为您的参会履历。", "After a conference ends, the conferences you marked \u201cI will attend\u201d appear here as your record.")) + "</p></div>") +
         '<p class="a-fine">' + esc(L("此记录也将显示在您的主页上。", "This record also appears on your profile.")) + "</p>";
     });
   };

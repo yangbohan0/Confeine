@@ -558,9 +558,14 @@ def main():
         manual += items
         w2 += w
     # Skip a curated entry when the automatic source already lists the same conference.
+    # An entry that reuses an imported id on purpose corrects that conference and is always kept.
     known = {(slug(c["acronym"]), c["start"]) for c in ccf}
-    dupes = [c for c in manual if (slug(c["acronym"]), c["start"]) in known]
-    manual = [c for c in manual if (slug(c["acronym"]), c["start"]) not in known]
+    ccf_ids = {c["id"] for c in ccf}
+    dupes = [c for c in manual if (slug(c["acronym"]), c["start"]) in known and c["id"] not in ccf_ids]
+    manual = [c for c in manual if (slug(c["acronym"]), c["start"]) not in known or c["id"] in ccf_ids]
+    for c in manual:
+        if c["id"] in ccf_ids:
+            c["source"] = "ccfddl"  # a correction stays in the same conference series (server/registry.js seriesKeyFor)
     w2 += [f"duplicate of an imported conference, skipped: {c['acronym']} {c['start']}" for c in dupes]
     # The same meeting listed twice (e.g. by two disciplines) is kept once; different
     # meetings that share an acronym and year get the field added to their id.

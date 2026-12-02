@@ -82,7 +82,7 @@
     $("#f-field").innerHTML = h;
 
     $("#f-status").innerHTML = [["active", L("正在召开及即将召开", "In session and upcoming")], ["live", L("正在召开", "In session")],
-      ["week", L("未来 7 天", "Next 7 days")], ["upcoming", L("即将召开", "Upcoming")], ["popular", L("已有学者报名", "With registered attendees")], ["all", L("全部（包括已结束）", "All, including past")]]
+      ["week", L("未来 7 天", "Next 7 days")], ["upcoming", L("即将召开", "Upcoming")], ["popular", L("已有学者参加", "With attendees")], ["all", L("全部（包括已结束）", "All, including past")]]
       .map(function (s) { return opt(s[0], s[1], null, state.status === s[0]); }).join("");
     $("#f-rank").innerHTML = opt("", L("全部评级", "Any ranking"), null, !state.rank) + RANKS.map(function (r) { return opt(r[0], r[1], f.rank[r[0]] || 0, state.rank === r[0]); }).join("");
     $("#f-sort").innerHTML = [["date", L("按开幕日期", "By date")], ["hot", L("最受关注", "Most followed")], ["nearby", L("距离最近", "Nearest")],
@@ -256,7 +256,7 @@
     var hot = CN.highlights.hot || [], near = CN.highlights.near || [], here = CN.location();
     var html = "";
     if (hot.length) html += '<div class="strip"><div class="strip-head"><h2>' + CN.FLAME + esc(L("热门会议", "Most followed conferences")) + '</h2><span class="muted small">' +
-      esc(L("按学者关注和报名人数排序，近期关注权重更高", "Ranked by followers and registered attendees, with recent interest weighted higher")) + '</span><button type="button" class="linkbtn small" data-hotall="1">' + esc(L("查看全部", "View all")) + '</button></div><div class="strip-row">' + hot.map(mini).join("") + "</div></div>";
+      esc(L("按学者关注和参会人数排序，近期关注权重更高", "Ranked by followers and attendees, with recent interest weighted higher")) + '</span><button type="button" class="linkbtn small" data-hotall="1">' + esc(L("查看全部", "View all")) + '</button></div><div class="strip-row">' + hot.map(mini).join("") + "</div></div>";
     if (near.length && here) html += '<div class="strip"><div class="strip-head"><h2>' + esc(L("您附近的会议 · ", "Near you · ") + CN.countryName(here)) + '</h2><button type="button" class="linkbtn small" data-nearall="1">' +
       esc(L("查看全部", "View all")) + '</button></div><div class="strip-row">' + near.map(mini).join("") + "</div></div>";
     box.innerHTML = html;
@@ -415,7 +415,7 @@
         e.preventDefault();
         if (!CN.requireLogin()) return;
         var id = fb.dataset.follow, cur = CN.myAttendance[id];
-        if (cur === "going" && !confirm(L("您已报名参加该会议。取消关注将同时取消报名，是否继续？", "You are registered as attending this conference. Unfollowing will also remove your attendance. Continue?"))) return;
+        if (cur === "going" && !confirm(L("您已标记会参加该会议。取消关注将同时取消“我会参加”，是否继续？", "You are marked as attending this conference. Unfollowing will also remove “Attending”. Continue?"))) return;
         CN.api("POST", "/api/conferences/" + encodeURIComponent(id) + "/attend", { status: cur ? null : "interested" }).then(function (j) {
           if (j.status) CN.myAttendance[id] = j.status; else delete CN.myAttendance[id];
           CN.toast(j.status ? L("已关注该会议", "You are now following this conference") : L("已取消关注", "Unfollowed"));

@@ -214,7 +214,8 @@ function install(h) {
       else { const [d, hm] = r.start.split("T"); const [hh, mm] = hm.split(":").map(Number); const t = hh * 60 + mm + 30; r.end = d + "T" + String(Math.min(23, Math.floor(t / 60))).padStart(2, "0") + ":" + (t >= 24 * 60 ? "59" : String(t % 60).padStart(2, "0")); }
     });
     if (!rows.length) throw new HttpError(422, "nothing_read");
-    return { tz, rows };
+    // tz_known: false when the country has several zones and none was set, so the attendee chooses it before publishing.
+    return { tz, tz_known: tz !== "UTC" || c.mode === "online", start: c.start, end: c.end || c.start, rows };
   }, true);
   // Publish the checked rows as the conference programme (only while it has none).
   route("POST", "/api/conferences/([^/]+)/programme/contribute", async (req, res, ctx, m) => {
@@ -224,6 +225,14 @@ function install(h) {
     const b = await json(req);
     if (!Array.isArray(b.rows) || !b.rows.length) throw new HttpError(400, "no_talks");
     for (const r of b.rows) screen([r && r.title, r && r.speakers, r && r.session, r && r.room].filter(Boolean).join(" "));
+    // Guard against a programme from another event: every item must fall within the conference days (a day either side for
+    // pre-conference workshops and excursions).
+    const lo = new Date(Date.parse(c.start + "T00:00:00Z") - 864e5).toISOString().slice(0, 10);
+    const hi = new Date(Date.parse((c.end || c.start) + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
+    b.rows.forEach((r, i) => {
+      const day = String((r && r.start) || "").slice(0, 10);
+      if (day && (day < lo || day > hi)) { const e = new HttpError(400, "programme_outside_dates"); e.extra = { row: i + 1 }; throw e; }
+    });
     const done = onsite.applyProgramme(c, b.rows, b.tz);
     q(`INSERT INTO programme (conf_id, tz, updated_at, source, source_user) VALUES (?, '', ?, 'attendee', ?)
        ON CONFLICT(conf_id) DO UPDATE SET source = 'attendee', source_user = excluded.source_user`).run(c.id, iso(nowMs()), ctx.user.id);

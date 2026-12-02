@@ -17,6 +17,15 @@
   var FEE_FOR = function () { return [["", L("所有参会者", "Everyone")], ["local", L("举办国境内参会者", "Participants based in the host country")], ["intl", L("国际参会者", "International participants")],
     ["student", L("学生", "Students")], ["member", L("主办单位或学会会员", "Host institution or society members")], ["attendee", L("仅参会，不作报告", "Attendees not presenting")]]; };
   var KINDS = ["talk", "keynote", "panel", "poster", "workshop", "tutorial", "session", "break", "social"];
+  // Deadline time zones as UTC offsets ("" = Anywhere on Earth, the default for calls that state none).
+  var OFFSETS = ["-11:00", "-10:00", "-09:00", "-08:00", "-07:00", "-06:00", "-05:00", "-04:00", "-03:00", "-02:00", "-01:00", "+00:00", "+01:00", "+02:00", "+03:00", "+03:30",
+    "+04:00", "+04:30", "+05:00", "+05:30", "+05:45", "+06:00", "+06:30", "+07:00", "+08:00", "+09:00", "+09:30", "+10:00", "+10:30", "+11:00", "+12:00", "+13:00", "+14:00"];
+  function tzOptions(cur) {
+    var list = OFFSETS.indexOf(cur) < 0 && cur ? OFFSETS.concat([cur]) : OFFSETS;
+    return '<option value="">' + esc(L("AoE（全球任何地区，UTC−12）", "AoE (Anywhere on Earth, UTC−12)")) + "</option>" + list.map(function (o) {
+      return '<option value="' + o + '"' + (o === cur ? " selected" : "") + ">UTC" + o.replace("-", "−") + (o === "+00:00" ? " (GMT)" : o === "+01:00" ? " (CET)" : o === "+02:00" ? " (CEST)" : o === "+08:00" ? " (MYT, SGT)" : "") + "</option>";
+    }).join("");
+  }
   var STATUS = function (s) { return { pending: L("审核中", "Under review"), approved: L("已发布", "Published"), rejected: L("未通过", "Not approved") }[s] || s; };
 
   function dateRange(p) { return p.start + (p.end && p.end !== p.start ? " – " + p.end : ""); }
@@ -350,8 +359,14 @@
         inp("city", L("城市", "City"), 'maxlength="80"') +
         inp("venue", L("会场", "Venue"), 'maxlength="160" placeholder="' + esc(L("例如：吉隆坡会议中心", "e.g. Kuala Lumpur Convention Centre")) + '"')) +
       sec("3", L("投稿时间线", "Submission timeline"), L("这些日期将与会议日期分开展示。如尚未确定，可暂时留空。", "These dates are shown separately from the conference dates. Leave any that are not yet fixed blank."),
-        DL.map(function (k) { return '<label class="f"><span>' + esc(k[1]) + '</span><input type="date" name="dl-' + k[0] + '" value="' + esc(dl[k[0]] || "") + '"></label>'; }).join("") +
-        '<p class="muted small wide">' + esc(L("截止日期按“全球任何地区”（AoE，UTC−12）当天结束计算。", "Deadlines are taken as the end of the day, Anywhere on Earth (AoE, UTC−12).")) + "</p>") +
+        DL.map(function (k) {
+          var v = String(dl[k[0]] || ""), day = v.slice(0, 10), time = v.slice(11, 16);
+          return '<div class="f"><span>' + esc(k[1]) + '</span><div class="dl-pair"><input type="date" name="dl-' + k[0] + '" value="' + esc(day) + '" aria-label="' + esc(k[1]) + '">' +
+            '<input type="time" name="dlt-' + k[0] + '" value="' + esc(time) + '" aria-label="' + esc(L("时间（选填）", "Time (optional)")) + '"></div></div>';
+        }).join("") +
+        '<label class="f"><span>' + esc(L("截止时间所用时区", "Time zone of the deadlines")) + '</span><select name="dl_tz">' + tzOptions(d.dl_tz || "") + "</select></label>" +
+        '<p class="muted small wide">' + esc(L("请按征稿启事填写时间和时区；只填日期时，按所选时区当天 23:59 截止。未注明时区的征稿通常采用 AoE（UTC−12）。",
+          "Enter the time and time zone given in the call for papers. A date without a time closes at 23:59 in the chosen zone. Calls that state no zone usually use AoE (UTC−12).")) + "</p>") +
       sec("4", L("官方链接", "Official links"), "",
         inp("link", docs.length ? L("会议官网", "Official website") : L("会议官网 *", "Official website *"), 'type="url"' + (docs.length ? "" : " required") + ' placeholder="https://"',
           { wide: true, hint: docs.length ? L("如无官网可留空，审核时将以您提供的材料为准。", "If there is no website, leave this blank; we will review the listing against your documents.") : "" }) +
@@ -431,10 +446,10 @@
       }
       if (fm.role.value && !fm.contact_email.value.trim()) { alertBox("<p>" + esc(L("请填写机构邮箱，以便核实主办方身份。", "Please provide your institutional email so that we can verify your role.")) + "</p>"); return; }
       if (parsed.errors.length) { alertBox("<p>" + esc(L("日程中有无法识别的行，请修改后再提交。", "Some programme rows could not be read. Please correct them before submitting.")) + "</p>"); return; }
-      var deadlines = {}; DL.forEach(function (k) { var v = fm["dl-" + k[0]].value; if (v) deadlines[k[0]] = v; });
+      var deadlines = {}; DL.forEach(function (k) { var v = fm["dl-" + k[0]].value, t = fm["dlt-" + k[0]].value; if (v) deadlines[k[0]] = v + (t ? " " + t.slice(0, 5) : ""); });
       var body = { acronym: fm.acronym.value, name: fm.name.value, organizer: fm.organizer.value, field: fs[0], sub: fs[1] || "", mode: fm.mode.value,
         start: fm.start.value, end: fm.end.value || fm.start.value, city: fm.city.value, country: fm.country.value, venue: fm.venue.value, about: fm.about.value,
-        link: fm.link.value, cfp_link: fm.cfp_link.value, reg_link: fm.reg_link.value, deadlines: deadlines, role: fm.role.value,
+        link: fm.link.value, cfp_link: fm.cfp_link.value, reg_link: fm.reg_link.value, deadlines: deadlines, dl_tz: fm.dl_tz.value, role: fm.role.value,
         contact_name: fm.role.value ? fm.contact_name.value : "", contact_email: fm.role.value ? fm.contact_email.value : "", note: fm.note.value, tz: fm.tz.value, fees: feeBody() };
       // Send the programme only when it was changed here, so an update leaves the listed programme alone otherwise.
       if (fm.programme.value.trim() !== origText.trim() || ((st.sid || ai) && parsed.rows.length)) body.talks = parsed.rows;

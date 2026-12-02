@@ -102,6 +102,30 @@ function install(h) {
   const norm = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const host = (x) => { try { const u = new URL(x); return (u.hostname + u.pathname).replace(/\/+$/, "").toLowerCase(); } catch { return ""; } };
   const dayOf = (utc) => new Date(Date.parse(utc) - 12 * 3600e3).toISOString().slice(0, 10); // deadlines are stored as end of day AoE
+  // "+08:00", "-05:30", "AoE" (= -12:00) or "" -> a normalised offset; null when it is not one.
+  function cleanOffset(v) {
+    const t = String(v == null ? "" : v).trim().replace(/^UTC|^GMT/i, "").replace("−", "-");
+    if (!t) return "";
+    if (/^aoe$/i.test(t)) return "-12:00";
+    const m = /^([+-])(\d{1,2})(?::?(\d{2}))?$/.exec(t);
+    if (!m || +m[2] > 14 || (m[3] && !["00", "30", "45"].includes(m[3]))) return null;
+    const o = m[1] + m[2].padStart(2, "0") + ":" + (m[3] || "00");
+    return o === "-12:00" ? "" : o; // AoE is the default
+  }
+  // A timeline entry to the stored moment. Day only: the end of that day (Anywhere on Earth unless a zone is given).
+  function deadlineUtc(v, tz) {
+    const day = v.slice(0, 10), time = v.slice(11, 16);
+    if (!time && !tz) return aoe(day);
+    return new Date(Date.parse(day + "T" + (time || "23:59") + ":" + (time ? "00" : "59") + (tz || "-12:00"))).toISOString().replace(/\.\d+Z$/, "Z");
+  }
+  // The stored deadlines back into the form: plain days when they are all end-of-day AoE, otherwise exact times in UTC.
+  function timelineOf(list) {
+    const ours = list.filter((x) => DL_TYPES.includes(x.type));
+    const exact = ours.some((x) => !/T11:59:59Z$/.test(x.utc));
+    const deadlines = {};
+    for (const x of ours) if (!deadlines[x.type]) deadlines[x.type] = exact ? x.utc.slice(0, 10) + " " + x.utc.slice(11, 16) : dayOf(x.utc);
+    return { deadlines, dl_tz: exact ? "+00:00" : "" };
+  }
 
   function isManager(userId, confId) { return !!(userId && q("SELECT 1 FROM conf_managers WHERE conf_id = ? AND user_id = ?").get(confId, userId)); }
 
@@ -133,14 +157,20 @@ function install(h) {
     if (d.role && !d.contact_email) throw new HttpError(400, "missing_contact_email");
     // The submission timeline. An older form sent a single paper deadline.
     const dl = Object.assign({}, b.deadline ? { paper: b.deadline } : {}, b.deadlines && typeof b.deadlines === "object" ? b.deadlines : {});
+    // Each deadline is a day, or a day and a time ("2027-01-20 17:00"), read in one zone for the whole timeline
+    // (dl_tz: a UTC offset; empty means Anywhere on Earth).
+    d.dl_tz = cleanOffset(b.dl_tz);
+    if (b.dl_tz && d.dl_tz === null) throw new HttpError(400, "invalid_deadline");
     for (const type of DL_TYPES) {
-      const v = str(dl[type], 10, "deadline");
+      const v = str(dl[type], 16, "deadline").replace("T", " ");
       if (!v) continue;
-      if (!isDay(v) || v > d.end) throw new HttpError(400, "invalid_deadline");
+      const day = v.slice(0, 10), time = v.slice(11);
+      if (!isDay(day) || day > d.end || (v.length > 10 && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) throw new HttpError(400, "invalid_deadline");
       d.deadlines[type] = v;
     }
+    if (!d.dl_tz) d.dl_tz = "";
     const firstDue = d.deadlines.abstract || d.deadlines.paper;
-    if (d.deadlines["submission-open"] && firstDue && d.deadlines["submission-open"] > firstDue) throw new HttpError(400, "invalid_deadline_order");
+    if (d.deadlines["submission-open"] && firstDue && d.deadlines["submission-open"].slice(0, 10) > firstDue.slice(0, 10)) throw new HttpError(400, "invalid_deadline_order");
     if (isBlocked(d.link, d.organizer, d.name)) throw new HttpError(400, "blocked_organizer");
     screen(d.name, d.organizer, d.about, d.venue, d.note);
     // The programme, in the conference's local time. null = leave the listed programme as it is.
@@ -168,13 +198,12 @@ function install(h) {
   function listed(c, userId) {
     const det = q("SELECT * FROM conf_details WHERE conf_id = ?").get(c.id) || {};
     const mgr = userId && q("SELECT role FROM conf_managers WHERE conf_id = ? AND user_id = ?").get(c.id, userId);
-    const deadlines = {};
-    for (const x of c.deadlines || []) if (DL_TYPES.includes(x.type) && !deadlines[x.type]) deadlines[x.type] = dayOf(x.utc);
+    const { deadlines, dl_tz } = timelineOf(c.deadlines || []);
     const prog = onsite.programmeRows(c);
     return {
       acronym: c.acronym, name: c.name, organizer: c.organizer || "", field: c.field, sub: c.sub || "", start: c.start, end: c.end || c.start,
       city: c.city || "", country: c.country || "", mode: MODES.includes(c.mode) ? c.mode : "in-person", venue: det.venue || "", about: det.about || "",
-      link: c.link || "", cfp_link: det.cfp_link || "", reg_link: det.reg_link || "", fees: feesOf(det), deadlines, tz: prog.tz_set ? prog.tz : (onsite.defaultTz(c) || ""), talks: prog.rows,
+      link: c.link || "", cfp_link: det.cfp_link || "", reg_link: det.reg_link || "", fees: feesOf(det), deadlines, dl_tz, tz: prog.tz_set ? prog.tz : (onsite.defaultTz(c) || ""), talks: prog.rows,
       image: c.image && !c.imageCredit ? c.image : null,
       ...(mgr ? { role: mgr.role, contact_name: det.contact_name || "", contact_email: det.contact_email || "" } : {}),
     };
@@ -183,7 +212,7 @@ function install(h) {
   /* ---------------- publishing ---------------- */
   function deadlineList(d, keep) {
     const out = (keep || []).filter((x) => !DL_TYPES.includes(x.type));
-    for (const type of DL_TYPES) if (d.deadlines && d.deadlines[type]) out.push({ type, utc: aoe(d.deadlines[type]), note: "" });
+    for (const type of DL_TYPES) if (d.deadlines && d.deadlines[type]) out.push({ type, utc: deadlineUtc(d.deadlines[type], d.dl_tz || ""), note: "" });
     return out;
   }
   function saveDetails(confId, d, userId) {
@@ -250,6 +279,7 @@ function install(h) {
       const x = (a.deadlines || {})[t] || "", y = (b.deadlines || {})[t] || "";
       if (x !== y) changes.push({ field: "deadline:" + t, from: x, to: y });
     }
+    if ((a.dl_tz || "") !== (b.dl_tz || "")) changes.push({ field: "deadline:zone", from: a.dl_tz || "AoE", to: b.dl_tz || "AoE" });
     if (Array.isArray(b.talks)) {
       const key = (t) => String(t.title || "").toLowerCase().trim();
       const sig = (t) => [t.start, t.end || "", t.room || "", t.kind || "", t.session || "", t.speakers || ""].join("|");
@@ -474,8 +504,17 @@ function install(h) {
       link: link(x.link), cfp_link: link(x.cfp_link), reg_link: link(x.reg_link), deadlines: {}, fees: null, tz: onsite.validTz(x.timezone) ? x.timezone : "", talks: [],
     };
     if (d.end && d.start && d.end < d.start) d.end = "";
+    const unsureExtra = [];
     const map = { submission_open: "submission-open", abstract: "abstract", paper: "paper", notification: "notification", camera_ready: "camera-ready", registration: "registration" };
-    for (const [k, t] of Object.entries(map)) { const v = day((x.deadlines || {})[k]); if (v && (!d.end || v <= d.end)) d.deadlines[t] = v; }
+    for (const [k, t] of Object.entries(map)) {
+      const raw = s((x.deadlines || {})[k], 16).replace("T", " "), v = day(raw);
+      if (!v || (d.end && v > d.end)) continue;
+      d.deadlines[t] = /^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/.test(raw) ? raw : v;
+    }
+    // Times and zones as the documents give them; a time with no zone stated is left for the organizer to check.
+    const off = cleanOffset(x.deadline_utc_offset);
+    d.dl_tz = off || "";
+    if (!off && Object.values(d.deadlines).some((v) => v.length > 10)) unsureExtra.push("deadlines");
     if (x.fees && Array.isArray(x.fees.items) && x.fees.items.length) {
       d.fees = travel.cleanFees({ currency: s(x.fees.currency, 3).toUpperCase(), items: x.fees.items.map((i) => ({ label: s(i.label, 120),
         amount: +String(i.amount).replace(/[^\d.]/g, "") || 0, tags: i.applies_to ? [i.applies_to] : [] })).filter((i) => i.label && i.amount > 0) });
@@ -488,7 +527,7 @@ function install(h) {
     }
     d.talks.sort((a, b) => a.start.localeCompare(b.start));
     const known = ["acronym", "name", "organizer", "field", "start", "end", "city", "country", "venue", "mode", "deadlines", "link", "cfp_link", "reg_link", "fees", "talks"];
-    const unsure = (Array.isArray(x.unsure) ? x.unsure : []).map(String).filter((k) => known.includes(k));
+    const unsure = (Array.isArray(x.unsure) ? x.unsure : []).map(String).filter((k) => known.includes(k)).concat(unsureExtra);
     return { draft: d, unsure: [...new Set(unsure)], summary: s(x.summary, 400) };
   }
 

@@ -121,6 +121,26 @@ test("an organizer submits a full listing; it waits for review, then goes live w
   assert.equal(mine.json.managed[0].id, id);
 });
 
+test("deadlines keep the exact time and zone the organizers give; a plain date is the end of the day AoE", async () => {
+  const body = Object.assign({}, NEW, { acronym: "TZT", name: "Time Zone Test Symposium", link: "https://tzt.example.org/2027", role: "", talks: undefined,
+    deadlines: { abstract: "2027-01-20 17:00", paper: "2027-03-01" }, dl_tz: "UTC+8" });
+  assert.equal((await call("prof", "POST", "/api/submissions", Object.assign({}, body, { dl_tz: "Mars" }))).json.error, "invalid_deadline");
+  assert.equal((await call("prof", "POST", "/api/submissions", Object.assign({}, body, { deadlines: { abstract: "2027-01-20 25:00" } }))).json.error, "invalid_deadline");
+  const s = await call("prof", "POST", "/api/submissions", body);
+  assert.equal(s.status, 200, JSON.stringify(s.json));
+  const r = await call("boss", "POST", `/api/admin/submissions/${s.json.id}/review`, { action: "approve" });
+  assert.equal(r.json.status, "approved", JSON.stringify(r.json));
+  const listed = (await call("anon", "GET", "/api/search?q=TZT")).json.items.find((c) => c.id === r.json.conf_id);
+  const at = Object.fromEntries(listed.deadlines.map((d) => [d.type, d.utc]));
+  assert.equal(at.abstract, "2027-01-20T09:00:00Z", "17:00 at UTC+8");
+  assert.equal(at.paper, "2027-03-01T15:59:59Z", "a plain date ends at 23:59 in the chosen zone");
+  // Editing starts from the exact moments, written in UTC.
+  const form = (await call("prof", "GET", "/api/submissions/listed/" + encodeURIComponent(r.json.conf_id))).json;
+  const data = form.data || form;
+  assert.equal(data.dl_tz, "+00:00", JSON.stringify(form).slice(0, 300));
+  assert.equal(data.deadlines.abstract, "2027-01-20 09:00");
+});
+
 test("an already listed conference is pointed out instead of duplicated", async () => {
   const r = await call("fan", "POST", "/api/submissions", Object.assign({}, NEW, { role: "", talks: undefined }));
   assert.equal(r.status, 409);

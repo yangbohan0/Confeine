@@ -16,6 +16,8 @@
     ai_unreadable: ["未能识别文件内容，请换一张更清晰的照片", "The content could not be read. Please try a clearer photo."],
     nothing_read: ["未能从文件中识别出日程，请换一张更清晰的照片或上传 PDF", "No programme items could be read. Please try a clearer photo or upload the PDF."],
     programme_exists: ["该会议已有日程", "This conference already has a programme"],
+    programme_outside_dates: ["有日程的日期不在本会议会期内，请确认上传的是本会议的日程，或修改日期", "Some items fall outside this conference's dates. Please check that this is the programme for this conference, or correct the dates."],
+    missing_tz: ["请选择会议当地时区", "Please choose the conference's local time zone"],
     claim_rejected: ["该认领未通过审核", "This claim was not approved"],
     too_many_claims: ["待审核的认领过多，请等待审核", "You have too many claims awaiting review"],
     not_your_talk: ["只有已确认的报告人可以编辑", "Only the confirmed speaker can edit this talk"],
@@ -160,6 +162,7 @@
       if (e.target.closest("[data-prog-upload]")) { if (CN.requireLogin()) pickFile(null, function (f) { readProgramme(f, reload); }); return true; }
       return false;
     };
+    function shiftDay(day, n) { var t = Date.parse(String(day) + "T00:00:00Z"); return isNaN(t) ? "" : new Date(t + n * 864e5).toISOString().slice(0, 10); }
     function readProgramme(file, reload) {
       var d = dialog('<h2>' + esc(L("正在识别日程…", "Reading the programme…")) + '</h2><p class="muted">' + esc(L("通常需要半分钟到一分钟，请勿关闭此窗口。", "This usually takes 30 to 60 seconds. Please keep this window open.")) +
         '</p><div class="boot small"><span class="boot-sun"></span></div>');
@@ -169,15 +172,29 @@
     }
     var KINDS = ["talk", "keynote", "panel", "poster", "workshop", "tutorial", "break", "social", "session"];
     function review(j, reload) {
-      var rows = j.rows;
+      var rows = j.rows, tz = j.tz_known === false ? "" : j.tz;
+      // Items outside the conference days (a day either side allowed) usually mean the wrong event or a misread date.
+      var lo = shiftDay(j.start || c.start, -1), hi = shiftDay(j.end || c.end || c.start, 1);
+      function outside(r) { var day = String(r.start || "").slice(0, 10); return day && (day < lo || day > hi); }
+      function tzSelect() {
+        var zones = []; try { zones = Intl.supportedValuesOf("timeZone"); } catch (e) { zones = []; }
+        return '<label class="f prog-tz"><span>' + esc(L("会议当地时区", "Conference time zone")) + '</span><select name="tz" required><option value="">' + esc(L("请选择", "Please choose")) + "</option>" +
+          zones.map(function (z) { return "<option" + (z === tz ? " selected" : "") + ">" + esc(z) + "</option>"; }).join("") + "</select></label>";
+      }
       var d = document.createElement("dialog");
       d.className = "report-dialog rec-dialog prog-review";
       function draw() {
+        var bad = rows.filter(outside).length;
         d.innerHTML = '<form method="dialog" class="report-form"><h2>' + esc(L("核对识别结果", "Check what was read")) + '</h2><p class="muted small">' +
-          esc(L("共识别 {rows} 项。请对照纸质日程核对时间、题目和会场，修改或删除有误的行。时间为会议当地时间（{tz}）。", "{rows} items were read. Please check the times, titles and rooms against the printed programme, and correct or remove any row. Times are in the conference's local time ({tz}).", { rows: rows.length, tz: j.tz })) +
-          '</p><div class="prog-rows"><table><thead><tr><th>' + esc(L("开始", "Start")) + "</th><th>" + esc(L("结束", "End")) + "</th><th>" + esc(L("题目", "Title")) + "</th><th>" + esc(L("报告人", "Speakers")) + "</th><th>" +
+          esc(j.tz_known === false ? L("共识别 {rows} 项。请对照纸质日程核对时间、题目和会场，修改或删除有误的行。时间为会议当地时间，请在下方选择时区。", "{rows} items were read. Please check the times, titles and rooms against the printed programme, and correct or remove any row. Times are in the conference's local time; please choose the time zone below.", { rows: rows.length }) :
+            L("共识别 {rows} 项。请对照纸质日程核对时间、题目和会场，修改或删除有误的行。时间为会议当地时间（{tz}）。", "{rows} items were read. Please check the times, titles and rooms against the printed programme, and correct or remove any row. Times are in the conference's local time ({tz}).", { rows: rows.length, tz: j.tz })) + "</p>" +
+          (bad ? '<p class="prog-warn" role="alert">' + esc(L("有 {bad} 项的日期不在本会议会期（{from} 至 {to}）内，已用红色标出。请确认上传的是本会议的日程；修改或删除这些行后才能发布。",
+            "{bad} items fall outside this conference's dates ({from} to {to}) and are marked in red. Please check that this is the programme for this conference; correct or remove those rows before publishing.",
+            { bad: bad, from: j.start || c.start, to: j.end || c.end || c.start })) + "</p>" : "") +
+          (j.tz_known === false ? tzSelect() : "") +
+          '<div class="prog-rows"><table><thead><tr><th>' + esc(L("开始", "Start")) + "</th><th>" + esc(L("结束", "End")) + "</th><th>" + esc(L("题目", "Title")) + "</th><th>" + esc(L("报告人", "Speakers")) + "</th><th>" +
           esc(L("会场", "Room")) + "</th><th>" + esc(L("类型", "Type")) + "</th><th></th></tr></thead><tbody>" + rows.map(function (r, i) {
-            return '<tr data-i="' + i + '"><td><input type="datetime-local" data-k="start" value="' + esc(r.start) + '"></td><td><input type="datetime-local" data-k="end" value="' + esc(r.end) + '"></td>' +
+            return '<tr data-i="' + i + '"' + (outside(r) ? ' class="prog-out"' : "") + '><td><input type="datetime-local" data-k="start" value="' + esc(r.start) + '"></td><td><input type="datetime-local" data-k="end" value="' + esc(r.end) + '"></td>' +
               '<td><input data-k="title" value="' + esc(r.title) + '"></td><td><input data-k="speakers" value="' + esc(r.speakers) + '"></td><td><input data-k="room" value="' + esc(r.room) + '"></td>' +
               '<td><select data-k="kind">' + KINDS.map(function (k) { return "<option" + (k === r.kind ? " selected" : "") + ">" + k + "</option>"; }).join("") + "</select></td>" +
               '<td><button type="button" class="linkbtn small" data-del="' + i + '" aria-label="' + esc(L("删除", "Remove")) + '">✕</button></td></tr>';
@@ -190,9 +207,19 @@
       d.addEventListener("input", function (e) { var tr = e.target.closest("tr[data-i]"); if (tr && e.target.dataset.k) rows[+tr.dataset.i][e.target.dataset.k] = e.target.value; });
       d.addEventListener("change", function (e) { var tr = e.target.closest("tr[data-i]"); if (tr && e.target.dataset.k) rows[+tr.dataset.i][e.target.dataset.k] = e.target.value; });
       d.addEventListener("click", function (e) { var x = e.target.closest("[data-del]"); if (x) { rows.splice(+x.dataset.del, 1); draw(); } });
+      d.addEventListener("change", function (e) {
+        if (e.target.name === "tz") { tz = e.target.value; return; }
+        if (e.target.dataset.k === "start") { var tr = e.target.closest("tr[data-i]"); if (tr) tr.classList.toggle("prog-out", outside(rows[+tr.dataset.i])); }
+      });
+      // Keep the dialog open while something still needs fixing.
+      d.addEventListener("submit", function (e) {
+        if (e.submitter && e.submitter.value === "cancel") return;
+        var msg = rows.some(outside) ? CN.errText({ code: "programme_outside_dates" }) : j.tz_known === false && !tz ? CN.errText({ code: "missing_tz" }) : "";
+        if (msg) { e.preventDefault(); CN.toast(msg, "bad"); }
+      });
       d.addEventListener("close", function () {
         if (d.returnValue === "publish" && rows.length) {
-          CN.api("POST", "/api/conferences/" + encodeURIComponent(c.id) + "/programme/contribute", { tz: j.tz, rows: rows }).then(function (r) {
+          CN.api("POST", "/api/conferences/" + encodeURIComponent(c.id) + "/programme/contribute", { tz: tz || j.tz, rows: rows }).then(function (r) {
             CN.toast(L("已发布 {added} 项日程，感谢您的整理", "{added} items published. Thank you for transcribing the programme.", { added: r.added }));
             T.load().then(reload);
           }).catch(function (err) { CN.toast(CN.errText(err) + (err.info && err.info.row ? " (" + L("第 {row} 行", "row {row}", { row: err.info.row }) + ")" : ""), "bad"); });

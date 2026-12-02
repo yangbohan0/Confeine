@@ -21,6 +21,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { COUNTRY_TZ } = require("./onsite.js");
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DL_LABEL = { "submission-open": "Submissions open", abstract: "Abstract submission", paper: "Paper submission", notification: "Author notification",
@@ -51,6 +52,21 @@ function rangeText(c) {
 }
 // A deadline's calendar day: date-only deadlines are stored as the end of that day Anywhere on Earth.
 const deadlineDay = (utc) => new Date(Date.parse(utc) - 12 * 3600e3).toISOString().slice(0, 10);
+// Date-only deadlines: 23:59:59 AoE (stored as 11:59:59Z the next day); openings: 00:00 AoE (12:00:00Z).
+// Anything else is an exact moment the organizers gave, which we must show with its time and zone.
+const isAoe = (dl) => /T11:59:59Z$/.test(dl.utc) || (dl.type === "submission-open" && /T12:00:00Z$/.test(dl.utc));
+const zoneOf = (c) => COUNTRY_TZ[c.country] || "UTC"; // countries with several zones: UTC, which is never wrong
+function wall(utc, tz) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+    hourCycle: "h23", timeZoneName: "short" }).formatToParts(new Date(utc)).map((x) => [x.type, x.value]));
+  return { day: p.year + "-" + p.month + "-" + p.day, time: p.hour + ":" + p.minute, zone: p.timeZoneName };
+}
+const dlDay = (dl, c) => (isAoe(dl) ? deadlineDay(dl.utc) : wall(dl.utc, zoneOf(c)).day);
+function dlText(dl, c) {
+  if (isAoe(dl)) return dayText(deadlineDay(dl.utc)) + (dl.type === "submission-open" ? "" : " (AoE)");
+  const w = wall(dl.utc, zoneOf(c));
+  return dayText(w.day) + ", " + w.time + " " + w.zone;
+}
 const title = (c) => (c.acronym ? c.acronym + " " + c.year : c.name);
 
 function createSeo({ root, conferences, details, base, now = () => Date.now() }) {
@@ -242,7 +258,7 @@ function createSeo({ root, conferences, details, base, now = () => Date.now() })
     const d = data(), t = today(), rows = [];
     for (const c of d.all) for (const dl of c.deadlines || []) {
       if (!dl.utc || !DL_LABEL[dl.type] || dl.type === "notification" || dl.type === "camera-ready") continue;
-      const day = deadlineDay(dl.utc);
+      const day = dlDay(dl, c);
       if (day >= t) rows.push({ day, c, dl });
     }
     rows.sort((a, b) => a.day.localeCompare(b.day) || title(a.c).localeCompare(title(b.c)));
@@ -252,7 +268,7 @@ function createSeo({ root, conferences, details, base, now = () => Date.now() })
     for (const r of rows) {
       const k = r.day.slice(0, 7);
       if (k !== month) { html += (month ? "</ul>" : "") + "<h2>" + esc(MONTHS[Number(k.slice(5)) - 1] + " " + k.slice(0, 4)) + '</h2><ul class="ssr-list">'; month = k; }
-      html += "<li><b>" + esc(dayText(r.day)) + "</b> · " + esc(DL_LABEL[r.dl.type]) + ' · <a href="/conferences/' + encodeURIComponent(r.c.id) + '">' + esc(title(r.c)) + "</a> " +
+      html += "<li><b>" + esc(dlText(r.dl, r.c)) + "</b> · " + esc(DL_LABEL[r.dl.type]) + ' · <a href="/conferences/' + encodeURIComponent(r.c.id) + '">' + esc(title(r.c)) + "</a> " +
         '<span class="ssr-meta">' + esc(r.c.name + " · " + place(r.c, d)) + "</span></li>";
     }
     if (month) html += "</ul>";
@@ -261,7 +277,7 @@ function createSeo({ root, conferences, details, base, now = () => Date.now() })
       description: rows.length + " upcoming paper and abstract submission deadlines for academic conferences worldwide. Get reminders before each deadline, free.",
       ld: [crumbLd(req, crumbList)],
       body: wrap(crumbs(crumbList) + "<h1>Conference submission deadlines" + (span ? " " + span : "") + "</h1>" +
-        "<p>Upcoming abstract, paper and registration deadlines. Dates without a time are the end of that day, Anywhere on Earth (AoE). Sign in to follow conferences and receive reminders.</p>" +
+        "<p>Upcoming abstract, paper and registration deadlines. Where the organizers give a time, it is shown in the conference's local time zone; dates marked AoE are the end of that day, Anywhere on Earth (UTC−12). Always check the official website before submitting. Sign in to follow conferences and receive reminders.</p>" +
         (html || "<p>No upcoming deadlines are listed yet.</p>")) });
   }
 
@@ -273,12 +289,12 @@ function createSeo({ root, conferences, details, base, now = () => Date.now() })
     const f = d.fieldById.get(c.field), s = f && c.sub ? Array.from(f.subs.values()).find((x) => x.id === c.sub) : null;
     const where = place(c, d), when = rangeText(c), name = title(c);
     const dls = (c.deadlines || []).filter((x) => x.utc && DL_LABEL[x.type]).sort((a, b) => a.utc.localeCompare(b.utc));
-    const next = dls.find((x) => (x.type === "paper" || x.type === "abstract") && deadlineDay(x.utc) >= today());
+    const next = dls.find((x) => (x.type === "paper" || x.type === "abstract") && dlDay(x, c) >= today());
     const ended = (c.end || c.start) < today();
     const about = String(det.about || "").trim();
     const core = about ? name + ": " + about :
       name + (c.acronym && c.name !== c.acronym ? ", the " + c.name + "," : "") + (ended ? " was held " : " takes place ") + when + (c.mode === "online" ? " online" : " in " + where) + "." +
-      (next ? " " + DL_LABEL[next.type] + " deadline: " + dayText(deadlineDay(next.utc)) + "." : "");
+      (next ? " " + DL_LABEL[next.type] + " deadline: " + dlText(next, c) + "." : "");
     const tail = " Dates, deadlines and attendees on Confeine.";
     const description = core.length + tail.length <= 200 ? core + tail : clip(core, 200);
     const p = "/conferences/" + encodeURIComponent(c.id);
@@ -295,7 +311,7 @@ function createSeo({ root, conferences, details, base, now = () => Date.now() })
     };
     const body = wrap(crumbs(crumbList) + "<h1>" + esc(name) + "</h1>" + (c.acronym && c.name !== c.acronym ? '<p class="ssr-lead">' + esc(c.name) + "</p>" : "") +
       "<dl class=\"ssr-facts\">" + facts.map((x) => "<dt>" + esc(x[0]) + "</dt><dd>" + (x[2] ? x[1] : esc(x[1])) + "</dd>").join("") + "</dl>" +
-      (dls.length ? "<h2>Important dates</h2><ul class=\"ssr-list\">" + dls.map((x) => "<li><b>" + esc(DL_LABEL[x.type]) + "</b> · " + esc(dayText(deadlineDay(x.utc))) + (x.note ? " (" + esc(x.note) + ")" : "") + "</li>").join("") +
+      (dls.length ? "<h2>Important dates</h2><ul class=\"ssr-list\">" + dls.map((x) => "<li><b>" + esc(DL_LABEL[x.type]) + "</b> · " + esc(dlText(x, c)) + (x.note ? " (" + esc(x.note) + ")" : "") + "</li>").join("") +
         "<li><b>Conference</b> · " + esc(when) + "</li></ul>" : "") +
       (about ? "<h2>About the conference</h2>" + about.split(/\n\s*\n/).slice(0, 8).map((x) => "<p>" + esc(x.trim()) + "</p>").join("") : "") +
       '<p><a href="/#/c/' + encodeURIComponent(c.id) + '">Open in Confeine</a> to follow this conference, receive deadline reminders, see which colleagues are attending and plan your trip.</p>' +

@@ -129,7 +129,7 @@
     }
     function why(x) {
       if (!mine || !x.why) return "";
-      var w = { follow: L("已关注", "Following"), attend: CN.myAttendance[x.conf_id] === "going" ? L("报名参加", "Attending") : L("感兴趣", "Interested"), field: L("订阅的研究方向", "Your field") }[x.why];
+      var w = { follow: L("已关注", "Following"), attend: CN.myAttendance[x.conf_id] === "going" ? L("我会参加", "Attending") : L("感兴趣", "Interested"), field: L("订阅的研究方向", "Your field") }[x.why];
       return '<span class="dl-why dl-why-' + x.why + '">' + esc(w) + "</span>";
     }
     function row(x) {
@@ -160,7 +160,7 @@
     function empty() {
       var setup = mine && settings && !settings.series.length;
       $("#dl-body").innerHTML = '<div class="empty"><h3>' + esc(setup ? L("您尚未关注任何会议或研究方向", "You are not following any conferences or fields yet") : L("没有符合条件的截止日期", "No deadlines match")) + "</h3><p>" +
-        esc(setup ? L("在“全部会议”中点击铃铛关注会议，或在会议页选择“报名参加”或“感兴趣”，其截止日期即会显示在此处。", "Select the bell on a conference under All conferences, or choose “I will attend” or “Interested” on its page, and its deadlines will appear here.")
+        esc(setup ? L("在“全部会议”中点击铃铛关注会议，或在会议页选择“我会参加”或“感兴趣”，其截止日期即会显示在此处。", "Select the bell on a conference under All conferences, or choose “I will attend” or “Interested” on its page, and its deadlines will appear here.")
           : L("请尝试其他领域或截止类型。", "Try another field or deadline type.")) + "</p>" +
         (mine ? '<div class="row-actions"><a class="btn ghost" href="' + esc(hrefScope(false)) + '">' + esc(L("查看全部会议的截止日期", "View all deadlines")) + "</a></div>" : "") + "</div>";
     }
@@ -219,7 +219,7 @@
           return '<li><a href="#/c/' + encodeURIComponent(c.id) + '"><b>' + esc(c.acronym + " " + c.year) + "</b><small>" + esc(c._next ? label(c._next.type) + " · " + leftText(c._next.ms) : L("下一届截止日期尚未公布", "Next deadline not yet announced")) + "</small></a>" +
             '<button type="button" class="linkbtn small muted" data-follow="' + esc(f.series) + '">' + esc(L("取消关注", "Unfollow")) + "</button></li>";
         }).join("") + "</ul>" : '<p class="muted small">' + esc(L("可在列表或会议页点击铃铛进行关注。", "Select the bell in the list or on a conference page to follow.")) + "</p>") +
-        '<label class="f-check"><input type="checkbox" id="dl-attending"' + (s.attending ? " checked" : "") + "><span>" + esc(L("我报名参加或感兴趣的会议同样提醒", "Also remind me about conferences I am attending or interested in")) + "</span></label>" +
+        '<label class="f-check"><input type="checkbox" id="dl-attending"' + (s.attending ? " checked" : "") + "><span>" + esc(L("我会参加或感兴趣的会议同样提醒", "Also remind me about conferences I am attending or interested in")) + "</span></label>" +
         '<h3 class="sub-h">' + esc(L("提前提醒时间", "Reminder timing")) + '</h3><div class="dl-leads">' + s.leads.map(function (n) {
           return '<button type="button" class="dl-lead' + (s.lead.indexOf(n) >= 0 ? " on" : "") + '" data-lead="' + n + '" aria-pressed="' + (s.lead.indexOf(n) >= 0) + '">' + esc(CN.Lp(n, "{n} 天", "{n} day", "{n} days")) + "</button>";
         }).join("") + "</div>" +

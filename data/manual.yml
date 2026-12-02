@@ -14,7 +14,8 @@
 #   deadlines   list of {type: abstract|paper, date: "YYYY-MM-DD HH:MM:SS", timezone: AoE|UTC+8|..., note}
 #   rank        optional, e.g. {core: A}
 #   image       optional promotional image URL (https://...); otherwise found automatically
-#   id          optional unique id; defaults to acronym + year. Reuse an imported id to override it.
+#   id          optional unique id; defaults to acronym + year. Reuse an imported id (e.g. icml27) to correct it.
+#   source      the official page the facts were checked on (shown to reviewers)
 #
 # Only add conferences whose dates you have checked on the official website.
 #
@@ -29,4 +30,88 @@
 #   link: https://example.org/2027
 #   deadlines:
 #     - {type: abstract, date: "2027-02-10 23:59:59", timezone: UTC-6}
-[]
+
+# Full event dates (including workshops and tutorials) checked on the official websites on 2026-12-02.
+# The automatic source lists only the main-conference days for these.
+# ICML 2027: expo 31 Jul, tutorials 1 Aug, main conference 2-4 Aug, workshops 5-6 Aug
+- id: icml27
+  acronym: "ICML"
+  name: "International Conference on Machine Learning"
+  field: "cs"
+  sub: "AI"
+  start: 2027-07-31
+  end: 2027-08-06
+  city: Rio de Janeiro
+  country: BR
+  link: https://icml.cc/Conferences/2027
+  source: https://icml.cc/Conferences/2027/Dates
+  rank: {"ccf": "A", "core": "A*", "thcpl": "A"}
+  deadlines:
+    - {type: abstract, date: "2027-01-14 23:59:59", timezone: AoE}
+    - {type: paper, date: "2027-01-22 23:59:59", timezone: AoE}
+# CVPR 2027: workshops and tutorials 20-21 Jun, main conference 22-24 Jun
+- id: cvpr27
+  acronym: "CVPR"
+  name: "IEEE/CVF Conference on Computer Vision and Pattern Recognition"
+  field: "cs"
+  sub: "AI"
+  start: 2027-06-20
+  end: 2027-06-24
+  city: Seattle
+  country: US
+  link: https://cvpr.thecvf.com/Conferences/2027
+  source: https://cvpr.thecvf.com/Conferences/2027/Dates
+  image: https://media.eventhosts.cc/Conferences/CVPR2027/img/cvpr-2027-hero.jpg
+  rank: {"ccf": "A", "core": "A*", "thcpl": "A"}
+  deadlines:
+    - {type: abstract, date: "2026-11-10 23:59:59", timezone: AoE, note: "Paper registration (required)"}
+    - {type: paper, date: "2026-11-16 23:59:59", timezone: AoE}
+# ICLR 2027: main conference 26-28 Apr, workshops 29-30 Apr
+- id: iclr27
+  acronym: "ICLR"
+  name: "International Conference on Learning Representations"
+  field: "cs"
+  sub: "AI"
+  start: 2027-04-26
+  end: 2027-04-30
+  city: San Francisco
+  country: US
+  link: https://iclr.cc/Conferences/2027
+  source: https://iclr.cc/Conferences/2027/Dates
+  image: https://media.iclr.cc/Conferences/ICLR2027/venue-hero.jpg
+  rank: {"ccf": "A", "core": "A*", "thcpl": "A"}
+  deadlines:
+    - {type: abstract, date: "2026-09-18 23:59:59", timezone: AoE}
+    - {type: paper, date: "2026-09-25 23:59:59", timezone: AoE}
+# ACL 2027: tutorials 17 Aug, workshops 18-19 Aug, main conference 20-22 Aug
+- id: acl27
+  acronym: "ACL"
+  name: "Annual Meeting of the Association for Computational Linguistics"
+  field: "cs"
+  sub: "AI"
+  start: 2027-08-17
+  end: 2027-08-22
+  city: Kyoto
+  country: JP
+  link: https://2027.aclweb.org/
+  source: https://2027.aclweb.org/
+  image: https://2027.aclweb.org/assets/images/inari.jpg
+  rank: {"ccf": "A", "core": "A*", "thcpl": "A"}
+  deadlines:
+    - {type: paper, date: "2027-01-04 23:59:59", timezone: AoE, note: "ARR Submission"}
+# POPL 2027: conference and co-located workshops 10-16 Jan
+- id: popl27
+  acronym: "POPL"
+  name: "ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages"
+  field: "cs"
+  sub: "SE"
+  start: 2027-01-10
+  end: 2027-01-16
+  city: Mexico City
+  country: MX
+  link: https://popl27.sigplan.org/
+  source: https://popl27.sigplan.org/
+  image: https://popl27.sigplan.org/getImage/carousel/20181202_144224.jpg?1783984238000
+  rank: {"ccf": "A", "core": "A*", "thcpl": "A"}
+  deadlines:
+    - {type: paper, date: "2026-07-09 23:59:59", timezone: AoE, note: "Submission Deadline"}

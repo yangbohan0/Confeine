@@ -468,8 +468,14 @@
   };
   CN.addErrors = function (m) { Object.keys(m).forEach(function (k) { ERRORS[k] = m[k]; }); };
   CN.errText = function (e) {
+    if (e && e.code === "too_many_requests" && e.info && e.info.retry_after) {
+      var mins = Math.max(1, Math.ceil(e.info.retry_after / 60));
+      return CN.Lp(mins, "尝试次数过多，请在 {n} 分钟后重试。", "Too many attempts. Please try again in {n} minute.", "Too many attempts. Please try again in {n} minutes.");
+    }
     var m = e && ERRORS[e.code];
     if (m) return L(m[0], m[1]);
+    // fetch() itself failed: no answer from the server at all.
+    if (e && !e.status && e.name === "TypeError") return L("无法连接到服务器，请检查网络后重试", "Could not reach the server. Please check your connection and try again.");
     return L("系统出现错误，请稍后重试", "An error occurred. Please try again later.");
   };
 
