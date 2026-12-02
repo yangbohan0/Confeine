@@ -120,7 +120,7 @@
       chip('data-quick="nearby"', L("我附近", "Near me"), state.sort === "nearby") +
       chip('data-quick="live"', L("正在召开", "Live now"), state.status === "live");
     var go = $("#m-sheet-go");
-    if (go) go.textContent = L("查看 " + results.total + " 场会议", "Show " + results.total + " conferences");
+    if (go) go.textContent = L("查看 {total} 场会议", "Show {total} conferences", { total: results.total });
   }
   function openSheet(open) {
     var sh = $("#m-sheet"); if (!sh) return;
@@ -133,26 +133,26 @@
     if (!st.going && !st.interested) return '<span class="be-first">' + esc(L("成为第一位关注的学者", "Be the first scholar to follow")) + "</span>";
     var heat = (st.going || 0) + (st.interested || 0);
     var parts = [];
-    if (st.going) parts.push(L(st.going + " 人参加", st.going + " going"));
-    if (st.groups) parts.push(L(st.groups + " 个结伴小组", st.groups + " travel group" + (st.groups > 1 ? "s" : "")));
-    if (!st.going && st.interested) parts.push(L(st.interested + " 人感兴趣", st.interested + " interested")); // going already counts as interested
-    return '<span class="who">' + (st.hot >= 3 ? CN.FLAME : "") + esc(parts.join(" · ")) + (st.week ? '<em class="week-up">' + esc(L(" 本周 +" + st.week, " +" + st.week + " this week")) + "</em>" : "") + "</span>";
+    if (st.going) parts.push(L("{going} 人参加", "{going} going", { going: st.going }));
+    if (st.groups) parts.push(CN.Lp(st.groups, "{n} 个结伴小组", "{n} travel group", "{n} travel groups"));
+    if (!st.going && st.interested) parts.push(L("{interested} 人感兴趣", "{interested} interested", { interested: st.interested })); // going already counts as interested
+    return '<span class="who">' + (st.hot >= 3 ? CN.FLAME : "") + esc(parts.join(" · ")) + (st.week ? '<em class="week-up">' + esc(L(" 本周 +{week}", " +{week} this week", { week: st.week })) + "</em>" : "") + "</span>";
   }
   function card(c) {
     var st = CN.stats.conferences[c.id] || {};
     var s = CN.parseDay(c.start);
-    var badge = '<span class="datebadge"><small>' + esc(CN.lang === "zh" ? (s.getMonth() + 1) + "月" : CN.MON[s.getMonth()]) + "</small><b>" + s.getDate() + "</b></span>";
+    var badge = '<span class="datebadge"><small>' + esc(CN.lang === "zh" ? (s.getMonth() + 1) + "月" : CN.monthShort(s.getMonth() + 1)) + "</small><b>" + s.getDate() + "</b></span>";
     var status = c._status === "live" ? '<span class="live-pill">' + esc(L("正在召开", "In session")) + "</span>" : "";
     var mine = CN.myAttendance[c.id];
     var followBtn = c._status !== "past" ? '<button type="button" class="follow' + (mine ? " on" : "") + '" data-follow="' + esc(c.id) + '" aria-pressed="' + !!mine + '">' +
       esc(mine === "going" ? L("✓ 会参加", "✓ Going") : mine ? L("★ 已关注", "★ Following") : L("☆ 感兴趣", "☆ Interested")) + "</button>" : "";
     var top = st.top ? '<a class="star" href="#/u/' + st.top.id + '" title="' + esc(st.top.institution || "") + '">' + CN.avatar(st.top, 22) +
-      "<span>" + esc(L(st.top.name + (st.going > 1 ? " 等 " + st.going + " 位学者参加" : " 参加"), st.top.name + (st.going > 1 ? " + " + (st.going - 1) + " more going" : " is going"))) +
+      "<span>" + esc((st.going > 1 ? L("{name} 等 {n} 位学者参加", "{name} + {more} more going", { name: st.top.name, n: st.going, more: st.going - 1 }) : L("{name} 参加", "{name} is going", { name: st.top.name }))) +
       '</span><em>' + esc(L("被引 ", "") + CN.num(st.top.citations) + L("", " citations")) + "</em></a>" : "";
     var dl = "";
     if (c._next) {
       var left = Math.floor((c._next.ms - CN.nowMs) / 864e5);
-      dl = '<span class="dl-chip' + (left < 14 ? " soon" : "") + '">' + esc(left <= 0 ? L("今天截稿", "Closes today") : L("截稿还剩 " + left + " 天", left + "d to deadline")) + "</span>";
+      dl = '<span class="dl-chip' + (left < 14 ? " soon" : "") + '">' + esc(left <= 0 ? L("今天截稿", "Closes today") : L("截稿还剩 {left} 天", "{left}d to deadline", { left: left })) + "</span>";
     }
     return '<article class="card' + (st.top ? " has-star" : "") + '">' +
       '<div class="card-cover"><a href="#/c/' + encodeURIComponent(c.id) + '" aria-label="' + esc(c.acronym + " " + c.year) + '">' + CN.coverHtml(c) + badge + status + "</a>" + followBtn + "</div>" +
@@ -169,15 +169,15 @@
   function row(c) {
     var st = CN.stats.conferences[c.id] || {};
     var s = CN.parseDay(c.start), mine = CN.myAttendance[c.id], href = "#/c/" + encodeURIComponent(c.id);
-    var social = st.going ? L(st.going + " 人参加", st.going + " going") : (st.interested ? L(st.interested + " 人关注", st.interested + " following") : "");
+    var social = st.going ? L("{going} 人参加", "{going} going", { going: st.going }) : (st.interested ? L("{interested} 人关注", "{interested} following", { interested: st.interested }) : "");
     var dl = "";
     if (c._next) {
       var left = Math.floor((c._next.ms - CN.nowMs) / 864e5);
-      dl = '<span class="dl-chip' + (left < 14 ? " soon" : "") + '">' + esc(left <= 0 ? L("今天截稿", "Closes today") : L("截稿 " + left + " 天", left + "d to deadline")) + "</span>";
+      dl = '<span class="dl-chip' + (left < 14 ? " soon" : "") + '">' + esc(left <= 0 ? L("今天截稿", "Closes today") : L("截稿 {left} 天", "{left}d to deadline", { left: left })) + "</span>";
     }
     var star = c._status !== "past" ? '<button type="button" class="m-star' + (mine ? " on" : "") + '" data-follow="' + esc(c.id) + '" aria-pressed="' + !!mine + '" aria-label="' +
       esc(mine ? L("已关注", "Following") : L("感兴趣", "Interested")) + '">' + (mine === "going" ? "✓" : mine ? "★" : "☆") + "</button>" : "";
-    return '<article class="m-row' + (c._status === "live" ? " live" : "") + '"><a class="m-date" href="' + href + '"><small>' + esc(CN.lang === "zh" ? (s.getMonth() + 1) + "月" : CN.MON[s.getMonth()]) +
+    return '<article class="m-row' + (c._status === "live" ? " live" : "") + '"><a class="m-date" href="' + href + '"><small>' + esc(CN.lang === "zh" ? (s.getMonth() + 1) + "月" : CN.monthShort(s.getMonth() + 1)) +
       "</small><b>" + s.getDate() + '</b></a><a class="m-main" href="' + href + '"><h3>' + esc(c.acronym + " " + c.year) + '<span class="chips">' + CN.rankChips(c) + "</span></h3>" +
       '<p class="m-place">' + esc(CN.placeText(c) + " · " + CN.fmtRange(c)) + "</p>" +
       (social || dl || c._status === "live" ? '<p class="m-meta">' + (c._status === "live" ? '<span class="live-pill">' + esc(L("正在召开", "Live now")) + "</span>" : "") +
@@ -191,8 +191,8 @@
     var wall = $("#wall");
     wall.classList.remove("loading");
     var list = results.items;
-    var ml = state.month ? L("，" + CN.monthName(+state.month.slice(0, 4), +state.month.slice(5)) + "开幕", " opening in " + CN.monthName(+state.month.slice(0, 4), +state.month.slice(5))) : "";
-    $("#wall-summary").innerHTML = L("找到 <b>" + results.total + "</b> 场会议", "<b>" + results.total + "</b> conferences") + esc(ml);
+    var ml = state.month ? L("，{x1}开幕", " opening in {x1}", { x1: CN.monthName(+state.month.slice(0, 4), +state.month.slice(5)) }) : "";
+    $("#wall-summary").innerHTML = L("找到 <b>{total}</b> 场会议", "<b>{total}</b> conferences", { total: results.total }) + esc(ml);
     if (!results.total) {
       var fid = state.field && state.field.split(":")[0];
       var fieldEmpty = fid && !results.facets.field[fid];
@@ -204,10 +204,10 @@
     }
     var rest = results.total - list.length, more = "";
     if (results.locked) {
-      more = '<div class="more-wrap locked-more"><p>' + esc(L("还有 " + rest + " 场会议，注册后即可查看全部，并关注、结伴、和学者交流。", rest + " more conferences. Join free to see them all, follow conferences and meet scholars.")) +
+      more = '<div class="more-wrap locked-more"><p>' + esc(L("还有 {rest} 场会议，注册后即可查看全部，并关注、结伴、和学者交流。", "{rest} more conferences. Join free to see them all, follow conferences and meet scholars.", { rest: rest })) +
         '</p><a class="btn sun" href="#/register?next=' + encodeURIComponent(CN.here()) + '">' + esc(L("免费注册", "Create a free account")) + '</a><a class="btn ghost" href="#/login">' + esc(L("登录", "Sign in")) + "</a></div>";
     } else if (results.page < results.pages) {
-      more = '<div class="more-wrap"><button type="button" class="btn ghost" data-more="1">' + esc(L("再看 " + Math.min(PAGE, rest) + " 场", "Show " + Math.min(PAGE, rest) + " more")) + "</button></div>";
+      more = '<div class="more-wrap"><button type="button" class="btn ghost" data-more="1">' + esc(L("再看 {min} 场", "Show {min} more", { min: Math.min(PAGE, rest) })) + "</button></div>";
     }
     wall.innerHTML = list.map(phone ? row : card).join("") + more;
   }
@@ -249,7 +249,7 @@
     var st = CN.stats.conferences[c.id] || {};
     var follow = (st.going || 0) + (st.interested || 0);
     return '<a class="mini-card" href="#/c/' + encodeURIComponent(c.id) + '">' + CN.coverHtml(c) + "<span><b>" + esc(c.acronym + " " + c.year) + "</b><small>" +
-      esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</small>" + (follow ? '<small class="heat">' + CN.FLAME + esc(L(follow + " 人关注", follow + " following")) + "</small>" : "") + "</span></a>";
+      esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</small>" + (follow ? '<small class="heat">' + CN.FLAME + esc(L("{follow} 人关注", "{follow} following", { follow: follow })) + "</small>" : "") + "</span></a>";
   }
   function renderStrips() {
     var box = $("#strips"); if (!box) return;
@@ -311,7 +311,7 @@
     if (phone) return phoneHome(view);
     view.innerHTML =
       '<section class="hero"><div class="sunrays" aria-hidden="true"></div><div class="wrap hero-grid">' +
-      '<div class="hero-copy"><p class="eyebrow">' + esc(L("正在进行 · ", "In session · ") + (CN.lang === "zh" ? d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日" : CN.MON[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear())) + "</p>" +
+      '<div class="hero-copy"><p class="eyebrow">' + esc(L("正在进行 · ", "In session · ") + (CN.intl ? CN.dateStr(d, "ymd") : CN.lang === "zh" ? d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日" : CN.MON[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear())) + "</p>" +
       "<h1>" + L("让思想相遇，<br>让学术连接。", "Where great minds meet.") + "</h1>" +
       '<p class="lede">' + esc(L("面向全球学术群体的社交网络。一站式查询全球学术会议，了解值得参加的会议及参会学者，并与研究方向相近的同行结伴前往。", "The social network for the global academic community. Find the conferences worth attending, see which scholars will be there, and travel with colleagues in your field.")) + "</p>" +
       '<form class="hero-search" id="hero-search" role="search"><input id="f-q" type="search" autocomplete="off" placeholder="' + esc(L("搜索会议、城市或领域，如 CVPR、东京、网络安全", "Search by conference, city or field, e.g. CVPR, Tokyo, security")) + '">' +

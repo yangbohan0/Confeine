@@ -22,7 +22,7 @@
   CN.coachingPanel = function (c) {
     if (c._status === "past") return "";
     var nd = nextDeadline(c), days = nd ? Math.max(0, Math.floor((nd.ms - (CN.nowMs || Date.now())) / 864e5)) : 0;
-    var when = nd ? L((CN.dl ? CN.dl.label(nd.d.type) : "截止") + "还有 " + days + " 天", (CN.dl ? CN.dl.label(nd.d.type) : "Deadline") + " in " + days + (days === 1 ? " day" : " days")) : "";
+    var when = nd ? CN.Lp(days, "{label}还有 {n} 天", "{label} in {n} day", "{label} in {n} days").replace("{label}", CN.dl ? CN.dl.label(nd.d.type) : L("截止", "Deadline")) : "";
     var tiles = [
       ["review", L("稿件评审", "Manuscript review"), L("由资深审稿人通读全文，就结构、论证及研究方法提出修改建议。", "An experienced reviewer assesses the structure, argument and methodology of your paper.")],
       ["language", L("语言润色", "Language editing"), L("学术英语编辑，提升摘要与引言的表达质量。", "Academic English editing to strengthen the abstract and introduction.")],
@@ -30,7 +30,7 @@
     ];
     return '<section class="panel coach-panel" id="coach-panel" data-sec="about" data-w="overview">' +
       '<div class="coach-head"><div><span class="eyebrow">' + esc(L("投稿辅导", "Submission support")) + "</span><h2>" +
-      esc(L("计划投稿 " + c.acronym + "？我们提供投稿前辅导", "Planning to submit to " + c.acronym + "? Pre-submission support is available")) + "</h2>" +
+      esc(L("计划投稿 {acronym}？我们提供投稿前辅导", "Planning to submit to {acronym}? Pre-submission support is available", { acronym: c.acronym })) + "</h2>" +
       (when ? '<p class="coach-when">' + esc(when) + "</p>" : "") + "</div></div>" +
       '<ul class="coach-tiles">' + tiles.map(function (t) {
         return '<li><span class="coach-ico ' + t[0] + '" aria-hidden="true"></span><b>' + esc(t[1]) + "</b><small>" + esc(t[2]) + "</small></li>";
@@ -75,8 +75,8 @@
         message: f.message.value, consent: true, website: f.website.value, lang: CN.lang,
       }).then(function () {
         f.innerHTML = '<div class="coach-done"><span class="coach-check" aria-hidden="true">✓</span><h2>' + esc(L("咨询已提交", "Request submitted")) + "</h2><p>" +
-          esc(L("我们将通过 " + f.email.value + " 与您联系。", "We will contact you at " + f.email.value + ".")) + "</p>" +
-          (CN.me ? "" : '<p class="muted small">' + esc(L("注册免费账号后，可接收 " + c.acronym + " 的截稿提醒。", "Create a free account to receive deadline reminders for " + c.acronym + ".")) + "</p>") +
+          esc(L("我们将通过 {value} 与您联系。", "We will contact you at {value}.", { value: f.email.value })) + "</p>" +
+          (CN.me ? "" : '<p class="muted small">' + esc(L("注册免费账号后，可接收 {acronym} 的截稿提醒。", "Create a free account to receive deadline reminders for {acronym}.", { acronym: c.acronym })) + "</p>") +
           '<div class="row-actions">' + (CN.me ? "" : '<a class="btn sun" href="#/register?next=' + encodeURIComponent(CN.here()) + '" data-close>' + esc(L("免费注册", "Create a free account")) + "</a>") +
           '<button class="btn ghost" type="button" data-close>' + esc(L("关闭", "Close")) + "</button></div></div>";
       }).catch(function (err) { btn.disabled = false; CN.toast(CN.errText(err), "bad"); });

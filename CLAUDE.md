@@ -46,6 +46,7 @@ assets/about.js        关于我们 #/about（英文为主，附中文；不提�
 server/seo.js          搜索引擎与分享预览：真实网址 /conferences/<id>（schema.org Event）、/conferences/country/<国家>、/conferences/field/<领域>[/<方向>]、/deadlines、sitemap.xml、robots.txt；服务器把 index.html 填好标题/描述/canonical/Open Graph 和纯 HTML 内容，浏览器再照常启动（core.js CN.pathRoute）；只用公开会议数据，学者主页、名单、照片一律不进搜索引擎；静态文件加 ?v= 版本号长期缓存
 server/similarity.js   研究方向相似度；server/moderation.js 内容过滤；server/mailer.js 邮件
 assets/core.js         公共：多语言 L()、API、SSE、封面图、领域两级菜单 CN.fieldPicker
+assets/i18n/<code>.json 界面翻译（繁中、西、法、德、葡、意、俄、土、阿拉伯、日、韩、马来、印尼、越、泰；按英文原文做键，机器翻译待母语审阅）。代码里照旧写 L("中文", "English")，带变量用 L("还剩 {n} 天", "{n} days left", { n })，计数用 CN.Lp(n, "{n} 天", "{n} day", "{n} days")，不要用字符串拼接；新增文字后运行 node scripts/i18n.js check / missing <code> 补翻译。右上角地球图标选语言（?lang=de 也可），阿拉伯语从右到左（CSS 用 margin-inline 等逻辑属性）；后台只有中英文；用户协议/隐私政策在其他语言下显示英文并注明以英文为准
 assets/home.js         首页会议墙；assets/pages.js 其他页面（会议、学者、主页、消息、好友、邀请…）
 assets/forum.js        讨论区前端：CN.forum(box, confId) 可嵌入任意页面；#/discuss/<confId>、#/topic/<id>
 assets/onsite.js       会议页"日程""约见"两栏、名片页 #/card（视图可单独挂载给 App 用）

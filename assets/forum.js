@@ -14,16 +14,16 @@
   function ago(iso) {
     var s = (Date.now() - Date.parse(iso)) / 1000;
     if (s < 60) return L("刚刚", "just now");
-    if (s < 3600) return L(Math.floor(s / 60) + " 分钟前", Math.floor(s / 60) + "m ago");
-    if (s < 86400) return L(Math.floor(s / 3600) + " 小时前", Math.floor(s / 3600) + "h ago");
-    if (s < 86400 * 7) return L(Math.floor(s / 86400) + " 天前", Math.floor(s / 86400) + "d ago");
+    if (s < 3600) return L("{n} 分钟前", "{n}m ago", { n: Math.floor(s / 60) });
+    if (s < 86400) return L("{n} 小时前", "{n}h ago", { n: Math.floor(s / 3600) });
+    if (s < 86400 * 7) return L("{n} 天前", "{n}d ago", { n: Math.floor(s / 86400) });
     return CN.fmtTime(iso).replace(/\s?\d\d:\d\d$/, "");
   }
   function size(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
   function day(s) {
     if (!s) return "";
     var d = CN.parseDay(s);
-    return CN.lang === "zh" ? (d.getMonth() + 1) + "月" + d.getDate() + "日" : CN.MON[d.getMonth()] + " " + d.getDate();
+    return CN.intl ? CN.dateStr(d, "md") : CN.lang === "zh" ? (d.getMonth() + 1) + "月" + d.getDate() + "日" : CN.MON[d.getMonth()] + " " + d.getDate();
   }
   function fileIcon(name) {
     var ext = (/\.([a-z0-9]+)$/i.exec(name || "") || [])[1] || "";
@@ -102,14 +102,14 @@
     if (t.talk_date) meta.push("<span>" + esc(day(t.talk_date)) + "</span>");
     if (sp) meta.push('<span class="trow-speaker">' + CN.avatar(sp, 18) + "<span>" + esc(sp.name) + "</span></span>");
     else if (t.speaker_name) meta.push('<span class="trow-speaker"><span>' + esc(t.speaker_name) + "</span></span>");
-    if (t.files) meta.push('<span class="trow-files">' + esc(L("讲稿 " + t.files, t.files + (t.files > 1 ? " files" : " file"))) + "</span>");
+    if (t.files) meta.push('<span class="trow-files">' + esc(CN.Lp(t.files, "讲稿 {n}", "{n} file", "{n} files")) + "</span>");
     if (t.kind === "general") meta.push('<span class="trow-by">' + esc(L("发起人：", "by ") + (t.author ? t.author.name : "")) + "</span>");
     return '<li class="trow"><a href="#/topic/' + t.id + '">' +
-      '<span class="trow-votes' + (t.votes ? " has" : "") + '"><b>' + t.votes + "</b><small>" + esc(L("赞", t.votes === 1 ? "vote" : "votes")) + "</small></span>" +
+      '<span class="trow-votes' + (t.votes ? " has" : "") + '"><b>' + t.votes + "</b><small>" + esc((t.votes === 1 ? L("赞", "vote") : L("赞", "votes"))) + "</small></span>" +
       '<span class="trow-main"><b class="trow-title">' + esc(t.title) + "</b>" +
       (meta.length ? '<span class="trow-meta">' + meta.join('<i aria-hidden="true">·</i>') + "</span>" : "") +
       (t.excerpt ? '<span class="trow-excerpt">' + esc(t.excerpt) + "</span>" : "") + "</span>" +
-      '<span class="trow-stats"><b>' + t.replies + "</b><small>" + esc(L("回复", t.replies === 1 ? "reply" : "replies")) + "</small><time>" + esc(ago(t.last_at)) + "</time></span></a></li>";
+      '<span class="trow-stats"><b>' + t.replies + "</b><small>" + esc((t.replies === 1 ? L("回复", "reply") : L("回复", "replies"))) + "</small><time>" + esc(ago(t.last_at)) + "</time></span></a></li>";
   }
 
   // New topic: a talk (title, session, date, speaker, paper link) or a general topic.
@@ -304,8 +304,8 @@
       if (t.session) chips.push('<span class="chip">' + esc(t.session) + "</span>");
       if (t.talk_date) chips.push('<span class="chip">' + esc(day(t.talk_date)) + "</span>");
       var sp = t.speaker;
-      var invite = sp && !sp.confirmed && CN.me && sp.user.id === CN.me.id ? '<div class="speaker-ask"><p>' + esc(L((t.author ? t.author.name : "") + " 将您列为该报告的报告人。确认后，您的回复将标注“报告人”，并可上传讲稿。",
-          (t.author ? t.author.name : "Someone") + " listed you as the speaker of this talk. Confirm and your replies are marked as the speaker's, and you can add slides.")) +
+      var invite = sp && !sp.confirmed && CN.me && sp.user.id === CN.me.id ? '<div class="speaker-ask"><p>' + esc(t.author ? L("{name} 将您列为该报告的报告人。确认后，您的回复将标注“报告人”，并可上传讲稿。", "{name} listed you as the speaker of this talk. Confirm and your replies are marked as the speaker's, and you can add slides.", { name: t.author.name }) :
+          L("您被列为该报告的报告人。确认后，您的回复将标注“报告人”，并可上传讲稿。", "You have been listed as the speaker of this talk. Confirm and your replies are marked as the speaker's, and you can add slides.")) +
         '</p><div class="row-actions"><button class="btn sun small" data-speaker="1">' + esc(L("是我本人", "Yes, this is me")) + '</button><button class="btn ghost small" data-speaker="0">' + esc(L("不是我", "Not me")) + "</button></div></div>" : "";
       return '<header class="panel topic-head">' + invite + '<div class="chips">' + chips.join("") + "</div>" +
         "<h1>" + esc(t.title) + "</h1>" +
@@ -442,13 +442,14 @@
 
   /* =================================================================== notes in Messages */
   function noteText(n) {
-    var who = n.actor ? n.actor.name : "", t = "「" + n.topic.title + "」", te = "\u201c" + n.topic.title + "\u201d";
+    var who = n.actor ? n.actor.name : "";
+    var v = { who: who, topic: n.topic.title, n: n.n };
     switch (n.kind) {
-      case "mention": return L(who + " 在" + t + "中提及了您", who + " mentioned you in " + te);
-      case "answer": return L("报告人 " + who + " 回答了您在" + t + "中的提问", "The speaker, " + who + ", answered your question in " + te);
-      case "speaker": return L(who + " 将您列为报告" + t + "的报告人", who + " listed you as the speaker of " + te);
-      case "reply": return n.post_id ? L(who + " 回复了您在" + t + "中的帖子", who + " replied to you in " + te) : L(who + " 在" + t + "中提出了问题", who + " posted a question in " + te);
-      default: return n.n > 1 ? L(t + " 中有 " + n.n + " 条新回复，最新来自 " + who, n.n + " new replies in " + te + ", latest from " + who) : L(who + " 在" + t + "中发布了新回复", who + " posted in " + te);
+      case "mention": return L("{who} 在「{topic}」中提及了您", "{who} mentioned you in \u201c{topic}\u201d", v);
+      case "answer": return L("报告人 {who} 回答了您在「{topic}」中的提问", "The speaker, {who}, answered your question in \u201c{topic}\u201d", v);
+      case "speaker": return L("{who} 将您列为报告「{topic}」的报告人", "{who} listed you as the speaker of \u201c{topic}\u201d", v);
+      case "reply": return n.post_id ? L("{who} 回复了您在「{topic}」中的帖子", "{who} replied to you in \u201c{topic}\u201d", v) : L("{who} 在「{topic}」中提出了问题", "{who} posted a question in \u201c{topic}\u201d", v);
+      default: return n.n > 1 ? L("「{topic}」中有 {n} 条新回复，最新来自 {who}", "{n} new replies in \u201c{topic}\u201d, latest from {who}", v) : L("{who} 在「{topic}」中发布了新回复", "{who} posted in \u201c{topic}\u201d", v);
     }
   }
   CN.forumNotes = function (box, done) {

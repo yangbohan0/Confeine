@@ -33,9 +33,9 @@
   function leftText(ms) {
     var d = ms - CN.nowMs;
     if (d < 0) return L("已截止", "Closed");
-    if (d < DAY) { var h = Math.max(1, Math.round(d / 3600e3)); return L("还剩 " + h + " 小时", h + " h left"); }
+    if (d < DAY) { var h = Math.max(1, Math.round(d / 3600e3)); return L("还剩 {h} 小时", "{h} h left", { h: h }); }
     var n = Math.ceil(d / DAY);
-    return L("还剩 " + n + " 天", n + (n === 1 ? " day" : " days") + " left");
+    return CN.Lp(n, "还剩 {n} 天", "{n} day left", "{n} days left");
   }
   // Submissions opening is a start, not a deadline.
   function leftFor(ms, cat) {
@@ -43,11 +43,11 @@
     var d = ms - CN.nowMs;
     if (d <= 0) return L("已开放投稿", "Open now");
     var n = Math.ceil(d / DAY);
-    return L(n + " 天后开放", "Opens in " + n + (n === 1 ? " day" : " days"));
+    return CN.Lp(n, "{n} 天后开放", "Opens in {n} day", "Opens in {n} days");
   }
   function hm(ms) { var d = new Date(ms); return CN.pad(d.getHours()) + ":" + CN.pad(d.getMinutes()); }
   var WD = { zh: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"], en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] };
-  function wd(d) { return WD[CN.lang === "zh" ? "zh" : "en"][d.getDay()]; }
+  function wd(d) { return CN.intl ? CN.dfmt(d, { weekday: "short" }) : WD[CN.lang === "zh" ? "zh" : "en"][d.getDay()]; }
   function tzName() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; } }
   var BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>';
 
@@ -79,7 +79,7 @@
 
     view.innerHTML = '<div class="wrap page dl-page"><div class="page-head dl-head"><p class="eyebrow">' + esc(L("投稿日历", "Submission deadlines")) + "</p><h1>" + esc(L("投稿截止", "Deadlines")) + "</h1>" +
       '<p class="muted">' + esc(L("关注会议与研究方向，截止前接收提醒，并可同步至您的日历。时间均按您所在时区显示", "Follow conferences and research fields, receive reminders before deadlines and sync them to your calendar. Times are shown in your local time zone")) +
-      esc(tzName() ? L("（" + tzName() + "）。", " (" + tzName() + ").") : L("。", ".")) + "</p></div>" +
+      esc(tzName() ? L("（{tzName}）。", " ({tzName}).", { tzName: tzName() }) : L("。", ".")) + "</p></div>" +
       '<div class="dl-layout"><section class="dl-main">' +
       '<div class="dl-bar"><div class="tabs">' +
       (CN.me ? '<a href="' + esc(hrefScope(true)) + '" class="' + (mine ? "on" : "") + '">' + esc(L("我关注的", "Following")) + "</a>" : "") +
@@ -151,7 +151,7 @@
           if (cur) html += "</ul>";
           cur = key;
           var n = items.filter(function (y) { var e = new Date(y.ms); return e.getFullYear() + "-" + e.getMonth() === key; }).length;
-          html += '<h3 class="dl-month">' + esc(CN.monthName(d.getFullYear(), d.getMonth() + 1)) + "<small>" + esc(L(n + " 个截止", n + (n === 1 ? " deadline" : " deadlines"))) + '</small></h3><ul class="dl-list">';
+          html += '<h3 class="dl-month">' + esc(CN.monthName(d.getFullYear(), d.getMonth() + 1)) + "<small>" + esc(CN.Lp(n, "{n} 个截止", "{n} deadline", "{n} deadlines")) + '</small></h3><ul class="dl-list">';
         }
         html += row(x);
       });
@@ -173,16 +173,16 @@
       var prev = CN.localDateStr(new Date(y, m - 2, 1)).slice(0, 7), next = CN.localDateStr(new Date(y, m, 1)).slice(0, 7);
       var inMonth = items.filter(function (x) { var d = new Date(x.ms); return d.getFullYear() === y && d.getMonth() === m - 1; }).length;
       var html = '<div class="cal-head"><a class="btn ghost small" href="' + esc(href({ m: prev })) + '" aria-label="' + esc(L("上个月", "Previous month")) + '">‹</a><h3>' + esc(CN.monthName(y, m)) +
-        "<small>" + esc(L(inMonth + " 个截止", inMonth + (inMonth === 1 ? " deadline" : " deadlines"))) + '</small></h3><a class="btn ghost small" href="' + esc(href({ m: next })) + '" aria-label="' + esc(L("下个月", "Next month")) + '">›</a>' +
+        "<small>" + esc(CN.Lp(inMonth, "{n} 个截止", "{n} deadline", "{n} deadlines")) + '</small></h3><a class="btn ghost small" href="' + esc(href({ m: next })) + '" aria-label="' + esc(L("下个月", "Next month")) + '">›</a>' +
         (month !== CN.today.slice(0, 7) ? '<a class="linkbtn small" href="' + esc(href({ m: CN.today.slice(0, 7) })) + '">' + esc(L("返回本月", "Today")) + "</a>" : "") + "</div>" +
-        '<div class="cal-grid"><div class="cal-wd">' + [1, 2, 3, 4, 5, 6, 0].map(function (i) { return "<span>" + esc(WD[CN.lang === "zh" ? "zh" : "en"][i]) + "</span>"; }).join("") + "</div>";
+        '<div class="cal-grid"><div class="cal-wd">' + [1, 2, 3, 4, 5, 6, 0].map(function (i) { return "<span>" + esc(wd(new Date(2023, 0, 1 + i))) + "</span>"; }).join("") + "</div>";
       for (var i = 0; i < 42; i++) {
         var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), k = CN.localDateStr(d), list = byDay[k] || [];
         if (i === 35 && d.getMonth() !== m - 1) break;
         var cls = (d.getMonth() !== m - 1 ? " out" : "") + (k === CN.today ? " today" : "") + (k < CN.today ? " gone" : "") + (dayOpen === k ? " open" : "");
         html += '<div class="cal-day' + cls + '"' + (list.length ? ' data-day="' + k + '"' : "") + '><span class="cal-n">' + d.getDate() + "</span>" +
           list.slice(0, 3).map(function (x) { var c = confs[x.conf_id]; return '<a class="cal-pill cat-' + x.cat + '" href="#/c/' + encodeURIComponent(c.id) + '" title="' + esc(c.acronym + " " + c.year + " · " + label(x.type, x.cat) + " · " + hm(x.ms)) + '">' + esc(c.acronym) + "<i>" + esc(L(CAT[x.cat][0].replace("截止", ""), CAT[x.cat][1])) + "</i></a>"; }).join("") +
-          (list.length > 3 ? '<button type="button" class="cal-more" data-day="' + k + '">' + esc(L("还有 " + (list.length - 3) + " 个", "+" + (list.length - 3) + " more")) + "</button>" : "") + "</div>";
+          (list.length > 3 ? '<button type="button" class="cal-more" data-day="' + k + '">' + esc(L("还有 {x1} 个", "+{x1} more", { x1: (list.length - 3) })) + "</button>" : "") + "</div>";
       }
       html += "</div>";
       var open = dayOpen && byDay[dayOpen];
@@ -205,7 +205,7 @@
       var hasMine = me.field && !s.fields.some(function (f) { return f.field === me.field && (f.sub || "") === (me.sub || ""); });
       var cal = s.calendar;
       side.innerHTML = '<details class="panel dl-settings"' + (narrow ? "" : " open") + "><summary><h2>" + esc(L("我的提醒", "My reminders")) + "</h2>" +
-        '<span class="muted small">' + esc(L(s.fields.length + " 个方向 · " + s.series.length + " 个会议", s.fields.length + " fields · " + s.series.length + " conferences")) + "</span></summary>" +
+        '<span class="muted small">' + esc(L("{fields} 个方向 · {series} 个会议", "{fields} fields · {series} conferences", { fields: s.fields.length, series: s.series.length })) + "</span></summary>" +
         '<h3 class="sub-h">' + esc(L("订阅的研究方向", "Fields I follow")) + "</h3>" +
         '<div class="dl-chips">' + (s.fields.length ? s.fields.map(function (f, i) {
           return '<span class="dl-chip">' + esc(CN.fieldName(f.field, f.sub) || f.field) + '<button type="button" data-unfield="' + i + '" aria-label="' + esc(L("取消订阅", "Remove")) + '">×</button></span>';
@@ -221,7 +221,7 @@
         }).join("") + "</ul>" : '<p class="muted small">' + esc(L("可在列表或会议页点击铃铛进行关注。", "Select the bell in the list or on a conference page to follow.")) + "</p>") +
         '<label class="f-check"><input type="checkbox" id="dl-attending"' + (s.attending ? " checked" : "") + "><span>" + esc(L("我报名参加或感兴趣的会议同样提醒", "Also remind me about conferences I am attending or interested in")) + "</span></label>" +
         '<h3 class="sub-h">' + esc(L("提前提醒时间", "Reminder timing")) + '</h3><div class="dl-leads">' + s.leads.map(function (n) {
-          return '<button type="button" class="dl-lead' + (s.lead.indexOf(n) >= 0 ? " on" : "") + '" data-lead="' + n + '" aria-pressed="' + (s.lead.indexOf(n) >= 0) + '">' + esc(L(n + " 天", n + (n === 1 ? " day" : " days"))) + "</button>";
+          return '<button type="button" class="dl-lead' + (s.lead.indexOf(n) >= 0 ? " on" : "") + '" data-lead="' + n + '" aria-pressed="' + (s.lead.indexOf(n) >= 0) + '">' + esc(CN.Lp(n, "{n} 天", "{n} day", "{n} days")) + "</button>";
         }).join("") + "</div>" +
         '<p class="muted small">' + esc(L("提醒将显示在“消息”页及手机通知中。", "Reminders appear on the Messages page and as phone notifications.")) + "</p>" +
         '<label class="f-check"><input type="checkbox" id="dl-email"' + (s.email ? " checked" : "") + "><span>" + esc(L("同时发送邮件提醒", "Also send email reminders")) + "</span></label>" +
@@ -307,13 +307,13 @@
             var nl = a.items.map(function (x) { return byId[x.conf_id]; }).filter(Boolean);
             var one = nl.length === 1 ? nl[0] : null;
             return '<a class="dl-notice' + (a.seen ? "" : " new") + '" href="' + (one ? "#/c/" + encodeURIComponent(one.id) : "#/deadlines?scope=all") + '">' + BELL + "<span><b>" +
-              esc(one ? L("您订阅的方向有新会议：" + one.acronym + " " + one.year, "New in your field: " + one.acronym + " " + one.year) : L("您订阅的方向新增 " + a.total + " 个会议", a.total + " new conferences in your fields")) + "</b><small>" +
+              esc(one ? L("您订阅的方向有新会议：{acronym} {year}", "New in your field: {acronym} {year}", { acronym: one.acronym, year: one.year }) : L("您订阅的方向新增 {total} 个会议", "{total} new conferences in your fields", { total: a.total })) + "</b><small>" +
               esc(one ? L("会议 ", "Conference ") + CN.fmtRange(one) + ", " + one.start.slice(0, 4) + " · " + CN.placeText(one) : nl.slice(0, 5).map(function (c) { return c.acronym; }).join(", ")) + "</small></span></a>";
           }
           if (a.kind === "digest") {
             var list = a.items.map(function (x) { return byId[x.conf_id]; }).filter(Boolean);
             var names = list.slice(0, 4).map(function (c) { return c.acronym; }).join(", ") + (list.length > 4 ? " …" : "");
-            return '<a class="dl-notice' + (a.seen ? "" : " new") + '" href="#/deadlines">' + BELL + "<span><b>" + esc(L("您订阅的方向未来两周有 " + a.total + " 个截止", a.total + " deadline" + (a.total > 1 ? "s" : "") + " in your fields in the next two weeks")) + "</b><small>" + esc(names) + "</small></span></a>";
+            return '<a class="dl-notice' + (a.seen ? "" : " new") + '" href="#/deadlines">' + BELL + "<span><b>" + esc(CN.Lp(a.total, "您订阅的方向未来两周有 {n} 个截止", "{n} deadline in your fields in the next two weeks", "{n} deadlines in your fields in the next two weeks")) + "</b><small>" + esc(names) + "</small></span></a>";
           }
           var c = byId[a.conf_id], ms = Date.parse(a.utc);
           return '<a class="dl-notice' + (a.seen ? "" : " new") + (a.cat !== "open" && ms - CN.nowMs < 3 * DAY ? " urgent" : "") + '" href="#/c/' + encodeURIComponent(c.id) + '">' + BELL + "<span><b>" + esc(c.acronym + " " + c.year + " · " + label(a.type, a.cat)) + "</b><small>" +

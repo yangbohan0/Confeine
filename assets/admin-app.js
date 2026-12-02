@@ -9,7 +9,7 @@
       '<div class="nav-right"><a class="linkbtn small" href="/" target="_blank" rel="noopener">' + esc(L("打开网站 ↗", "Open the site ↗")) + "</a>" +
       '<button type="button" class="lang" id="lang">' + (CN.lang === "zh" ? "EN" : "中文") + "</button>" +
       (CN.me ? '<span class="small muted">' + esc(CN.me.email) + '</span><button type="button" class="linkbtn small" id="logout">' + esc(L("退出", "Sign out")) + "</button>" : "") + "</div></div>";
-    $("#lang").onclick = function () { CN.lang = CN.lang === "zh" ? "en" : "zh"; CN.store("confeine.lang", CN.lang); route(); };
+    $("#lang").onclick = function () { CN.ui = CN.lang = CN.lang === "zh" ? "en" : "zh"; CN.intl = false; CN.store("confeine.lang", CN.lang); route(); };
     var lo = $("#logout");
     if (lo) lo.onclick = function () { CN.api("POST", "/api/logout").then(function () { CN.me = null; route(); }); };
   }
@@ -27,7 +27,9 @@
   }
 
   function route() {
-    document.documentElement.lang = CN.lang === "zh" ? "zh-CN" : "en";
+    // The data center is in Chinese or English only (other site languages show it in English), always left to right.
+    CN.ui = CN.lang; CN.intl = false; CN.locale = CN.lang === "zh" ? "zh-CN" : "en";
+    document.documentElement.lang = CN.locale; document.documentElement.dir = "ltr";
     nav();
     var view = document.createElement("main");
     view.id = "view";

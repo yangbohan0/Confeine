@@ -113,7 +113,7 @@
     y = 500;
 
     // Numbers
-    var stats = [[ns.a, L("位导师", ns.a === 1 ? "Advisor" : "Advisors")], [ns.s, L("位同门", ns.s === 1 ? "Academic sibling" : "Academic siblings")], [ns.st, L("位学生", ns.st === 1 ? "Student" : "Students")]]
+    var stats = [[ns.a, (ns.a === 1 ? L("位导师", "Advisor") : L("位导师", "Advisors"))], [ns.s, (ns.s === 1 ? L("位同门", "Academic sibling") : L("位同门", "Academic siblings"))], [ns.st, (ns.st === 1 ? L("位学生", "Student") : L("位学生", "Students"))]]
       .filter(function (s) { return s[0] > 0; });
     if (stats.length) {
       var sy = y, cw = inner / stats.length;
@@ -163,7 +163,7 @@
     function moreLine(n) {
       if (n <= 0) return;
       var yy = y + 10;
-      op(function (c) { c.textAlign = "center"; c.fillStyle = t.muted; c.font = F(t, "italic 400", 24, true); c.fillText(L("还有 " + n + " 位，见完整谱系", "and " + n + " more in the full lineage"), CX, yy); });
+      op(function (c) { c.textAlign = "center"; c.fillStyle = t.muted; c.font = F(t, "italic 400", 24, true); c.fillText(L("还有 {n} 位，见完整谱系", "and {n} more in the full lineage", { n: n }), CX, yy); });
       y += 50;
     }
     var invited = function (p) { return p.placeholder ? L("尚未加入", "Not yet on Confeine") : ""; };
@@ -171,7 +171,7 @@
     // Advisors, joined to the scholar by thin lines
     var advBottoms = [];
     if (advisors.length) {
-      label(L("导师", ns.a === 1 ? "Advisor" : "Advisors"));
+      label((ns.a === 1 ? L("导师", "Advisor") : L("导师", "Advisors")));
       y += 14;
       advBottoms = people(advisors, Math.min(advisors.length, 4), 112, 30, function (p) { return invited(p) || p.institution || ""; });
       moreLine(ns.a - advisors.length);
@@ -199,7 +199,7 @@
     // Academic siblings: a line of names, like a book's dedication
     if (sibs.length) {
       y += 50;
-      label(L("同门", ns.s === 1 ? "Academic sibling" : "Academic siblings"));
+      label((ns.s === 1 ? L("同门", "Academic sibling") : L("同门", "Academic siblings")));
       var meas = document.createElement("canvas").getContext("2d"), lines = [[]], lw = 0, sep = "  ·  ";
       meas.font = F(t, "400", 28, true);
       var sepW = meas.measureText(sep).width;
@@ -231,7 +231,7 @@
       var spineTop = y - (sibs.length ? 0 : 20);
       y += 50;
       if (!sibs.length) vline(CX, spineTop, y - 34);
-      label(L("学生", ns.st === 1 ? "Student" : "Students"));
+      label((ns.st === 1 ? L("学生", "Student") : L("学生", "Students")));
       var groups = [], at = {};
       students.forEach(function (p) { var k = p.cohort || 0; if (!(k in at)) { at[k] = groups.length; groups.push({ cohort: k, people: [] }); } groups[at[k]].people.push(p); });
       groups.sort(function (a, b) { return (b.cohort || -1) - (a.cohort || -1); });
@@ -239,7 +239,7 @@
         if (gi) y += 26;
         var degs = g.people.map(function (p) { return p.degree; }), same = degs.every(function (d) { return d === degs[0]; });
         if (groups.length > 1 || g.cohort) {
-          var head = g.cohort ? L(g.cohort + " 级", "Class of " + g.cohort) + (same && degs[0] ? "  ·  " + degreeName(degs[0]) : "") : L("未填写届次", "Cohort not specified");
+          var head = g.cohort ? L("{cohort} 级", "Class of {cohort}", { cohort: g.cohort }) + (same && degs[0] ? "  ·  " + degreeName(degs[0]) : "") : L("未填写届次", "Cohort not specified");
           var yy = y + 8;
           op(function (c) { c.fillStyle = t.muted; c.font = F(t, "500", 17); c.textBaseline = "alphabetic"; spaced(c, caps(head), CX, yy, 3, "center"); });
           y += 38;
@@ -295,7 +295,8 @@
     c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillRect(-5, -5, 10, 10); c.restore();
   }
   function wrap(c, text, x, y, w, lh, maxLines) {
-    var words = CN.lang === "zh" ? text.split("") : text.split(" "), line = "", n = 0, joiner = CN.lang === "zh" ? "" : " ";
+    var noSpaces = CN.lang === "zh" || CN.ui === "ja" || CN.ui === "th"; // scripts written without spaces wrap anywhere
+    var words = noSpaces ? Array.from(text) : text.split(" "), line = "", n = 0, joiner = noSpaces ? "" : " ";
     for (var i = 0; i < words.length; i++) {
       var test = line ? line + joiner + words[i] : words[i];
       if (c.measureText(test).width > w && line) { c.fillText(line, x, y + n * lh); n++; line = words[i]; if (n >= maxLines) return; }
@@ -359,7 +360,7 @@
     function draw() {
       var canvas = render(data, theme, imgs, qr), url;
       try { url = canvas.toDataURL("image/jpeg", 0.92); } catch (e) { imgs = {}; canvas = render(data, theme, imgs, qr); url = canvas.toDataURL("image/jpeg", 0.92); } // a tainted avatar: draw initials instead
-      preview.innerHTML = '<img alt="' + esc(L(data.user.name + " 的学术谱系", "The academic lineage of " + data.user.name)) + '" src="' + url + '">';
+      preview.innerHTML = '<img alt="' + esc(L("{name} 的学术谱系", "The academic lineage of {name}", { name: data.user.name })) + '" src="' + url + '">';
       save.href = url;
       save.download = "confeine-" + (data.user.name || "tree").replace(/[\\/:*?"<>|\s]+/g, "-") + ".jpg";
       blob = null;
@@ -385,7 +386,7 @@
     shareBtn.addEventListener("click", function () {
       if (!blob) return;
       var file = new File([blob], save.download, { type: "image/jpeg" });
-      navigator.share({ files: [file], title: L(data.user.name + " 的学术谱系", "The academic lineage of " + data.user.name), text: link }).catch(function () {});
+      navigator.share({ files: [file], title: L("{name} 的学术谱系", "The academic lineage of {name}", { name: data.user.name }), text: link }).catch(function () {});
     });
     d.querySelector('[data-act="copy"]').addEventListener("click", function () {
       var done = function () { CN.toast(L("链接已复制", "Link copied")); };

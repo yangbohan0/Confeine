@@ -39,7 +39,7 @@
         var n = i + 1;
         return '<li class="' + (n < step ? "done" : n === step ? "on" : "") + '"' + (n === step ? ' aria-current="step"' : "") + "><span>" + (n < step ? "✓" : n) + "</span><b>" + esc(s) + "</b></li>";
       }).join("") + '</ol><button type="button" class="linkbtn wl-later" data-wl-later="1">' + esc(L("稍后再说", "Skip for now")) + "</button></div>" +
-      '<header class="wl-head"><p class="eyebrow">' + esc(L("第 " + step + " 步，共 4 步", "Step " + step + " of 4")) + "</p><h1>" + esc(title[0]) + '</h1><p class="muted">' + esc(title[1]) + "</p></header>" +
+      '<header class="wl-head"><p class="eyebrow">' + esc(L("第 {step} 步，共 4 步", "Step {step} of 4", { step: step })) + "</p><h1>" + esc(title[0]) + '</h1><p class="muted">' + esc(title[1]) + "</p></header>" +
       '<div class="wl-body" id="wl-body"><div class="boot small"><span class="boot-sun"></span></div></div>' +
       '<footer class="wl-foot">' + (step > 1 ? '<button type="button" class="btn ghost" data-wl-back="1">' + esc(L("上一步", "Back")) + "</button>" : "<span></span>") +
       '<span class="wl-note" id="wl-note"></span>' +
@@ -85,7 +85,7 @@
       var tiles = CN.data.fields.map(function (f) {
         var on = !!picked[f.id], c = counts[f.id];
         return '<button type="button" class="wl-field' + (on ? " on" : "") + '" data-wl-field="' + esc(f.id) + '" aria-pressed="' + on + '"><b>' + esc(CN.name(f)) + "</b>" +
-          (c ? "<small>" + esc(L(c + " 场即将召开", c + " upcoming")) + "</small>" : "<small>&nbsp;</small>") + '<i aria-hidden="true">' + (on ? "✓" : "+") + "</i></button>";
+          (c ? "<small>" + esc(L("{c} 场即将召开", "{c} upcoming", { c: c })) + "</small>" : "<small>&nbsp;</small>") + '<i aria-hidden="true">' + (on ? "✓" : "+") + "</i></button>";
       }).join("");
       var narrow = CN.data.fields.filter(function (f) { return picked[f.id] && f.subs.length; }).map(function (f) {
         var p = picked[f.id], subs = p.subs || {}, any = Object.keys(subs).length;
@@ -96,7 +96,7 @@
           }).join("") + "</div></div>";
       }).join("");
       $("#wl-body").innerHTML = orcidBox() + '<div class="wl-fields">' + tiles + "</div>" + narrow;
-      $("#wl-note").textContent = n ? L("已选择 " + n + " 个方向", n + (n === 1 ? " field selected" : " fields selected")) : L("尚未选择", "None selected");
+      $("#wl-note").textContent = n ? CN.Lp(n, "已选择 {n} 个方向", "{n} field selected", "{n} fields selected") : L("尚未选择", "None selected");
     }
     function total() { return list().length; }
     // No ORCID iD yet: one line to add it. It fills in empty profile details, imports publications and suggests fields.
@@ -151,7 +151,7 @@
       if (t) {
         var id = t.dataset.wlField;
         if (picked[id]) delete picked[id];
-        else if (total() >= MAX_FIELDS) { CN.toast(L("最多可选择 " + MAX_FIELDS + " 个方向", "You can select up to " + MAX_FIELDS + " fields"), "bad"); return; }
+        else if (total() >= MAX_FIELDS) { CN.toast(L("最多可选择 {MAX_FIELDS} 个方向", "You can select up to {MAX_FIELDS} fields", { MAX_FIELDS: MAX_FIELDS }), "bad"); return; }
         else picked[id] = {};
         render(); return;
       }
@@ -163,7 +163,7 @@
         else {
           p.subs = p.subs || {};
           if (p.subs[a[1]]) delete p.subs[a[1]];
-          else if (total() >= MAX_FIELDS && Object.keys(p.subs).length) { CN.toast(L("最多可选择 " + MAX_FIELDS + " 个方向", "You can select up to " + MAX_FIELDS + " fields"), "bad"); return; }
+          else if (total() >= MAX_FIELDS && Object.keys(p.subs).length) { CN.toast(L("最多可选择 {MAX_FIELDS} 个方向", "You can select up to {MAX_FIELDS} fields", { MAX_FIELDS: MAX_FIELDS }), "bad"); return; }
           else p.subs[a[1]] = true;
         }
         render();
@@ -192,7 +192,7 @@
       var mine = CN.myAttendance[c.id], dl = "";
       if (c._next) {
         var left = Math.floor((c._next.ms - CN.nowMs) / 864e5);
-        dl = '<span class="wl-dl' + (left < 14 ? " soon" : "") + '">' + esc(left <= 0 ? L("今天截稿", "Closes today") : L("截稿还剩 " + left + " 天", left + " days to deadline")) + "</span>";
+        dl = '<span class="wl-dl' + (left < 14 ? " soon" : "") + '">' + esc(left <= 0 ? L("今天截稿", "Closes today") : L("截稿还剩 {left} 天", "{left} days to deadline", { left: left })) + "</span>";
       }
       var label = mine === "going" ? L("✓ 会参加", "✓ Attending") : mine ? L("✓ 已关注", "✓ Following") : L("+ 关注", "+ Follow");
       return '<article class="wl-conf' + (mine ? " on" : "") + '"><a class="wl-cover" href="#/c/' + encodeURIComponent(c.id) + '" target="_blank" rel="noopener">' + CN.coverHtml(c) + "</a>" +
@@ -206,7 +206,7 @@
       $("#wl-body").innerHTML = items.length ? '<div class="wl-confs">' + items.map(card).join("") + "</div>" +
         '<p class="muted small center wl-more">' + esc(L("您也可以随时在会议列表中点击星标关注其他会议。", "You can follow other conferences at any time with the star in the conference list.")) + "</p>"
         : '<div class="empty"><h3>' + esc(L("您的方向暂无即将召开的会议", "No upcoming conferences in your fields yet")) + "</h3><p>" + esc(L("我们正在持续收录。新会议发布时将通知您。", "We are adding more all the time and will let you know when new ones are announced.")) + "</p></div>";
-      $("#wl-note").textContent = n ? L("已关注 " + n + " 场", n + " following") : L("建议关注两至三场", "We suggest two or three");
+      $("#wl-note").textContent = n ? L("已关注 {n} 场", "{n} following", { n: n }) : L("建议关注两至三场", "We suggest two or three");
       $("#wl-note").classList.toggle("ok", n >= 2);
     }
     CN.api("GET", "/api/me/recommended?limit=12").then(function (j) {
@@ -268,7 +268,7 @@
         ["pen", L("投稿辅导", "Submission support"), L("在会议页提交咨询，获取论文投稿方面的建议。", "Ask for advice on preparing your submission from the conference page."), conf || "/"],
       ]],
     ];
-    $("#wl-body").innerHTML = (c ? '<p class="wl-tour-note muted small">' + esc(L("会议相关功能将以您关注的 " + cname + " 为例打开。", "Conference tools will open with " + cname + ", which you follow, as an example.")) + "</p>" : "") +
+    $("#wl-body").innerHTML = (c ? '<p class="wl-tour-note muted small">' + esc(L("会议相关功能将以您关注的 {cname} 为例打开。", "Conference tools will open with {cname}, which you follow, as an example.", { cname: cname })) + "</p>" : "") +
       groups.map(function (g) {
         return '<section class="wl-tour"><h2>' + esc(g[0]) + '</h2><div class="wl-tour-grid">' + g[1].map(function (f) {
           return '<a class="wl-feat" href="#' + esc(f[3]) + '" data-wl-go="' + esc(f[3]) + '"><span class="wl-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + TI[f[0]] + "</svg></span>" +
@@ -314,7 +314,7 @@
         else if (!mine.length) html += '<section class="wl-group"><p class="muted">' + esc(L("您所在方向的学者注册后，将显示在“学者”页面。", "Scholars in your field will appear on the Scholars page as they join.")) + "</p></section>";
         $("#wl-body").innerHTML = html;
         var n = Object.keys(sent).length;
-        $("#wl-note").textContent = n ? L("已发送 " + n + " 个请求", n + (n === 1 ? " request sent" : " requests sent")) : "";
+        $("#wl-note").textContent = n ? CN.Lp(n, "已发送 {n} 个请求", "{n} request sent", "{n} requests sent") : "";
         var form = $("#wl-adv-form");
         if (form) form.addEventListener("submit", function (e) {
           e.preventDefault();

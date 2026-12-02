@@ -36,12 +36,12 @@
   function fmtDay(d) {
     if (!d) return "";
     var x = new Date(d.length === 10 ? d + "T00:00:00Z" : d);
-    return CN.lang === "zh" ? x.getUTCFullYear() + "年" + (x.getUTCMonth() + 1) + "月" + x.getUTCDate() + "日" : x.getUTCDate() + " " + CN.MON[x.getUTCMonth()] + " " + x.getUTCFullYear();
+    return CN.intl ? CN.dateStr(x, "ymd", true) : CN.lang === "zh" ? x.getUTCFullYear() + "年" + (x.getUTCMonth() + 1) + "月" + x.getUTCDate() + "日" : x.getUTCDate() + " " + CN.MON[x.getUTCMonth()] + " " + x.getUTCFullYear();
   }
   function when(t) {
     try {
       var o = { timeZone: t.tz || "UTC" };
-      var day = new Intl.DateTimeFormat(CN.lang === "zh" ? "zh-CN" : "en-GB", Object.assign({ weekday: "short", day: "numeric", month: "short" }, o)).format(new Date(t.start));
+      var day = new Intl.DateTimeFormat(CN.dateLocale(), Object.assign({ weekday: "short", day: "numeric", month: "short" }, o)).format(new Date(t.start));
       var hm = function (s) { return new Intl.DateTimeFormat("en-GB", Object.assign({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, o)).format(new Date(s)); };
       return day + " " + hm(t.start) + "–" + hm(t.end);
     } catch (e) { return ""; }
@@ -174,8 +174,7 @@
       d.className = "report-dialog rec-dialog prog-review";
       function draw() {
         d.innerHTML = '<form method="dialog" class="report-form"><h2>' + esc(L("核对识别结果", "Check what was read")) + '</h2><p class="muted small">' +
-          esc(L("共识别 " + rows.length + " 项。请对照纸质日程核对时间、题目和会场，修改或删除有误的行。时间为会议当地时间（" + j.tz + "）。",
-            rows.length + " items were read. Please check the times, titles and rooms against the printed programme, and correct or remove any row. Times are in the conference's local time (" + j.tz + ").")) +
+          esc(L("共识别 {rows} 项。请对照纸质日程核对时间、题目和会场，修改或删除有误的行。时间为会议当地时间（{tz}）。", "{rows} items were read. Please check the times, titles and rooms against the printed programme, and correct or remove any row. Times are in the conference's local time ({tz}).", { rows: rows.length, tz: j.tz })) +
           '</p><div class="prog-rows"><table><thead><tr><th>' + esc(L("开始", "Start")) + "</th><th>" + esc(L("结束", "End")) + "</th><th>" + esc(L("题目", "Title")) + "</th><th>" + esc(L("报告人", "Speakers")) + "</th><th>" +
           esc(L("会场", "Room")) + "</th><th>" + esc(L("类型", "Type")) + "</th><th></th></tr></thead><tbody>" + rows.map(function (r, i) {
             return '<tr data-i="' + i + '"><td><input type="datetime-local" data-k="start" value="' + esc(r.start) + '"></td><td><input type="datetime-local" data-k="end" value="' + esc(r.end) + '"></td>' +
@@ -194,9 +193,9 @@
       d.addEventListener("close", function () {
         if (d.returnValue === "publish" && rows.length) {
           CN.api("POST", "/api/conferences/" + encodeURIComponent(c.id) + "/programme/contribute", { tz: j.tz, rows: rows }).then(function (r) {
-            CN.toast(L("已发布 " + r.added + " 项日程，感谢您的整理", r.added + " items published. Thank you for transcribing the programme."));
+            CN.toast(L("已发布 {added} 项日程，感谢您的整理", "{added} items published. Thank you for transcribing the programme.", { added: r.added }));
             T.load().then(reload);
-          }).catch(function (err) { CN.toast(CN.errText(err) + (err.info && err.info.row ? " (" + L("第 " + err.info.row + " 行", "row " + err.info.row) + ")" : ""), "bad"); });
+          }).catch(function (err) { CN.toast(CN.errText(err) + (err.info && err.info.row ? " (" + L("第 {row} 行", "row {row}", { row: err.info.row }) + ")" : ""), "bad"); });
         }
         d.remove();
       });
@@ -281,7 +280,7 @@
         "</section></aside></div>";
     }
     function uploadDoc(file) {
-      var t = CN.toast(L("正在上传" + (data.ai ? "并识别…" : "…"), "Uploading" + (data.ai ? " and reading…" : "…")));
+      var t = CN.toast((data.ai ? L("正在上传并识别…", "Uploading and reading…") : L("正在上传…", "Uploading…")));
       CN.api("POST", "/api/records/" + encodeURIComponent(c.id) + "/files?name=" + encodeURIComponent(file.name), undefined, file).then(function (j) {
         if (j.ai_error) CN.toast(L("已上传，未能自动识别，请手动填写金额", "Uploaded. The details could not be read; please enter them manually."));
         else CN.toast(j.file.read_by_ai ? L("已上传并识别，请核对金额与日期", "Uploaded and read. Please check the amount and date.") : L("已上传", "Uploaded"));
@@ -371,10 +370,10 @@
       var list = j.conferences;
       $("#rec-list").innerHTML = list.length ? '<ul class="rec-confs">' + list.map(function (r) {
         var c = CN.remember([r.conf])[0];
-        var bits = [r.talks ? L(r.talks + " 个报告", r.talks + " talk" + (r.talks > 1 ? "s" : "")) : "", r.files ? L(r.files + " 份文件", r.files + " document" + (r.files > 1 ? "s" : "")) : "",
-          r.notes ? L(r.notes + " 条笔记", r.notes + " note" + (r.notes > 1 ? "s" : "")) : ""].filter(Boolean);
+        var bits = [r.talks ? CN.Lp(r.talks, "{n} 个报告", "{n} talk", "{n} talks") : "", r.files ? CN.Lp(r.files, "{n} 份文件", "{n} document", "{n} documents") : "",
+          r.notes ? CN.Lp(r.notes, "{n} 条笔记", "{n} note", "{n} notes") : ""].filter(Boolean);
         return '<li><a href="#/c/' + encodeURIComponent(c.id) + '?tab=record">' + CN.coverHtml(c, "mini") + "<span><b>" + esc(c.acronym + " " + c.year) + "</b><small>" + esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</small></span>" +
-          '<span class="rec-counts">' + esc(bits.join(" · ") || L("尚无记录", "Nothing recorded yet")) + (r.follow_ups ? '<em>' + esc(L(r.follow_ups + " 项待跟进", r.follow_ups + " to follow up")) + "</em>" : "") + "</span></a></li>";
+          '<span class="rec-counts">' + esc(bits.join(" · ") || L("尚无记录", "Nothing recorded yet")) + (r.follow_ups ? '<em>' + esc(L("{follow_ups} 项待跟进", "{follow_ups} to follow up", { follow_ups: r.follow_ups })) + "</em>" : "") + "</span></a></li>";
       }).join("") + "</ul>" : '<div class="empty"><h3>' + esc(L("暂无参会档案", "No conference records yet")) + "</h3><p>" +
         esc(L("在会议页选择“我会参加”后，即可在“我的档案”中保存文件和笔记。", "Once you mark “I will attend” on a conference page, you can keep documents and notes under “My record”.")) + "</p></div>";
     }).catch(function (e) { $("#rec-list").innerHTML = '<p class="muted">' + esc(CN.errText(e)) + "</p>"; });
