@@ -29,6 +29,8 @@ const { createDeadlines, LEADS: CFP_LEADS, CATS: CFP_CATS, parseLead, category: 
 const { registerForum } = require("./forum");
 const recordsMod = require("./records");
 const industryMod = require("./industry");
+const consultMod = require("./consult");
+const { createStripe } = require("./payments");
 const { createAi } = require("./ai");
 
 const ROOT = path.join(__dirname, "..");
@@ -1227,6 +1229,8 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       forum: forum.unreadCount(userId),
       // Collaboration proposals from verified organisations, waiting for my answer.
       collab: industry.pendingFor(userId),
+      // Paid consultations waiting for me: requests to answer or start, payments to make, completions to confirm.
+      consult: consult ? consult.pendingFor(userId) : 0,
     };
   }
   // Tell someone's open pages (badge) and phones about something new for them.
@@ -2180,7 +2184,13 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   if (opts.recordsTimer !== false) setInterval(() => { try { records.tick(); } catch (e) { console.error("[records]", e); } }, 3600e3).unref();
   /* ---------- industry collaboration: verified, paying organisations and scholars who opt in (server/industry.js) ---------- */
   const industry = industryMod.install({ route, q, json, str, url, HttpError, limit, screen, publicUser, USER_COLS, nudge, readBody, dataDir, blockedSet,
-    dmRoom, postMessage, isDay, clock: opts.clock });
+    dmRoom, postMessage, isDay, clock: opts.clock, extraContact: (a, b) => (consult ? consult.hasBooking(a, b) : false) });
+  /* ---------- paid expert consultations with payment protection (server/consult.js, server/payments.js) ---------- */
+  let consult = null;
+  consult = consultMod.install({ route, q, json, str, HttpError, limit, screen, publicUser, USER_COLS, nudge, readBody, blockedSet, dmRoom, postMessage,
+    sendMail, siteBase: (req) => siteBase(req), publicUrl: opts.publicUrl || process.env.PUBLIC_URL, payments: opts.payments || createStripe(), clock: opts.clock,
+    isOrg: (id) => industry.isOrg(id), config: opts.consultConfig });
+  if (opts.consultTimer !== false) setInterval(() => { consult.tick().catch((e) => console.error("[consult]", e)); }, 3600e3).unref();
 
   function postMessage(room, userId, body, system) {
     const r = q("INSERT INTO messages (room, user_id, body) VALUES (?, ?, ?)").run(room, userId, body);
@@ -2539,13 +2549,16 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
         res.end(req.method === "HEAD" ? undefined : body);
         return;
       }
+      // Short link to an expert's booking page, for email signatures: /x/<slug>.
+      const xm = /^\/x\/([a-z0-9-]{3,40})\/?$/.exec(u.pathname);
+      if (xm && (req.method === "GET" || req.method === "HEAD")) { res.writeHead(302, { Location: "/#/expert/" + xm[1], "Cache-Control": "no-cache" }); res.end(); return; }
       if (!u.pathname.startsWith("/api/")) {
         if (req.method !== "GET" && req.method !== "HEAD") throw new HttpError(405, "method_not_allowed");
         return serveStatic(req, res, u.pathname);
       }
       // Mutating requests must carry this header; browsers refuse to add it cross-site without CORS.
       // The unsubscribe link is the exception: mail apps post to it directly (RFC 8058) and its secret token protects it.
-      if (req.method !== "GET" && req.headers["x-confeine"] !== "1" && u.pathname !== "/api/email/unsubscribe") throw new HttpError(403, "missing_header");
+      if (req.method !== "GET" && req.headers["x-confeine"] !== "1" && u.pathname !== "/api/email/unsubscribe" && u.pathname !== "/api/pay/stripe/webhook") throw new HttpError(403, "missing_header");
       const r = routes.find((x) => x.method === req.method && x.re.test(u.pathname));
       if (!r) throw new HttpError(404, "not_found");
       const ctx = { user: sessionUser(req, u) };
@@ -2565,7 +2578,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
   }
 
   const server = http.createServer((req, res) => { handle(req, res); });
-  return { server, db, organizers, hashPassword, dmRoom, postMessage, join, flushEmails: (t) => notifier.flush(t), runDeadlines: (t) => deadlines.run(t), onsiteTick: (t) => onsite.tick(t), recordsTick: (t) => records.tick(t), liveCardToken: (id, t) => onsite.liveToken(id, t) };
+  return { server, db, organizers, hashPassword, dmRoom, postMessage, join, flushEmails: (t) => notifier.flush(t), runDeadlines: (t) => deadlines.run(t), onsiteTick: (t) => onsite.tick(t), recordsTick: (t) => records.tick(t), consultTick: (t) => consult.tick(t), liveCardToken: (id, t) => onsite.liveToken(id, t) };
 }
 
 module.exports = { createApp };
