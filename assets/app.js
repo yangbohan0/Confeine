@@ -81,10 +81,7 @@
     var r = currentRoute().name;
     function link(href, name, label, extra) { return '<a href="' + href + '" class="' + (r === name ? "on" : "") + '">' + esc(label) + (extra || "") + "</a>"; }
     $("#nav").innerHTML =
-      '<div class="wrap nav-row"><a class="brand" href="#/"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linejoin="round">' +
-      '<path d="M11 10 17.06 13.5 17.06 20.5 11 24 4.94 20.5 4.94 13.5Z"/><path d="M17.06 13.5 23.72 11.34 27.83 17 23.72 22.66 17.06 20.5"/></g>' +
-      '<circle cx="11" cy="10" r="3.1" fill="var(--sun)"/><circle cx="27.83" cy="17" r="2.3" fill="var(--sun)"/></svg>' +
-      '<span class="brand-name">Confeine</span></a>' +
+      '<div class="wrap nav-row"><a class="brand" href="#/" aria-label="Confeine">' + CN.brandMark + CN.brandWord + '</a>' +
       '<nav class="nav-links">' + link("#/", "home", L("会议", "Conferences")) + link("#/deadlines", "deadlines", L("截稿日历", "Deadlines")) + link("#/scholars", "scholars", L("学者", "Scholars")) +
       link("#/rank", "rank", L("排行榜", "Leaderboard")) +
       (CN.me ? link("#/messages", "messages", L("消息", "Messages"), '<span class="badge" id="nav-unread" hidden></span>') : "") +

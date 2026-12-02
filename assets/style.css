@@ -82,10 +82,10 @@ h1, h2, h3 { text-wrap: balance; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: rgba(255, 255, 255, 0.92); }
 .nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: rgba(255, 255, 255, 0.92); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
 .nav-row { display: flex; align-items: center; gap: 22px; height: 62px; }
-.brand { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.brand { display: flex; align-items: center; gap: 9px; color: var(--ink); }
 .brand:hover { text-decoration: none; }
-.brand-mark { width: 30px; height: 30px; }
-.brand-name { font: 700 1.2rem/1 var(--serif); letter-spacing: 0.02em; }
+.brand-mark { width: 34px; height: 26px; flex: none; }
+.brand-word { height: 17px; width: auto; aspect-ratio: 3672 / 720; flex: none; margin-top: 1px; }
 .nav-links { display: flex; gap: 4px; }
 .nav-links a { position: relative; padding: 8px 12px; border-radius: 999px; color: var(--muted); font-weight: 500; }
 .nav-links a:hover { color: var(--ink); background: var(--tint); text-decoration: none; }
@@ -520,7 +520,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @media (max-width: 640px) {
   .nav-row { gap: 10px; height: auto; min-height: 58px; flex-wrap: wrap; padding-block: 8px; }
   .nav-links { order: 3; width: 100%; overflow-x: auto; }
-  .brand-name { font-size: 1.05rem; }
+  .brand-mark { width: 30px; height: 23px; }
+  .brand-word { height: 15px; }
   .hero h1 { font-size: 2rem; }
   .hero-search { border-radius: 16px; flex-direction: column; }
   .hero-search input { height: 42px; }
@@ -608,7 +609,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /* ---------- data center page (admin.html) ---------- */
 .console { background: var(--tint); }
 .console-nav { background: var(--ink); border-bottom: 0; }
-.console-nav .brand, .console-nav .brand-name { color: #fff; }
+.console-nav .brand { color: #fff; }
 .console-nav .nav-right .muted, .console-nav .linkbtn { color: #c9d6ea; }
 .console-nav .lang { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.3); }
 .console-tag { margin-left: 6px; padding: 3px 9px; border-radius: 6px; background: var(--sun); color: #2b1d00; font-size: 12px; font-weight: 700; }
