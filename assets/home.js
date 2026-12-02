@@ -310,8 +310,8 @@
     view.innerHTML =
       '<section class="hero"><div class="sunrays" aria-hidden="true"></div><div class="wrap hero-grid">' +
       '<div class="hero-copy"><p class="eyebrow">' + esc(L("正在进行 · ", "In session · ") + (CN.lang === "zh" ? d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日" : CN.MON[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear())) + "</p>" +
-      "<h1>" + L("汇聚全球学术会议，<br>连接每一位同行", "The world's academic conferences,<br>and the people attending them") + "</h1>" +
-      '<p class="lede">' + esc(L("一站式查询全球学术会议。了解值得参加的会议及参会学者，并与研究方向相近的同行结伴前往。", "Academic conferences worldwide in one place. Identify the meetings worth attending, see which scholars will be there, and travel with colleagues in your field.")) + "</p>" +
+      "<h1>" + L("让思想相遇，<br>让学术连接。", "Where great minds meet.") + "</h1>" +
+      '<p class="lede">' + esc(L("面向全球学术群体的社交网络。一站式查询全球学术会议，了解值得参加的会议及参会学者，并与研究方向相近的同行结伴前往。", "The social network for the global academic community. Find the conferences worth attending, see which scholars will be there, and travel with colleagues in your field.")) + "</p>" +
       '<form class="hero-search" id="hero-search" role="search"><input id="f-q" type="search" autocomplete="off" placeholder="' + esc(L("搜索会议、城市或领域，如 CVPR、东京、网络安全", "Search by conference, city or field, e.g. CVPR, Tokyo, security")) + '">' +
       '<button class="btn sun" type="submit">' + esc(L("搜索", "Search")) + "</button></form>" +
       '<div class="hero-stats">' + heroStats() + "</div></div>" +
