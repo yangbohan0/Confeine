@@ -1,6 +1,6 @@
 /* Paid expert consultations (server/consult.js).
    #/expert/<slug>       an expert's public booking page (short link /x/<slug>); three page styles: profile, menu, letter
-   #/consulting          the expert's own area: introduction, set-up (?setup=1, layout ?layout=steps|single), requests, records
+   #/consulting          the expert's own area: introduction, set-up in four steps (?setup=1&step=0..3), requests, records
    #/consults            bookings I made as a client; #/consults/<id> one booking (?doc=invoice | ?doc=record prints a document) */
 (function () {
   "use strict";
@@ -240,7 +240,7 @@
       }).catch(function (e) { failed(view, e); });
     }
     function route() {
-      if (query.get("setup") || (st.ex && st.ex.status === "draft" && query.get("setup") !== "0" && !query.get("intro"))) return setup(query.get("layout") === "single" ? "single" : "steps", +(query.get("step") || 0));
+      if (query.get("setup") || (st.ex && st.ex.status === "draft" && query.get("setup") !== "0" && !query.get("intro"))) return setup(+(query.get("step") || 0));
       if (!st.ex) return intro();
       dashboard();
     }
@@ -259,8 +259,8 @@
         '<section class="panel"><h2>' + esc(L("平台服务费：金额越高，费率越低", "Platform fee: the larger the project, the lower the rate")) + '</h2><p class="muted small">' + esc(L("按金额分段计算，类似累进税率的反向。服务费已包含支付手续费，开通和展示均免费。", "Charged in bands, so the effective rate falls smoothly as the amount grows. The fee includes card processing; listing is free.")) + "</p>" + feeTable(st.cfg) + "</section></div>";
     }
 
-    /* ---------- set-up: two layouts (steps, or one page with a live preview) ---------- */
-    function setup(layout, step) {
+    /* ---------- set-up in four steps ---------- */
+    function setup(step) {
       var ex = st.ex || { headline: "", expertise: "", languages: "", response_days: 3, currency: "USD", page_style: "profile", slug: st.slug, services: [], missing: ["profile", "services", "terms"], payouts: {}, status: "draft" };
       var svcs = ex.services.length ? ex.services.map(function (s) { return Object.assign({}, s); }) : [{ kind: "hourly", title: L("专家咨询通话", "Advisory call"), description: "", price: null, max_hours: 4 }];
       var cfg = st.cfg;
@@ -309,12 +309,6 @@
           }).join("") + "</div></section>";
       }
       var secs = [sProfile, sServices, sTerms, sPayout];
-      function preview() {
-        var name = CN.me.name, hl = (view.querySelector('[name="headline"]') || {}).value || ex.headline;
-        return '<div class="cx-preview"><p class="cx-prev-tag">' + esc(L("预约页预览", "Booking page preview")) + '</p><div class="cx-prev-card">' + CN.avatar(CN.me, 48) + "<b>" + esc(name) + "</b><small>" + esc([CN.me.title, CN.me.institution].filter(Boolean).join(" · ")) + "</small>" +
-          '<p class="cx-prev-hl">' + esc(hl || L("（一句话介绍）", "(headline)")) + '</p><ul>' + svcs.filter(function (s) { return s.title; }).map(function (s) { return "<li><span>" + esc(s.title) + "</span><em>" + esc(s.price != null || s.kind === "quote" ? priceLabel(s, cur()) : "—") + "</em></li>"; }).join("") + "</ul>" +
-          '<span class="btn sun small block">' + esc(L("提交咨询申请", "Request a consultation")) + '</span></div><p class="muted small"><code>' + esc(location.host + "/x/" + ((view.querySelector('[name="slug"]') || {}).value || ex.slug)) + "</code></p></div>";
-      }
       function readSvcs() {
         view.querySelectorAll(".cx-svc-edit").forEach(function (row) {
           var s = svcs[+row.dataset.i]; if (!s) return;
@@ -330,15 +324,9 @@
           esc(L("可随时修改或暂停。完成后，企业即可通过您的预约页提交申请。", "You can change or pause it at any time. Once published, companies can send requests from your booking page.")) + "</p></div>";
       }
       function draw() {
-        if (layout === "single") {
-          view.innerHTML = '<div class="wrap page cx-setup single">' + head() + '<div class="cx-single"><div class="cx-single-form">' + secs.map(function (f) { return f(); }).join("") +
-            '<div class="row-actions"><button type="button" class="btn sun" id="cx-publish">' + esc(L("保存并发布", "Save and publish")) + '</button><button type="button" class="btn ghost" id="cx-save">' + esc(L("保存草稿", "Save draft")) + "</button></div></div>" +
-            '<aside class="cx-single-side" id="cx-prev">' + preview() + "</aside></div></div>";
-        } else {
-          view.innerHTML = '<div class="wrap page cx-setup steps">' + head() + '<ol class="cx-stepper">' + STEPS.map(function (t, i) { return '<li class="' + (i === step ? "on" : i < step ? "done" : "") + '"><button type="button" data-step="' + i + '"><span>' + (i + 1) + "</span>" + esc(t) + "</button></li>"; }).join("") + "</ol>" +
-            '<div class="cx-step-body panel">' + secs[step]() + '<div class="row-actions cx-step-nav">' + (step ? '<button type="button" class="btn ghost" data-step="' + (step - 1) + '">' + esc(L("上一步", "Back")) + "</button>" : "") +
-            (step < 3 ? '<button type="button" class="btn" id="cx-next">' + esc(L("保存，下一步", "Save and continue")) + "</button>" : '<button type="button" class="btn sun" id="cx-publish">' + esc(L("发布预约页", "Publish booking page")) + "</button>") + "</div></div></div>";
-        }
+        view.innerHTML = '<div class="wrap page cx-setup steps">' + head() + '<ol class="cx-stepper">' + STEPS.map(function (t, i) { return '<li class="' + (i === step ? "on" : i < step ? "done" : "") + '"><button type="button" data-step="' + i + '"><span>' + (i + 1) + "</span>" + esc(t) + "</button></li>"; }).join("") + "</ol>" +
+          '<div class="cx-step-body panel">' + secs[step]() + '<div class="row-actions cx-step-nav">' + (step ? '<button type="button" class="btn ghost" data-step="' + (step - 1) + '">' + esc(L("上一步", "Back")) + "</button>" : "") +
+          (step < 3 ? '<button type="button" class="btn" id="cx-next">' + esc(L("保存，下一步", "Save and continue")) + "</button>" : '<button type="button" class="btn sun" id="cx-publish">' + esc(L("发布预约页", "Publish booking page")) + "</button>") + "</div></div></div>";
       }
       function saveSection(i) {
         if (i === 0) {
@@ -358,10 +346,7 @@
         var sel = view.querySelector('[name="page_style"]:checked');
         return sel ? CN.api("PUT", "/api/me/expert", { page_style: sel.value }).then(function (j) { st.ex = ex = j.expert; }) : Promise.resolve();
       }
-      function saveAll() {
-        if (layout !== "single") return saveSection(step);
-        return saveSection(0).then(function () { return saveSection(1); }).then(function () { return saveSection(2); }).then(function () { return saveSection(3); });
-      }
+      function saveAll() { return saveSection(step); }
       function publish() {
         saveAll().then(function () { return CN.api("POST", "/api/me/expert/status", { status: "active" }); }).then(function (j) {
           st.ex = j.expert; CN.toast(L("预约页已发布", "Your booking page is live")); location.hash = "#/consulting";
@@ -370,13 +355,19 @@
       draw();
       view.onclick = function (e) {
         var s = e.target.closest("[data-step]");
-        if (s) { readSvcs(); step = +s.dataset.step; draw(); return; }
+        if (s) {
+          // Moving forward saves this step first; going back keeps what was typed for the services.
+          var to = +s.dataset.step;
+          readSvcs();
+          if (to <= step) { step = to; draw(); return; }
+          saveSection(step).then(function () { step = to; draw(); window.scrollTo(0, 0); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+          return;
+        }
         if (e.target.closest("#cx-next")) { saveSection(step).then(function () { step++; draw(); window.scrollTo(0, 0); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); }); return; }
         if (e.target.closest("#cx-add")) { readSvcs(); if (svcs.length < 8) svcs.push({ kind: "fixed", title: "", description: "", price: null, max_hours: 4 }); draw(); return; }
         var del = e.target.closest("[data-del]");
         if (del) { readSvcs(); svcs.splice(+del.dataset.del, 1); draw(); return; }
         if (e.target.closest("#cx-publish")) { publish(); return; }
-        if (e.target.closest("#cx-save")) { saveAll().then(function () { CN.toast(L("已保存", "Saved")); }).catch(function (err) { CN.toast(CN.errText(err), "bad"); }); return; }
         if (e.target.closest("#cx-payout")) {
           CN.api("POST", "/api/me/expert/payouts").then(function (j) { if (j.url) location.href = j.url; else CN.toast(L("在线收款尚未开通，我们将通过邮件与您联系", "Online payouts are not available yet; we will contact you by email")); })
             .catch(function (err) { CN.toast(CN.errText(err), "bad"); });
@@ -389,7 +380,6 @@
           var row = e.target.closest(".cx-svc-edit");
           if (row) { var tmp = document.createElement("div"); tmp.innerHTML = svcRow(svcs[+row.dataset.i], +row.dataset.i); row.querySelector(".cx-net").innerHTML = tmp.querySelector(".cx-net").innerHTML; }
         }
-        var pv = $("#cx-prev"); if (pv) pv.innerHTML = preview();
       };
     }
 
