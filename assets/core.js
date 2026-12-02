@@ -247,6 +247,8 @@
     wrong_credentials: ["邮箱或密码错误", "Incorrect email or password"],
     weak_password: ["密码至少需要 8 位", "Passwords must contain at least 8 characters"],
     invalid_email: ["邮箱格式不正确", "Please enter a valid email address"],
+    missing_feedback: ["请填写反馈内容", "Please write your message"],
+    too_long_message: ["内容过长，请精简后再发送", "The message is too long. Please shorten it and try again."],
     missing_name: ["请填写姓名", "Please enter your name"],
     missing_consent: ["请勾选同意通过邮件联系", "Please confirm that we may contact you by email"],
     missing_message: ["请至少选择一项服务，或填写补充说明", "Please select at least one service or add a short description"],

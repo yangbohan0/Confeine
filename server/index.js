@@ -29,6 +29,7 @@ const organizersMod = require("./organizers");
 const { createDeadlines, LEADS: CFP_LEADS, CATS: CFP_CATS, parseLead, category: dlCategory } = require("./deadlines");
 const { registerForum } = require("./forum");
 const recordsMod = require("./records");
+const feedbackMod = require("./feedback");
 const industryMod = require("./industry");
 const consultMod = require("./consult");
 const { createStripe } = require("./payments");
@@ -447,7 +448,9 @@ function createApp(opts = {}) {
   const routes = [];
   const route = (method, pattern, handler, auth) => routes.push({ method, re: new RegExp("^" + pattern + "$"), handler, auth });
 
-  route("GET", "/api/config", () => ({ imageProxy, features: features.flags() }));
+  // contact: the public contact address on the About page (CONTACT_EMAIL); empty until Alex sets one, then only the form shows.
+  const contactEmail = String(opts.contactEmail != null ? opts.contactEmail : process.env.CONTACT_EMAIL || "").trim();
+  route("GET", "/api/config", () => ({ imageProxy, features: features.flags(), contact: contactEmail }));
 
   route("POST", "/api/register", async (req, res) => {
     limit(req, "register", 10, 3600e3);
@@ -1541,6 +1544,9 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
     })).catch((e) => console.error("[coaching mail]", e.message));
     return { ok: true, id: Number(r.lastInsertRowid) };
   });
+  /* ---------------- feedback and problem reports from anyone (server/feedback.js) ---------------- */
+  const feedback = feedbackMod.install({ route, q, db, str, HttpError, limit, screen, readBody, dataDir, sendMail, adminEmails, userById,
+    requireAdmin: (ctx) => requireAdmin(ctx), publicUrl: opts.publicUrl || process.env.PUBLIC_URL, inbox: opts.feedbackEmail });
   route("GET", "/api/admin/coaching", (req, res, ctx, m, query) => {
     requireAdmin(ctx);
     const status = COACH_STATUS.includes(query.get("status")) ? query.get("status") : null;
@@ -1581,6 +1587,7 @@ button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#e25
       sources: one("SELECT COUNT(*) n FROM sources WHERE active = 1").n, discoverLastRun: discoverState.lastRun,
       reports: one("SELECT COUNT(*) n FROM reports WHERE status = 'open'").n,
       coaching: one("SELECT COUNT(*) n FROM coaching_requests WHERE status = 'new'").n,
+      feedback: feedback.newCount(),
       claims: one("SELECT COUNT(*) n FROM talk_claims WHERE status = 'pending'").n + one("SELECT COUNT(*) n FROM programme_contribs WHERE status = 'pending'").n,
       orgs: one("SELECT COUNT(*) n FROM orgs WHERE status = 'pending'").n,
     };

@@ -28,10 +28,10 @@
   var phoneMq = window.matchMedia ? window.matchMedia("(max-width: 640px)") : null;
   CN.phoneWeb = function () { return !CN.APP && !!(phoneMq && phoneMq.matches); };
   var WEB_TAB_OF = { home: "conferences", conf: "conferences", discuss: "conferences", topic: "conferences", rank: "scholars", deadlines: "deadlines",
-    scholars: "scholars", tree: "scholars", suggest: "scholars", messages: "messages", friends: "me", card: "me", me: "me", login: "me", register: "me", welcome: "me" };
+    scholars: "scholars", tree: "scholars", suggest: "scholars", messages: "messages", friends: "me", card: "me", me: "me", login: "me", register: "me", welcome: "me", about: "me", feedback: "me" };
   // Which tab a page belongs to.
   var TAB_OF = { today: "today", deadlines: "deadlines", home: "home", conf: "home", scholars: "home", rank: "home", discuss: "home", topic: "home",
-    messages: "messages", friends: "me", card: "me", me: "me", tree: "me", suggest: "me", record: "me", login: "me", register: "me", welcome: "me" };
+    messages: "messages", friends: "me", card: "me", me: "me", tree: "me", suggest: "me", record: "me", login: "me", register: "me", welcome: "me", about: "me", feedback: "me", support: "me" };
   function renderTabbar(current) {
     document.body.classList.add("in-app");
     var bar = $("#tabbar");
@@ -118,7 +118,7 @@
       "<p>" + esc(L("会议数据：", "Conference data: ")) + '<a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener">CCF Deadlines</a> (MIT), <a href="https://inspirehep.net/conferences" target="_blank" rel="noopener">INSPIRE-HEP</a> (CC0)' +
       esc(L("，每周更新" + (gen ? "，最近 " + gen : ""), ", updated weekly" + (gen ? ", last " + gen : ""))) + " · " + esc(L("学术指标：", "Metrics: ")) +
       '<a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> · <a href="#/organizers">' + esc(L("主办方登记会议", "For organizers")) + '</a>' + (CN.feature("enterprise") ? ' · <a href="#/industry">' + esc(L("企业与机构合作", "For industry")) + '</a> · <a href="#/consulting">' + esc(L("学者付费咨询", "Paid consultations")) + "</a>" : "") + "</p>" +
-      '<p><a href="#/terms">' + esc(L("用户协议", "Terms of Use")) + '</a> · <a href="#/privacy">' + esc(L("隐私政策", "Privacy Policy")) + '</a> · <a href="#/support">' + esc(L("帮助与支持", "Help and support")) + "</a></p></div>";
+      '<p><a href="#/about">' + esc(L("关于我们", "About")) + '</a> · <a href="#/feedback">' + esc(L("意见反馈", "Send feedback")) + '</a> · <a href="#/support">' + esc(L("帮助与支持", "Help and support")) + '</a> · <a href="#/terms">' + esc(L("用户协议", "Terms of Use")) + '</a> · <a href="#/privacy">' + esc(L("隐私政策", "Privacy Policy")) + "</a></p></div>";
   }
 
   var ENTERPRISE_PAGES = { collab: 1, org: 1, industry: 1, expert: 1, consulting: 1, consults: 1 };
@@ -129,7 +129,7 @@
     var query = new URLSearchParams(qs.split("#")[0]);
     var parts = path.split("/").filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
     var name = parts[0] || "home", arg = parts.slice(1).join("/");
-    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", organizers: "organizers", terms: "terms", privacy: "privacy", support: "support", friends: "friends", join: "join", tree: "tree", suggest: "suggest", deadlines: "deadlines", discuss: "discuss", topic: "topic", card: "card", today: "today", record: "record", welcome: "welcome", records: "records", collab: "collab", org: "org", industry: "industry", expert: "expert", consulting: "consulting", consults: "consults" };
+    var map = { home: "home", c: "conf", scholars: "scholars", rank: "rank", u: "user", me: "me", messages: "messages", login: "login", register: "register", submit: "submit", organizers: "organizers", terms: "terms", privacy: "privacy", support: "support", about: "about", feedback: "feedback", friends: "friends", join: "join", tree: "tree", suggest: "suggest", deadlines: "deadlines", discuss: "discuss", topic: "topic", card: "card", today: "today", record: "record", welcome: "welcome", records: "records", collab: "collab", org: "org", industry: "industry", expert: "expert", consulting: "consulting", consults: "consults" };
     var n = map[name] || "missing";
     if (ENTERPRISE_PAGES[n] && !CN.feature("enterprise")) n = "missing"; // not open yet: same page as any unknown address
     return { name: n, arg: arg, query: query, path: path };
