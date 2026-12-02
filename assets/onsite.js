@@ -389,7 +389,7 @@
   function loadQr() {
     return new Promise(function (ok, bad) {
       if (window.qrcode) return ok();
-      var s = document.createElement("script"); s.src = "assets/qrcode.js"; s.onload = ok; s.onerror = bad; document.head.appendChild(s);
+      var s = document.createElement("script"); s.src = (CN.APP ? "" : "/") + "assets/qrcode.js"; s.onload = ok; s.onerror = bad; document.head.appendChild(s);
     });
   }
   function qrSvg(text) {

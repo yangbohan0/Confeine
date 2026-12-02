@@ -122,12 +122,14 @@
       "<p>" + esc(L("会议数据：", "Conference data: ")) + '<a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener">CCF Deadlines</a> (MIT), <a href="https://inspirehep.net/conferences" target="_blank" rel="noopener">INSPIRE-HEP</a> (CC0)' +
       esc((gen ? L("，每周更新，最近 {date}", ", updated weekly, last {date}", { date: gen }) : L("，每周更新", ", updated weekly"))) + " · " + esc(L("学术指标：", "Metrics: ")) +
       '<a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> · <a href="#/organizers">' + esc(L("主办方登记会议", "For organizers")) + '</a>' + (CN.feature("enterprise") ? ' · <a href="#/industry">' + esc(L("企业与机构合作", "For industry")) + '</a> · <a href="#/consulting">' + esc(L("学者付费咨询", "Paid consultations")) + "</a>" : "") + "</p>" +
+      // Real addresses (server/seo.js), so search engines can follow them from any page.
+      (CN.APP ? "" : '<p><a href="/conferences">' + esc(L("全部会议", "All conferences")) + '</a> · <a href="/deadlines">' + esc(L("投稿截止日期", "Submission deadlines")) + "</a></p>") +
       '<p><a href="#/about">' + esc(L("关于我们", "About")) + '</a> · <a href="#/feedback">' + esc(L("意见反馈", "Send feedback")) + '</a> · <a href="#/support">' + esc(L("帮助与支持", "Help and support")) + '</a> · <a href="#/terms">' + esc(L("用户协议", "Terms of Use")) + '</a> · <a href="#/privacy">' + esc(L("隐私政策", "Privacy Policy")) + "</a></p></div>";
   }
 
   var ENTERPRISE_PAGES = { collab: 1, org: 1, industry: 1, expert: 1, consulting: 1, consults: 1 };
   function currentRoute() {
-    var h = location.hash.replace(/^#/, "") || "/";
+    var h = location.hash.replace(/^#/, "") || CN.pathRoute() || "/";
     var qi = h.indexOf("?"), path = qi >= 0 ? h.slice(0, qi) : h, qs = qi >= 0 ? h.slice(qi + 1) : "";
     path = path.split("#")[0];
     var query = new URLSearchParams(qs.split("#")[0]);
@@ -139,8 +141,16 @@
     return { name: n, arg: arg, query: query, path: path };
   }
 
-  var lastPath = null;
+  var lastPath = null, lastHref = null, firstRoute = true;
+  // The page title from index.html; pages opened at a real address (server/seo.js) keep the title it gave them.
+  var cnRoute = document.querySelector('meta[name="cn-route"]');
+  var DEFAULT_TITLE = (cnRoute && cnRoute.getAttribute("data-title")) || document.title;
   function route() {
+    // Moving on from a real address (/conferences/<id>) to a hash route: show the usual /#/… address.
+    if (!CN.APP && location.hash.length > 1 && location.pathname !== "/") history.replaceState(history.state, "", "/" + location.hash);
+    lastHref = location.href;
+    if (!firstRoute || (location.pathname === "/" && location.hash.length > 1)) document.title = DEFAULT_TITLE;
+    firstRoute = false;
     var r = currentRoute();
     CN.cleanup.splice(0).forEach(function (fn) { try { fn(); } catch (e) { /* ignore */ } });
     if (CN.me) CN.watchRooms([]);
@@ -186,7 +196,10 @@
     // The app opens on Today; the website on the conference wall.
     if (CN.APP && (!location.hash || location.hash === "#/" || location.hash === "#")) history.replaceState(null, "", "#/today");
     CN.prepare(); renderFoot(); route();
-    window.addEventListener("hashchange", function () { route(); });
+    // Hash links fire both events; the back button between /conferences/<id> and /#/… may fire only popstate.
+    var onNav = function () { if (location.href !== lastHref) route(); };
+    window.addEventListener("hashchange", onNav);
+    window.addEventListener("popstate", onNav);
     setInterval(function () { var t = CN.today; CN.prepare(); if (t !== CN.today) route(); }, 60000);
   }).catch(function () {
     $("#view").innerHTML = '<div class="wrap page"><div class="empty"><h3>' + esc(L("加载失败，请刷新页面后重试。", "Unable to load. Please refresh the page and try again.")) + "</h3></div></div>";

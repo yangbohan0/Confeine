@@ -370,7 +370,7 @@
         shareBtn.hidden = !(file && navigator.canShare && navigator.canShare({ files: [file] }));
       }, "image/jpeg", 0.92);
     }
-    Promise.all([CN.api("GET", "/api/lineage/" + id + "?share=1"), loadScript("assets/qrcode.js")]).then(function (r) {
+    Promise.all([CN.api("GET", "/api/lineage/" + id + "?share=1"), loadScript((CN.APP ? "" : "/") + "assets/qrcode.js")]).then(function (r) {
       data = r[0];
       qr = makeQr(link);
       var people = [data.user].concat(data.advisors, data.students, data.siblings || []).filter(function (p) { return !p.placeholder; });

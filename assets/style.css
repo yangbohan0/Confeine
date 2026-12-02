@@ -2962,3 +2962,16 @@ p.about-org.muted { display: block; }
 /* Long compound words (German, Russian, Turkish…) hyphenate in running text and never push past their box. */
 :root:is(:lang(de), :lang(ru), :lang(tr), :lang(fr), :lang(es), :lang(it), :lang(pt), :lang(id), :lang(ms), :lang(vi)) :is(h1, h2, h3, p, li, dd) { hyphens: auto; }
 :root:not(:lang(en)):not(:lang(zh-CN)) :is(.btn, button, .chip, h1, h2, h3, a) { overflow-wrap: anywhere; }
+
+/* Plain pages served at real addresses for search engines (server/seo.js); the app replaces them once it starts. */
+.ssr h1 { font-size: 1.8rem; margin: 0.4em 0 0.2em; }
+.ssr h2 { font-size: 1.15rem; margin: 1.6em 0 0.5em; }
+.ssr .ssr-crumbs { font-size: 0.85rem; color: var(--muted, #667); }
+.ssr .ssr-lead { font-size: 1.1rem; margin: 0 0 1em; }
+.ssr .ssr-list { list-style: none; padding: 0; margin: 0; }
+.ssr .ssr-list li { padding: 0.35em 0; border-bottom: 1px solid rgba(0, 0, 0, 0.06); }
+.ssr .ssr-name, .ssr .ssr-meta { color: var(--muted, #667); }
+.ssr .ssr-tags { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4em 1.2em; }
+.ssr .ssr-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.3em 1.2em; }
+.ssr .ssr-facts dt { font-weight: 600; }
+.ssr .ssr-facts dd { margin: 0; }

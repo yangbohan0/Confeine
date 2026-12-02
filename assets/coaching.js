@@ -77,7 +77,7 @@
         f.innerHTML = '<div class="coach-done"><span class="coach-check" aria-hidden="true">✓</span><h2>' + esc(L("咨询已提交", "Request submitted")) + "</h2><p>" +
           esc(L("我们将通过 {value} 与您联系。", "We will contact you at {value}.", { value: f.email.value })) + "</p>" +
           (CN.me ? "" : '<p class="muted small">' + esc(L("注册免费账号后，可接收 {acronym} 的截稿提醒。", "Create a free account to receive deadline reminders for {acronym}.", { acronym: c.acronym })) + "</p>") +
-          '<div class="row-actions">' + (CN.me ? "" : '<a class="btn sun" href="#/register?next=' + encodeURIComponent(location.hash.slice(1) || "/") + '" data-close>' + esc(L("免费注册", "Create a free account")) + "</a>") +
+          '<div class="row-actions">' + (CN.me ? "" : '<a class="btn sun" href="#/register?next=' + encodeURIComponent(CN.here()) + '" data-close>' + esc(L("免费注册", "Create a free account")) + "</a>") +
           '<button class="btn ghost" type="button" data-close>' + esc(L("关闭", "Close")) + "</button></div></div>";
       }).catch(function (err) { btn.disabled = false; CN.toast(CN.errText(err), "bad"); });
     });
