@@ -47,7 +47,7 @@ async function register(who, name) {
 }
 
 before(async () => {
-  app = createApp({ dataDir, imageProxy: false, tracker: false, emailTimer: false, onsiteTimer: false, recordsTimer: false, consultTimer: false, limitFactor: 100,
+  app = createApp({ dataDir, imageProxy: false, tracker: false, emailTimer: false, onsiteTimer: false, recordsTimer: false, consultTimer: false, limitFactor: 100, enterprise: true,
     adminEmails: "boss@test.org", clock: () => clock, payments: fakePay, pusher: { enabled: {}, send: async () => [] } });
   server = app.server;
   await new Promise((r) => server.listen(0, "127.0.0.1", r));

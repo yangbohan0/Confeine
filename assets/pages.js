@@ -861,7 +861,7 @@
         lineageLink(j.relations, u, self) +
         (u.work_domain ? '<p class="verified-line"><i class="verified">✓</i> ' + esc(L("已验证工作邮箱 @" + u.work_domain, "Verified work email @" + u.work_domain)) + "</p>" : "") +
         '<div class="socials">' + links + "</div></div>" +
-        '<div class="profile-actions">' + (self ? '<a class="btn" href="#/me">' + esc(L("编辑资料", "Edit profile")) + '</a><a class="btn ghost" href="#/friends">' + esc(L("我的好友", "My friends")) + '</a><a class="btn ghost" href="#/card">' + esc(L("我的名片", "My card")) + '</a><a class="btn ghost" href="#/consulting">' + esc(L("付费咨询", "Paid consultations")) + "</a>" :
+        '<div class="profile-actions">' + (self ? '<a class="btn" href="#/me">' + esc(L("编辑资料", "Edit profile")) + '</a><a class="btn ghost" href="#/friends">' + esc(L("我的好友", "My friends")) + '</a><a class="btn ghost" href="#/card">' + esc(L("我的名片", "My card")) + "</a>" + (CN.feature("enterprise") ? '<a class="btn ghost" href="#/consulting">' + esc(L("付费咨询", "Paid consultations")) + "</a>" : "") :
           (CN.blocked[u.id] ? "" : '<button class="btn sun" data-dm="' + u.id + '">' + esc(L("发消息", "Message")) + "</button>" + friendButtons(j.friendship, u.id))) +
         '<div class="share"><span class="muted small">' + esc(L("分享主页", "Share profile")) + '</span>' +
         '<a href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl) + '" target="_blank" rel="noopener">Facebook</a>' +
@@ -903,7 +903,7 @@
           return '<li><a href="#/c/' + encodeURIComponent(c.id) + '">' + CN.coverHtml(c, "mini") + "<span><b>" + esc(c.acronym + " " + c.year) + "</b><small>" + esc(CN.fmtRange(c) + " · " + CN.placeText(c)) + "</small></span></a></li>";
         }).join("") + "</ul>" : '<p class="muted small">' + esc(L("暂未报名会议", "No conferences yet")) + "</p>") + "</section></aside></div>";
       if (CN.records) CN.records.profileTalks($("#profile-talks"), u);
-      if (!self && CN.consultButton && !CN.blocked[u.id]) CN.consultButton(view.querySelector(".profile-actions"), u.id);
+      if (!self && CN.consultButton && CN.feature("enterprise") && !CN.blocked[u.id]) CN.consultButton(view.querySelector(".profile-actions"), u.id);
       var bb = $("#block-btn");
       if (bb) bb.addEventListener("click", function () {
         var on = !CN.blocked[u.id];
@@ -964,9 +964,9 @@
         '<a class="m-me-head" href="#/u/' + u.id + '">' + CN.avatar(u, 60) + '<span><b>' + esc(u.name) + "</b><small>" + esc(CN.userLine(u) || L("完善资料，让同行找到您", "Complete your profile so peers can find you")) + "</small></span><em>" + esc(L("主页", "Profile")) + " ›</em></a>" +
         grp(L("我的学术圈", "My circle"), [item("#/card", L("电子名片", "Digital card")), item("#/friends", L("好友", "Friends"), pend.friends ? L(pend.friends + " 个请求", pend.friends + " requests") : ""),
           item("#/tree/" + u.id, L("学术谱系", "Academic Lineage")), item("#/suggest", L("可能认识的人", "People you may know"))]) +
-        grp(L("参会与合作", "Conferences and collaboration"), [item("#/records", L("参会档案", "Conference records")),
+        grp(CN.feature("enterprise") ? L("参会与合作", "Conferences and collaboration") : L("参会", "Conferences"), [item("#/records", L("参会档案", "Conference records"))].concat(CN.feature("enterprise") ? [
           item("#/collab", L("企业合作邀请", "Industry collaboration"), pend.collab ? L(pend.collab + " 项待回复", pend.collab + " to answer") : ""),
-          item("#/consulting", L("付费咨询", "Paid consultations"), pend.consult ? L(pend.consult + " 项待处理", pend.consult + " to handle") : ""), item("#/consults", L("我预约的咨询", "My bookings"))]) +
+          item("#/consulting", L("付费咨询", "Paid consultations"), pend.consult ? L(pend.consult + " 项待处理", pend.consult + " to handle") : ""), item("#/consults", L("我预约的咨询", "My bookings"))] : [])) +
         grp(L("设置", "Settings"), Object.keys(ME_PARTS).map(function (k) { return item("#/me?part=" + k, L(ME_PARTS[k][0], ME_PARTS[k][1])); })) +
         grp("", [item("#/rank", L("学者排行榜", "Leaderboard")), item("#/organizers", L("主办方登记会议", "For organizers")), item("#/support", L("帮助与支持", "Help & support")),
           '<button type="button" class="m-li" data-mlang="1"><span>' + esc(L("语言", "Language")) + "</span><em>" + (CN.lang === "zh" ? "中文" : "English") + '</em><i aria-hidden="true">›</i></button>',
@@ -1198,8 +1198,8 @@
             '</p><div class="row-actions"><button class="btn sun small" data-inv="' + v.id + ':going">' + esc(L("接受", "Accept")) + '</button><button class="btn ghost small" data-inv="' + v.id + ':interested">' + esc(L("感兴趣", "Interested")) +
             '</button><button class="linkbtn small muted" data-inv="' + v.id + ':decline">' + esc(L("婉拒", "Decline")) + "</button></div></div></div>";
         }).join("") + "</section>";
-        if (CN.pending.consult) html += '<a class="tag-requests notice-link" href="#/consulting">' + esc(L(CN.pending.consult + " 项付费咨询待处理 →", CN.pending.consult + " paid consultation" + (CN.pending.consult > 1 ? "s" : "") + " awaiting your action →")) + "</a>";
-        if (CN.pending.collab) html += '<a class="tag-requests notice-link" href="#/collab">' + esc(L(CN.pending.collab + " 项来自企业与机构的合作邀请待回复 →", CN.pending.collab + " collaboration proposal" + (CN.pending.collab > 1 ? "s" : "") + " from industry awaiting your reply →")) + "</a>";
+        if (CN.pending.consult && CN.feature("enterprise")) html += '<a class="tag-requests notice-link" href="#/consulting">' + esc(L(CN.pending.consult + " 项付费咨询待处理 →", CN.pending.consult + " paid consultation" + (CN.pending.consult > 1 ? "s" : "") + " awaiting your action →")) + "</a>";
+        if (CN.pending.collab && CN.feature("enterprise")) html += '<a class="tag-requests notice-link" href="#/collab">' + esc(L(CN.pending.collab + " 项来自企业与机构的合作邀请待回复 →", CN.pending.collab + " collaboration proposal" + (CN.pending.collab > 1 ? "s" : "") + " from industry awaiting your reply →")) + "</a>";
         if (CN.pending.friends) html += '<a class="tag-requests notice-link" href="#/friends">' + esc(L(CN.pending.friends + " 个好友请求或关系确认待处理 →", CN.pending.friends + " friend request" + (CN.pending.friends > 1 ? "s" : "") + " to answer →")) + "</a>";
         if (tags.length) html += '<section class="tag-requests"><h2>' + esc(L("您在照片中被标记", "You have been tagged in photos")) + "</h2>" + tags.map(function (p) {
           return '<div class="tag-req"><a href="' + (p.conf ? "#/c/" + encodeURIComponent(p.conf_id) : esc(CN.asset(p.file))) + '"><img src="' + esc(CN.asset(p.file)) + '" alt=""></a><div><p class="small">' +

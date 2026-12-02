@@ -153,7 +153,9 @@
   CN.pending = { tags: 0, friends: 0, invites: 0, deadlines: 0, forum: 0, meetings: 0 };
   CN.pendingTotal = function () { return (CN.pending.tags || 0) + (CN.pending.friends || 0) + (CN.pending.invites || 0) + (CN.pending.deadlines || 0) + (CN.pending.forum || 0) + (CN.pending.meetings || 0) + (CN.pending.collab || 0) + (CN.pending.consult || 0); };
   CN.blocked = {};       // userId -> true, people I blocked
-  CN.config = { imageProxy: true };
+  CN.config = { imageProxy: true, features: {} };
+  // Site switches from /api/config. "enterprise" = organisation accounts and paid consultations (off until the data center opens them).
+  CN.feature = function (name) { return !!(CN.config.features && CN.config.features[name]); };
 
   CN.name = function (o) { return o ? o[CN.lang] || o.en : ""; };
   CN.countryName = function (code) { return code && CN.data.countries[code] ? CN.name(CN.data.countries[code]) : ""; };
