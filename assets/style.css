@@ -313,7 +313,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .group-note { margin: 6px 0 0; color: var(--muted); font-size: var(--s-1); }
 .group-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
 .empty-groups { margin: 12px 0 0; }
-.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 220px)); justify-content: center; gap: 10px; }
 .photo-grid > p { grid-column: 1 / -1; margin: 0; }
 .photo { margin: 0; }
 .photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
@@ -1602,7 +1602,7 @@ a.t-card:hover, a.t-row:hover { text-decoration: none; }
 .key-dates li.kd-conf { background: var(--blue-soft); }
 .key-dates li.kd-conf b { font-family: var(--sans); }
 .prog-stats { margin: 0 0 12px; font-weight: 600; }
-.prog-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.prog-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .prog-day { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 10px; background: var(--tint); }
 .prog-day span { font-size: var(--s-1); }
 .prog-day small { color: var(--muted); font-size: 12px; }
@@ -2016,7 +2016,7 @@ body.sheet-open { overflow: hidden; }
 .wl-actions .btn { min-width: 120px; }
 
 /* step 1: fields */
-.wl-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 10px; }
+.wl-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 10px; }
 .wl-field { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 74px; padding: 12px 40px 12px 14px; border: 1px solid var(--line); border-radius: 12px;
   background: #fff; text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s, box-shadow 0.15s; }
 .wl-field:hover { border-color: var(--blue-2); }
