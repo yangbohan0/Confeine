@@ -295,7 +295,7 @@ function install(h) {
     const b = await json(req);
     const target = b.conf_id ? conf(str(b.conf_id, 80, "conf_id")) : null;
     const d = clean(b, target);
-    let row;
+    let row, again = false;
     if (target) {
       row = q("SELECT * FROM submissions WHERE kind = 'edit' AND conf_id = ? AND user_id = ? AND status = 'pending'").get(target.id, ctx.user.id);
       const img = row ? JSON.parse(row.data).image : null;
@@ -308,12 +308,19 @@ function install(h) {
       if (d.link && q("SELECT 1 FROM submissions WHERE status = 'pending' AND kind = 'new' AND json_extract(data, '$.link') = ? AND user_id != ?").get(d.link, ctx.user.id)) {
         throw new HttpError(409, "already_submitted");
       }
-      row = { id: Number(q("INSERT INTO submissions (user_id, status, data, kind) VALUES (?, 'pending', ?, 'new')").run(ctx.user.id, JSON.stringify(d)).lastInsertRowid) };
+      // Sending the same conference twice (a double click, or coming back later) updates the waiting submission instead of queueing a copy.
+      const mine = d.link ? q("SELECT id, data FROM submissions WHERE status = 'pending' AND kind = 'new' AND user_id = ? AND json_extract(data, '$.link') = ?").get(ctx.user.id, d.link) : null;
+      if (mine) {
+        const img = JSON.parse(mine.data).image;
+        if (img && !d.image) d.image = img;
+        q("UPDATE submissions SET data = ?, created_at = ? WHERE id = ?").run(JSON.stringify(d), now(), mine.id);
+        row = { id: mine.id }; again = true;
+      } else row = { id: Number(q("INSERT INTO submissions (user_id, status, data, kind) VALUES (?, 'pending', ?, 'new')").run(ctx.user.id, JSON.stringify(d)).lastInsertRowid) };
     }
     attachDocs(row.id, ctx.user.id, b.docs);
     row = q("SELECT * FROM submissions WHERE id = ?").get(row.id);
     if (ctx.user.is_admin) return review(row, { action: "approve", grant: !!d.role }, ctx.user);
-    tellAdmins(row, d, ctx.user);
+    if (!again) tellAdmins(row, d, ctx.user);
     return out(row);
   }, true);
 

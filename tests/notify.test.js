@@ -58,8 +58,9 @@ test("reminders wait, then go out together in one digest; the next one waits for
   assert.ok(mail, "one digest after the delay");
   assert.equal(mailsTo("bo").length, 1);
   assert.match(mail.subject, /2 /);
-  assert.match(mail.text, new RegExp(`ann 邀请您参加 ${UP.acronym}`));
-  assert.match(mail.text, /cy 请求添加您为好友/);
+  assert.match(mail.text, new RegExp(`ann invites you to ${UP.acronym}`));
+  assert.match(mail.text, /cy sent you a friend request/);
+  assert.doesNotMatch(mail.text, /您好/, "English readers get English only");
   assert.match(mail.text, /https:\/\/confeine\.test\/#\/friends/);
   assert.match(mail.headers["List-Unsubscribe"], /^<https:\/\/confeine\.test\/api\/email\/unsubscribe\?u=\d+&t=[\w-]+&k=all>$/);
 
@@ -70,8 +71,8 @@ test("reminders wait, then go out together in one digest; the next one waits for
   assert.equal(mailsTo("bo").length, 1, "held back by the gap");
   await app.flushEmails(later(GAP + DELAY + 5000));
   assert.equal(mailsTo("bo").length, 2);
-  assert.match(mailsTo("bo")[1].text, /dee 请求添加您为好友/);
-  assert.doesNotMatch(mailsTo("bo")[1].text, /cy 请求添加您为好友/, "already emailed");
+  assert.match(mailsTo("bo")[1].text, /dee sent you a friend request/);
+  assert.doesNotMatch(mailsTo("bo")[1].text, /cy sent you a friend request/, "already emailed");
   assert.ok(ann && cy);
 });
 
@@ -91,10 +92,13 @@ test("answered, withdrawn or blocked reminders are dropped before sending", asyn
   assert.equal(mailsTo("eve").length, 0);
 
   // Unanswered relation request → emailed, with the relation spelled out.
+  await call("fay", "PUT", "/api/me/lang", { lang: "zh" }); // uses the site in Chinese: Chinese first
   await call("eve", "PUT", `/api/friends/${fay.id}/relation`, { relation: "advisor" });
   await app.flushEmails(later(DELAY + 3000));
   assert.equal(mailsTo("fay").length, 1);
   assert.match(mailsTo("fay")[0].text, /eve 请您确认双方的关系（您是其导师）/);
+  assert.match(mailsTo("fay")[0].text, /^fay，您好/);
+  assert.match(mailsTo("fay")[0].subject, /^Confeine：/);
 });
 
 test("each kind can be switched off in settings; the unsubscribe link switches it off without signing in", async () => {
@@ -121,7 +125,7 @@ test("each kind can be switched off in settings; the unsubscribe link switches i
   assert.equal((await fetch(base + link.replace(/t=[\w-]+/, "t=wrong"), { method: "POST" })).status, 400);
   const done = await fetch(base + link, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "List-Unsubscribe=One-Click" });
   assert.equal(done.status, 200);
-  assert.match(await done.text(), /已退订/);
+  assert.match(await done.text(), /Unsubscribed/);
   assert.equal((await call("hal", "GET", "/api/me")).json.user.email_prefs.invite, false);
 
   await call("jo", "POST", `/api/conferences/${UP.id}/invites`, { user_ids: [hal.id], group: "none" });

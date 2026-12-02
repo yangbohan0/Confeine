@@ -5,7 +5,7 @@
 ## 0. 准备
 
 - 域名 `confeine.com` 已在阿里云注册，并已完成**实名认证**（控制台 → 域名 → 域名列表，状态显示“正常”）
-- 代码已经合并到 GitHub 仓库的 `main` 分支（如果还在 `claude/...` 分支，运行脚本时在前面加 `BRANCH=分支名`）
+- 代码在 GitHub 仓库的默认分支 `claude/laughing-hamilton-dx2cld`（运行脚本时在前面加 `BRANCH=分支名` 可指定其他分支）
 
 ## 1. 买服务器（阿里云国际站或中国站均可）
 
@@ -54,6 +54,16 @@ sudo bash setup.sh confeine.com 你的邮箱@example.com
 2. 打开数据中心地址，用这个账号登录
 3. **保存备份密码**：在服务器上运行 `sudo cat /etc/confeine.env`，把 `BACKUP_PASSPHRASE=` 后面的内容存进你的密码管理器。没有它，备份无法打开
 4. 正式上线前，请律师审阅 `#/terms`（用户协议）和 `#/privacy`（隐私政策），把其中方括号里的公司名称、地址和适用法律补全
+
+## 上线检查
+
+在服务器上运行下面的命令，会列出哪些设置已填写、哪些还缺（不会显示密码等内容）：
+
+```bash
+sudo bash /opt/confeine/deploy/check.sh
+```
+
+标 ✗ 的是正式宣传前必须补上的：最重要的是**发信服务（SMTP）**。没有它，用户忘记密码时无法通过邮件重置（页面会提示联系 support@confeine.com），各种提醒邮件也不会发出。
 
 ## 日常操作
 
@@ -125,8 +135,8 @@ sudo chown -R confeine:confeine /var/lib/confeine && sudo systemctl start confei
 
 ## 可选功能
 
-- **自动识别（纸质日程照片 → 日程、发票收据 → 金额日期）**：在 `/etc/confeine.env` 加 `ANTHROPIC_API_KEY=你的密钥`（在 console.anthropic.com 创建；可选 `AI_MODEL`，默认 `claude-opus-5-5`），然后重启。不设置时网站照常运行：上传日程的入口不显示，文件需要手动填写金额。上传的文件只发给识别服务读取，不用于其他用途
+- **自动识别（主办方上传会议材料 → 预填登记表、纸质日程照片 → 日程、发票收据 → 金额日期）**：在 `/etc/confeine.env` 加 `ANTHROPIC_API_KEY=你的密钥`（在 console.anthropic.com 创建；可选 `AI_MODEL`，默认 `claude-opus-5-5`），然后重启。不设置时网站照常运行：主办方直接填写表格，上传日程的入口不显示，文件需要手动填写金额。上传的文件只发给识别服务读取，不用于其他用途
 - **学者付费咨询的在线收付款（Stripe Connect）**：在 `/etc/confeine.env` 加 `STRIPE_SECRET_KEY=sk_live_…`，并在 Stripe 后台开通 Connect（Express 账户），添加 Webhook 指向 `https://你的域名/api/pay/stripe/webhook`（事件：`checkout.session.completed`、`checkout.session.async_payment_succeeded`、`account.updated`），把签名密钥填为 `STRIPE_WEBHOOK_SECRET=whsec_…`，再设置 `PUBLIC_URL`，重启。不设置时：客户点付款后由数据中心“付费咨询”标签手动确认银行转账到账、手动标记已向专家转账。服务费分段在 `data/consult.json`，改完重启生效。
 
-- **发邮件（工作邮箱验证 + 邀请/好友/关系确认/照片标记的邮件提醒）**：见下面“开通邮件”。不开通时网站照常运行，只是不发邮件
+- **发邮件（忘记密码、工作邮箱验证 + 邀请/好友/关系确认/照片标记/截稿的邮件提醒）**：见下面“开通邮件”。不开通时网站照常运行，只是不发邮件
 - **模拟浏览器读取官网**：`cd /opt/confeine && sudo -u confeine npm install playwright && sudo -u confeine npx playwright install chromium`，然后在设置里加 `TRACKER_BROWSER=1` 并重启（会多占约 300 MB 内存）

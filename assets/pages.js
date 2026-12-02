@@ -950,7 +950,7 @@
   // Phone browsers: "Me" is a grouped menu; each settings group opens as its own short page (#/me?part=…).
   var ME_PARTS = {
     profile: ["个人资料", "Profile"], import: ["学术成果", "Publications"], contact: ["联系方式", "Contact"],
-    email: ["邮件提醒", "Email reminders"], lineage: ["谱系可见性", "Lineage visibility"], privacy: ["拉黑与注销账号", "Blocking & account"] };
+    email: ["邮件提醒", "Email reminders"], lineage: ["谱系可见性", "Lineage visibility"], privacy: ["密码、拉黑与注销", "Password, blocking and account"] };
   function phoneMe(view, u, query) {
     if (!(CN.phoneWeb && CN.phoneWeb())) return "";
     var part = query.get("part") || (query.get("section") === "import" ? "import" : "");
@@ -1059,6 +1059,10 @@
       '</div><div class="me-part" data-part="privacy"><section class="panel"><h2>' + esc(L("已拉黑的学者", "Blocked scholars")) + '</h2><ul class="admin-list" id="blocked-list">' + ((CN.blockedList || []).length ? CN.blockedList.map(function (b) {
         return "<li><span><b>" + esc(b.name) + "</b><small>" + esc(CN.userLine(b)) + '</small></span><button class="linkbtn" data-unblock="' + b.id + '">' + esc(L("取消拉黑", "Unblock")) + "</button></li>";
       }).join("") : '<li class="muted">' + esc(L("暂未拉黑任何人", "You have not blocked anyone")) + "</li>") + "</ul></section>" +
+      '<section class="panel"><h2>' + esc(L("修改密码", "Change password")) + '</h2><p class="muted small">' + esc(L("修改后，其他设备上的登录将会退出。", "Other devices will be signed out after the change.")) + "</p>" +
+      '<form id="password-form" class="inline-form wrapy"><input name="current" type="password" required autocomplete="current-password" placeholder="' + esc(L("当前密码", "Current password")) + '">' +
+      '<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="' + esc(L("新密码（至少 8 位）", "New password (at least 8 characters)")) + '">' +
+      '<button class="btn ghost" type="submit">' + esc(L("保存新密码", "Save new password")) + "</button></form></section>" +
       '<section class="panel danger-zone"><h2>' + esc(L("注销账号", "Delete account")) + '</h2><p class="muted small">' +
       esc(L("注销后，您的资料、论文、关注记录、结伴小组、消息和照片将被永久删除，且无法恢复。", "Your profile, publications, followed conferences, travel groups, messages and photos will be permanently deleted. This cannot be undone.")) + "</p>" +
       '<form id="delete-form" class="inline-form wrapy"><input name="password" type="password" required autocomplete="current-password" placeholder="' + esc(L("请输入密码确认", "Enter your password to confirm")) + '">' +
@@ -1126,6 +1130,13 @@
       var im = e.target.closest("[data-import]"); if (im) { importAuthor(im.dataset.import); return; }
       if (e.target.id === "refresh-oa") { importAuthor(u.openalex_id); return; }
       var dp = e.target.closest("[data-delpub]"); if (dp) CN.api("DELETE", "/api/me/publications/" + dp.dataset.delpub).then(loadPubs);
+    });
+    $("#password-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target;
+      CN.api("PUT", "/api/me/password", { current: f.current.value, password: f.password.value }).then(function () {
+        f.reset(); CN.toast(L("密码已更新", "Your password has been changed"));
+      }).catch(function (err) { CN.toast(err && err.code === "wrong_credentials" ? L("当前密码不正确", "The current password is incorrect") : CN.errText(err), "bad"); });
     });
     $("#delete-form").addEventListener("submit", function (e) {
       e.preventDefault();
@@ -1272,6 +1283,7 @@
     authShell(view, L("欢迎回来", "Welcome back"), L("登录后可报名会议、结伴出行并与学者交流。", "Sign in to register for conferences, travel with colleagues and contact scholars."),
       '<form id="auth-form" class="auth-form"><label class="f"><span>' + esc(L("邮箱", "Email")) + '</span><input name="email" type="email" required autocomplete="email"></label>' +
       '<label class="f"><span>' + esc(L("密码", "Password")) + '</span><input name="password" type="password" required autocomplete="current-password"></label>' +
+      '<p class="small auth-forgot"><a href="#/forgot">' + esc(L("忘记密码？", "Forgot your password?")) + "</a></p>" +
       '<button class="btn sun block" type="submit">' + esc(L("登录", "Sign in")) + '</button><p class="muted small center">' + esc(L("还没有账号？", "Not registered yet? ")) +
       '<a href="#/register' + (query.toString() ? "?" + query.toString() : "") + '">' + esc(L("免费注册", "Create a free account")) + "</a></p></form>");
     $("#auth-form").addEventListener("submit", function (e) {
@@ -1284,6 +1296,42 @@
             .then(function () { CN.toast(L("已加入邀请您的会议及小组", "You have joined the conference and group you were invited to")); })
             .catch(function () {}).then(function () { afterAuth(query, j, "/"); });
         }).catch(function (err) { CN.toast(CN.errText(err), "bad"); });
+    });
+  };
+  CN.views.forgot = function (view) {
+    authShell(view, L("重置密码", "Reset your password"), L("请输入注册时使用的邮箱，我们将向该邮箱发送重置密码的链接。", "Enter the email address you registered with and we will send you a link to choose a new password."),
+      '<form id="auth-form" class="auth-form"><label class="f"><span>' + esc(L("邮箱", "Email")) + '</span><input name="email" type="email" required autocomplete="email"></label>' +
+      '<button class="btn sun block" type="submit">' + esc(L("发送重置链接", "Send reset link")) + '</button><p class="muted small center"><a href="#/login">' + esc(L("返回登录", "Back to sign in")) + "</a></p></form>");
+    $("#auth-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var btn = e.target.querySelector("button"); btn.disabled = true;
+      CN.api("POST", "/api/password/forgot", { email: e.target.email.value }).then(function (j) {
+        var card = $(".auth-card", view);
+        card.innerHTML = j.mail === false
+          ? "<h1>" + esc(L("暂时无法发送邮件", "Email is not available yet")) + '</h1><p class="muted">' + esc(L("目前无法通过邮件重置密码。请发送邮件至 support@confeine.com，我们将协助您恢复账号。", "Passwords cannot be reset by email at the moment. Please write to support@confeine.com and we will help you recover your account.")) + '</p><p><a class="btn ghost" href="#/login">' + esc(L("返回登录", "Back to sign in")) + "</a></p>"
+          : "<h1>" + esc(L("请查收邮件", "Check your email")) + '</h1><p class="muted">' + esc(L("如果该邮箱已注册 Confeine，您将在几分钟内收到重置密码的链接，链接一小时内有效。如未收到，请检查垃圾邮件文件夹。", "If this address is registered with Confeine, a link to reset your password will arrive within a few minutes. The link is valid for one hour. Please also check your spam folder.")) + '</p><p><a class="btn ghost" href="#/login">' + esc(L("返回登录", "Back to sign in")) + "</a></p>";
+      }).catch(function (err) { btn.disabled = false; CN.toast(CN.errText(err), "bad"); });
+    });
+  };
+  CN.views.reset = function (view, query) {
+    var token = query.get("token") || "";
+    authShell(view, L("设置新密码", "Choose a new password"), L("设置后，您将自动登录，其他设备上的登录将会退出。", "You will be signed in once it is saved, and other devices will be signed out."),
+      '<form id="auth-form" class="auth-form"><label class="f"><span>' + esc(L("新密码（至少 8 位）", "New password (at least 8 characters)")) + '</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>' +
+      '<label class="f"><span>' + esc(L("再次输入新密码", "Repeat the new password")) + '</span><input name="again" type="password" required minlength="8" autocomplete="new-password"></label>' +
+      '<button class="btn sun block" type="submit">' + esc(L("保存并登录", "Save and sign in")) + "</button></form>");
+    $("#auth-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target;
+      if (f.password.value !== f.again.value) { CN.toast(L("两次输入的密码不一致", "The two passwords do not match"), "bad"); return; }
+      CN.api("POST", "/api/password/reset", { token: token, password: f.password.value }).then(function (j) {
+        if (j.token) CN.setToken(j.token);
+        CN.toast(L("密码已更新", "Your password has been changed"));
+        afterAuth(new URLSearchParams(), j, "/");
+      }).catch(function (err) {
+        if (err && err.code === "invalid_token") {
+          $(".auth-card", view).innerHTML = "<h1>" + esc(L("链接已失效", "This link has expired")) + '</h1><p class="muted">' + esc(L("重置链接一小时内有效，且只能使用一次。请重新申请。", "Reset links are valid for one hour and can be used once. Please request a new one.")) + '</p><p><a class="btn sun" href="#/forgot">' + esc(L("重新发送链接", "Send a new link")) + "</a></p>";
+        } else CN.toast(CN.errText(err), "bad");
+      });
     });
   };
   /* Auto-fill from ORCID or a profile page (sign-up and settings). Nothing is saved until the form is. */
