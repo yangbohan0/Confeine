@@ -618,6 +618,10 @@
 "kind": "banner",
 "checked": "2026-11-28"
 },
+"https://biotech.upm.edu.my/postgraduate/biotech_international_postgraduate_symposium_2027/about_bips2027-94470?L=en": {
+"status": "none",
+"checked": "2026-12-07"
+},
 "https://bisconf.org/2026/": {
 "status": "ok",
 "url": "https://bisconf.org/2026/wp-content/uploads/2026/01/1200x700a.jpg",
@@ -1014,6 +1018,14 @@
 "status": "none",
 "checked": "2026-11-28"
 },
+"https://conferences.computer.org/chase2026/": {
+"status": "none",
+"checked": "2026-12-07"
+},
+"https://conferences.computer.org/chase2027/": {
+"status": "none",
+"checked": "2026-12-07"
+},
 "https://conferences.graphicsinterface.org/2026/": {
 "status": "none",
 "checked": "2026-11-28"
@@ -1234,6 +1246,12 @@
 "https://dis.acm.org/2027/": {
 "status": "none",
 "checked": "2026-11-28"
+},
+"https://dsc.pcl.ac.cn/2026/": {
+"status": "ok",
+"url": "https://dsc.pcl.ac.cn/2026/image/qingdao-restored.png",
+"kind": "banner",
+"checked": "2026-12-07"
 },
 "https://dsn2026.github.io": {
 "status": "none",
@@ -2205,6 +2223,12 @@
 "kind": "banner",
 "checked": "2026-11-28"
 },
+"https://pacificgraphics2027.github.io/": {
+"status": "ok",
+"url": "https://pacificgraphics2027.github.io/images/hong-kong-night.webp",
+"kind": "og",
+"checked": "2026-12-07"
+},
 "https://pacificvis2026.github.io/": {
 "status": "ok",
 "url": "https://pacificvis2026.github.io/images/pacificvis-2026-banner.png",
@@ -2423,6 +2447,12 @@
 "kind": "og",
 "checked": "2026-11-28"
 },
+"https://saiconference.com/FTC": {
+"status": "ok",
+"url": "https://saiconference.com/images/FTC/venue.jpg",
+"kind": "og",
+"checked": "2026-12-07"
+},
 "https://saiconference.com/IntelliSys": {
 "status": "ok",
 "url": "https://saiconference.com/images/IntelliSys/venue.jpg",
@@ -2456,6 +2486,10 @@
 "url": "https://sc26.supercomputing.org/wp-content/uploads/2025/11/sc26_1200x750.png",
 "kind": "og",
 "checked": "2026-11-28"
+},
+"https://sc27.supercomputing.org/": {
+"status": "none",
+"checked": "2026-12-07"
 },
 "https://scitech.aiaa.org/": {
 "status": "ok",
@@ -2693,6 +2727,16 @@
 "https://uist.acm.org/2027/": {
 "status": "none",
 "checked": "2026-11-28"
+},
+"https://umevent.um.edu.my/ICMET2026": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-12-07"
+},
+"https://umevent.um.edu.my/PERFIK-NPUC-2026%3D91e50fe1e39af2869d3336eaaeebdb43": {
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-12-07"
 },
 "https://vinci-symp.org/": {
 "status": "none",
@@ -3389,6 +3433,10 @@
 "url": "https://www.ieeeismar.net/assets/2026/img/hero/hero-1920.jpg",
 "kind": "banner",
 "checked": "2026-11-28"
+},
+"https://www.ieeeismar.net/2027/": {
+"status": "none",
+"checked": "2026-12-07"
 },
 "https://www.ieeelcn.org/": {
 "status": "ok",
