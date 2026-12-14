@@ -4,17 +4,16 @@
 "checked": "2026-11-28"
 },
 "http://2026.cscwd.org": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "http://2026.rtss.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "http://ic-icc.cn/2027/index.php": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "http://iccvm.org/2026/": {
 "status": "ok",
@@ -30,15 +29,15 @@
 },
 "http://icdcs2026.icdcs.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "http://icdm2026.neu.edu.cn/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "http://ieee-icpads.org.cn/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "http://tcci.ccf.org.cn/conference/2026/": {
 "status": "ok",
@@ -48,11 +47,11 @@
 },
 "http://wasa-conference.org/WASA2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "http://www.ic-icc.cn/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "http://www.icccn.org/ICCCN26/": {
 "status": "ok",
@@ -69,7 +68,7 @@
 "http://www.ifip119.org/Conferences/": {
 "status": "error",
 "error": "URLError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2026.aaclnet.org/": {
 "status": "ok",
@@ -91,7 +90,7 @@
 },
 "https://2026.acmmmsys.org": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2026.asap-conf.org/": {
 "status": "ok",
@@ -125,19 +124,19 @@
 },
 "https://2026.eswc-conferences.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2026.euro-par.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2026.eurosys.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2026.iccbr.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2026.ieee-icra.org/": {
 "status": "ok",
@@ -159,7 +158,7 @@
 },
 "https://2026.ieee-isit.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2026.ieeeicassp.org/": {
 "status": "ok",
@@ -175,27 +174,27 @@
 },
 "https://2026.ieeeicme.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2026.ijcai.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2026.msrconf.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2026.pricai.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2026.refsq.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2026.rtas.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2026.sigmod.org/": {
 "status": "ok",
@@ -211,11 +210,11 @@
 },
 "https://2027.acmmm.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2027.acmmmsys.org": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2027.coling-iccl.org/": {
 "status": "ok",
@@ -242,16 +241,17 @@
 "checked": "2026-11-28"
 },
 "https://2027.eshg.org/": {
-"status": "none",
-"checked": "2026-11-29"
+"status": "error",
+"error": "URLError",
+"checked": "2026-12-14"
 },
 "https://2027.eswc-conferences.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2027.eurosys.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2027.ieee-icra.org/": {
 "status": "ok",
@@ -261,7 +261,7 @@
 },
 "https://2027.ieee-iros.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2027.ieee-iscas.org/": {
 "status": "ok",
@@ -271,15 +271,15 @@
 },
 "https://2027.ieee-isit.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2027.ieeeicassp.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2027.ieeeicip.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2027.ieeeicme.org/": {
 "status": "ok",
@@ -295,19 +295,19 @@
 },
 "https://2027.ieeenano.org/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://2027.ijcai.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2027.isls.org/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://2027.msrconf.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2027.naacl.org/": {
 "status": "ok",
@@ -323,15 +323,15 @@
 },
 "https://2027.rtas.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2027.sigcse-ts.acm.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2027.sigmod.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2027.splashcon.org/track/splashoopsla2027": {
 "status": "ok",
@@ -348,11 +348,11 @@
 "https://2027.worldhaptics.org/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://2028.ieeeicassp.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://3dvconf.github.io/2026/": {
 "status": "ok",
@@ -386,7 +386,7 @@
 },
 "https://aag.secure-platform.com/aag2027": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://aarweb.org/events/annual-meetings/": {
 "status": "ok",
@@ -397,7 +397,7 @@
 "https://aas.org/meetings/aas249": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://accscientificsession.acc.org/": {
 "status": "ok",
@@ -429,19 +429,19 @@
 },
 "https://acm-ieee-sec.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://acm-stoc.org/stoc2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://acm-stoc.org/stoc2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://acmsocc.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://acns2026.github.io/index.html": {
 "status": "ok",
@@ -457,16 +457,15 @@
 },
 "https://adma2026.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://aft.ifca.ai/aft26/index.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://aisnet.org/conferences/the-international-conference-on-information-systems/": {
-"status": "error",
-"error": "RemoteDisconnected",
-"checked": "2026-11-29"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://algo-conference.org/2026/esa/": {
 "status": "ok",
@@ -476,11 +475,11 @@
 },
 "https://algorithmiclearningtheory.org/alt2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://algorithmiclearningtheory.org/alt2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://am.aals.org/": {
 "status": "ok",
@@ -496,7 +495,7 @@
 },
 "https://annualmeeting.acponline.org/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://annualmeeting.americananthro.org/future-past/": {
 "status": "ok",
@@ -507,7 +506,7 @@
 "https://apacchrie2027.fba.um.edu.mo/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://apec-conf.org/": {
 "status": "ok",
@@ -523,7 +522,7 @@
 },
 "https://apsys26.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://asia.siggraph.org/2025/": {
 "status": "ok",
@@ -533,7 +532,7 @@
 },
 "https://asia.siggraph.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://asia.siggraph.org/2026/about-the-event/siggraph-asia-2027/": {
 "status": "ok",
@@ -548,9 +547,8 @@
 "checked": "2026-11-28"
 },
 "https://asiaccs2027.cityu.edu.mo/index.html": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://asiacrypt.iacr.org/2025/": {
 "status": "ok",
@@ -584,7 +582,7 @@
 },
 "https://assets26.sigaccess.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://atc.sigops.org/2027/": {
 "status": "ok",
@@ -600,7 +598,7 @@
 },
 "https://attend.ieee.org/slt-2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://attend.ieee.org/wcci-2026/": {
 "status": "ok",
@@ -610,7 +608,7 @@
 },
 "https://attend.ieee.org/wcci-2026/ieee-cec-2025/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://bigdataieee.org/BigData2026/": {
 "status": "ok",
@@ -636,15 +634,15 @@
 },
 "https://blocksys.info/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://blocksys.info/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://blog.uvm.edu/iufro2027/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://bmvc2026.bmva.org/": {
 "status": "ok",
@@ -654,15 +652,15 @@
 },
 "https://caise26.polimi.it/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://cdc2026.ieeecss.org/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://cgs-network.org/CASAXR26/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://cgs-network.org/cgi27/": {
 "status": "ok",
@@ -672,11 +670,11 @@
 },
 "https://cgweek26.computational-geometry.org/contribute/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://cgweek27.computational-geometry.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ches.iacr.org/2026/": {
 "status": "ok",
@@ -698,15 +696,15 @@
 },
 "https://chi2027.acm.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://chiir2026.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://chiir2027.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://cicai.caai.cn/index.html": {
 "status": "ok",
@@ -721,13 +719,12 @@
 "checked": "2026-11-28"
 },
 "https://clef2026.clef-initiative.eu/": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://clef2027.clef-initiative.eu/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://clustercomp.org/2026": {
 "status": "ok",
@@ -737,7 +734,7 @@
 },
 "https://cns2026.ieee-cns.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://cog2026.org/": {
 "status": "ok",
@@ -747,15 +744,15 @@
 },
 "https://cog2027.u-aizu.ac.jp/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://cognitivesciencesociety.org/cogsci-2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://cognitivesciencesociety.org/cogsci-2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://collaboratecom.eai-conferences.org/2026/": {
 "status": "ok",
@@ -765,7 +762,7 @@
 },
 "https://colm.cc/Conferences/2026/CallForPapers": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://computationalcomplexity.org/": {
 "status": "none",
@@ -773,19 +770,19 @@
 },
 "https://computationalcomplexity.org/Archive/2026/cfp.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://computationalcomplexity.org/Archive/2027/cfp.html": {
 "status": "none",
-"checked": "2026-11-30"
+"checked": "2026-12-14"
 },
 "https://computeranimation.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.ccf.org.cn/WISA2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.goldschmidt.info/goldschmidt/2027/meetingapp.cgi/Home/0": {
 "status": "ok",
@@ -795,7 +792,7 @@
 },
 "https://conf.researchr.org/home/CC-2027": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.researchr.org/home/RE-2026": {
 "status": "ok",
@@ -811,11 +808,11 @@
 },
 "https://conf.researchr.org/home/VMCAI-2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.researchr.org/home/VMCAI-2027": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.researchr.org/home/apsec-2025": {
 "status": "ok",
@@ -849,11 +846,11 @@
 },
 "https://conf.researchr.org/home/chase-2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.researchr.org/home/chase-2027": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.researchr.org/home/ease-2026": {
 "status": "ok",
@@ -869,7 +866,7 @@
 },
 "https://conf.researchr.org/home/eseiw-2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.researchr.org/home/fm-2026": {
 "status": "ok",
@@ -897,19 +894,19 @@
 },
 "https://conf.researchr.org/home/icpc-2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.researchr.org/home/icpc-2027": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.researchr.org/home/icse-2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.researchr.org/home/icse-2027": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.researchr.org/home/icsme-2026": {
 "status": "ok",
@@ -967,15 +964,15 @@
 },
 "https://conf.researchr.org/home/saner-2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.researchr.org/home/saner-2027": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.researchr.org/home/scam-2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conf.researchr.org/home/splash-issta-2026/sas-2026": {
 "status": "ok",
@@ -1003,16 +1000,16 @@
 },
 "https://conference.asiansocialpsych.org/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://conference.wsu.edu/ct-rsa-2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conferences.asco.org/am": {
 "status": "error",
 "error": "URLError",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://conferences.cis.um.edu.mo/ieeebigdata2025/": {
 "status": "none",
@@ -1028,7 +1025,7 @@
 },
 "https://conferences.graphicsinterface.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conferences.graphicsinterface.org/2027": {
 "status": "ok",
@@ -1063,19 +1060,19 @@
 "https://conferences.miccai.org/2028/en/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conferences.sigappfr.org/apweb2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conferences.sigappfr.org/apweb2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conferences.sigappfr.org/wise2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conferences.sigcomm.org/co-next/2025/#!/home": {
 "status": "none",
@@ -1083,19 +1080,19 @@
 },
 "https://conferences.sigcomm.org/co-next/2026/#!/home": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conferences.sigcomm.org/co-next/2027/#!/home": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conferences.sigcomm.org/events/apnet2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conferences.sigcomm.org/hotnets/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conferences.sigcomm.org/imc/2026/": {
 "status": "ok",
@@ -1105,15 +1102,15 @@
 },
 "https://conferences.sigcomm.org/imc/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conferences.sigcomm.org/sigcomm/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://conferences.sigcomm.org/sigcomm/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://confest-2026.github.io/concur/": {
 "status": "ok",
@@ -1135,11 +1132,11 @@
 },
 "https://cp2026.a4cp.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://cpal.cc/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://cpal.cc/2026/": {
 "status": "ok",
@@ -1155,7 +1152,7 @@
 },
 "https://cscw.acm.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://cscw.acm.org/2027/": {
 "status": "ok",
@@ -1165,15 +1162,16 @@
 },
 "https://cscwd2027.dailyeliteevents.com.au/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://csf2026.ieee-security.org/": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "error",
+"error": "URLError",
+"checked": "2026-12-14"
 },
 "https://cvpr.thecvf.com/Conferences/2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://cvpr.thecvf.com/Conferences/2027": {
 "status": "ok",
@@ -1183,11 +1181,11 @@
 },
 "https://cyprusconferences.org/aamas2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://cyprusconferences.org/issre2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://dac.com/2026/call-for-contributions": {
 "status": "ok",
@@ -1203,19 +1201,19 @@
 },
 "https://dasfaa2026.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://dasfaa2027.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://datacompressionconference.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://deal.us.es/caise27/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://dfrws.org/conferences/dfceurope2027/": {
 "status": "ok",
@@ -1237,15 +1235,15 @@
 },
 "https://dipsa-qub.github.io/ICS2026-webpage/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://dis.acm.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://dis.acm.org/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://dsc.pcl.ac.cn/2026/": {
 "status": "ok",
@@ -1255,19 +1253,19 @@
 },
 "https://dsn2026.github.io": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://dsn2027-berlin.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://e-nns.org/icann2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://e-nns.org/icann2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://eaa-online.org/congress-2027/": {
 "status": "ok",
@@ -1283,28 +1281,28 @@
 },
 "https://eccv.ecva.net/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ecir2026.eu/": {
 "status": "error",
 "error": "URLError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ecir2027.co.uk/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ecmlpkdd.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ecmlpkdd.org/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ecscw.eusset.eu/2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ecscw.eusset.eu/2027/": {
 "status": "ok",
@@ -1314,15 +1312,15 @@
 },
 "https://edbticdt2026.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://edbticdt2027.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://eera-ecer.de/conferences/ecer-2027-debrecen": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://eg2026.github.io/": {
 "status": "ok",
@@ -1331,17 +1329,16 @@
 "checked": "2026-11-28"
 },
 "https://eg2027.isti.cnr.it/": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://egsr2026.inria.fr/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://embc.embs.org/2027/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://epa-congress.org/": {
 "status": "ok",
@@ -1351,7 +1348,7 @@
 },
 "https://epiresearch.org/annual-meeting/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://epsplasma2027.epfl.ch/": {
 "status": "ok",
@@ -1373,23 +1370,23 @@
 },
 "https://esweek.org/codes_isss_cfp/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://esweek.org/emsoft/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://etaps.org/2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://etaps.org/2027": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ets2026.uniwa.gr/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://euro2027athens.com/": {
 "status": "ok",
@@ -1410,12 +1407,14 @@
 "checked": "2026-11-28"
 },
 "https://eurosp2026.ieee-security.org/": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "error",
+"error": "URLError",
+"checked": "2026-12-14"
 },
 "https://eurosp2027.ieee-security.org/": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "error",
+"error": "URLError",
+"checked": "2026-12-14"
 },
 "https://eurovis27.github.io/web/": {
 "status": "ok",
@@ -1424,17 +1423,16 @@
 "checked": "2026-11-28"
 },
 "https://eusipco2026.org/": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://eusipco2027.de/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://euvip2026.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://event.asme.org/IDETC-CIE": {
 "status": "ok",
@@ -1450,23 +1448,23 @@
 },
 "https://fass.nus.edu.sg/cls/clasic/clasic-2026/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://fc26.ifca.ai/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://fc27.ifca.ai/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://fg2026.ieee-biometrics.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://fg2027.ieee-biometrics.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://fmcad.forsyte.at/FMCAD26/": {
 "status": "ok",
@@ -1476,11 +1474,11 @@
 },
 "https://focs.computer.org/2025/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://formal-analysis.com/iceccs/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://fpt2025.shanghaitech.edu.cn": {
 "status": "error",
@@ -1489,7 +1487,7 @@
 },
 "https://fpt2026.uark.edu": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://fscd-cade.science.ru.nl/": {
 "status": "ok",
@@ -1499,7 +1497,7 @@
 },
 "https://fscd2026.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://fse.iacr.org/2026/": {
 "status": "ok",
@@ -1515,11 +1513,11 @@
 },
 "https://gecco-2026.sigevo.org/HomePage": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://gecco-2027.sigevo.org/HomePage": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://globecom2025.ieee-globecom.org/": {
 "status": "none",
@@ -1527,11 +1525,11 @@
 },
 "https://globecom2026.ieee-globecom.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://gmp-conference-2027.github.io/gmp2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://gmp2026.kma.zcu.cz/": {
 "status": "ok",
@@ -1542,24 +1540,23 @@
 "https://group.acm.org/conferences/group27/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://hicss.hawaii.edu/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://hpca-conf.org/2026/": {
-"status": "error",
-"error": "RemoteDisconnected",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://hpcclab.org/ccgrid27/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://hpcn.exeter.ac.uk/ica3pp2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://hpdc.sci.utah.edu/2026/": {
 "status": "ok",
@@ -1580,18 +1577,16 @@
 "checked": "2026-11-28"
 },
 "https://iaurome2027.org/": {
-"status": "error",
-"error": "RemoteDisconnected",
-"checked": "2026-11-29"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://ibroworldcongress.org/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://icaci.org/icc2027/": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-29"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://icaif2026.org/index.html": {
 "status": "ok",
@@ -1601,31 +1596,31 @@
 },
 "https://icalp.uj.edu.pl/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icalppodcspaa2026.cs.rhul.ac.uk/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icaps26.icaps-conference.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icaps27.icaps-conference.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icbiiem2027.umpsa.edu.my/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://icc2026.ieee-icc.org": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icc2027.ieee-icc.org": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://iccad.com/2026": {
 "status": "ok",
@@ -1634,8 +1629,10 @@
 "checked": "2026-11-28"
 },
 "https://iccv.thecvf.com/Conferences/2027": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "ok",
+"url": "https://media.eventhosts.cc/Conferences/ICCV2027/homepage_image_virtual.jpg",
+"kind": "banner",
+"checked": "2026-12-14"
 },
 "https://icdar2026.org/": {
 "status": "ok",
@@ -1645,7 +1642,7 @@
 },
 "https://icdar2027.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icdcs2027.icdcs.org/": {
 "status": "ok",
@@ -1655,11 +1652,11 @@
 },
 "https://icde2026.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icde2027.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icdf2c.eai-conferences.org/2026/": {
 "status": "ok",
@@ -1675,7 +1672,7 @@
 },
 "https://icdm2027-website.onrender.com/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icfem2026.github.io/": {
 "status": "ok",
@@ -1702,13 +1699,12 @@
 "checked": "2026-11-29"
 },
 "https://icis2026.aisconferences.org/": {
-"status": "error",
-"error": "RemoteDisconnected",
-"checked": "2026-11-29"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://iclr.cc/Conferences/2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://iclr.cc/Conferences/2027": {
 "status": "ok",
@@ -1724,19 +1720,19 @@
 },
 "https://icmi.acm.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icml.cc/Conferences/2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icml.cc/Conferences/2027": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icmr2026.org/calls.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icn.ch/events/icn-congress-2027-worlds-largest-international-gathering-nurses": {
 "status": "ok",
@@ -1752,7 +1748,7 @@
 },
 "https://icoaims.umpsa.edu.my/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://icosahom2027.org/": {
 "status": "ok",
@@ -1762,11 +1758,11 @@
 },
 "https://icpp2026.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icpr2026.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icsoc2025.hit.edu.cn/main.htm": {
 "status": "error",
@@ -1781,7 +1777,7 @@
 },
 "https://ictai.computer.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://icvrv2025.aconf.org/": {
 "status": "ok",
@@ -1798,15 +1794,15 @@
 "https://idc.acm.org/2027/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ieee-ai-for-science.org/2026/ispa/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ieee-hyper-intelligence.org/2026/hpcc/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ieee-iedm.org/": {
 "status": "ok",
@@ -1816,7 +1812,7 @@
 },
 "https://ieee-iscc.computer.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ieee-msn.org/2025": {
 "status": "none",
@@ -1824,19 +1820,19 @@
 },
 "https://ieee-msn.org/2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ieee-pels.org/conferences/conference-schedule": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://ieeebibm.org/BIBM2025/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ieeebibm.org/BIBM2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ieeecec.org/2027": {
 "status": "ok",
@@ -1846,17 +1842,23 @@
 },
 "https://ieeecompsac.computer.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ieeecompsac.computer.org/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ieeevis.org/year/2026/welcome": {
 "status": "ok",
 "url": "https://ieeevis.org/year/2026/assets/vis2026_social_card.png",
 "kind": "og",
 "checked": "2026-11-28"
+},
+"https://ieeevis.org/year/2027/welcome/": {
+"status": "ok",
+"url": "https://ieeevis.org/year/2027/assets/vis2027_social_card.png",
+"kind": "og",
+"checked": "2026-12-14"
 },
 "https://ieeevr.org/2026/": {
 "status": "ok",
@@ -1872,11 +1874,11 @@
 },
 "https://ifipsec.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ifipsec.org/index.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://iise.org/Annual/": {
 "status": "ok",
@@ -1886,7 +1888,7 @@
 },
 "https://iiswc.org/iiswc2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ijcb2026.ieee-biometrics.org/": {
 "status": "ok",
@@ -1901,36 +1903,38 @@
 "checked": "2026-11-28"
 },
 "https://ijcnn.org/2027": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "ok",
+"url": "https://confcats-siteplex.s3.amazonaws.com/ijcnn/glide-cache/containers/contacts/tomaso-a.-poggio.jpg/d6d7afce208a1121f003dc4c45579061/tomaso-a.-poggio.webp",
+"kind": "banner",
+"checked": "2026-12-14"
 },
 "https://indico.cern.ch/event/1632258/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://indico.cern.ch/event/1684097/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://indico.phys.sinica.edu.tw/event/523/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://indocrypt2026.cdacb.in/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://infocom2026.ieee-infocom.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://infocom2027.ieee-infocom.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://inscrypt2026.comp.polyu.edu.hk": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://interact2027.org/": {
 "status": "ok",
@@ -1940,7 +1944,7 @@
 },
 "https://interspeech2026.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://interspeech2027.org/": {
 "status": "ok",
@@ -1959,21 +1963,20 @@
 "checked": "2026-11-28"
 },
 "https://isbra2026.scimeeting.cn/": {
-"status": "error",
-"error": "HTTPError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://isc2026.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://iscaconf.org/isca2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://iscaconf.org/isca2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ispass.org/2027/": {
 "status": "ok",
@@ -1989,20 +1992,19 @@
 },
 "https://ispd.cc/ispd2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://iss.acm.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://iswc2026.semanticweb.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://iswc2027.semanticweb.org/": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://iugg.org/meetings/iugg-general-assemblies/": {
 "status": "ok",
@@ -2024,20 +2026,24 @@
 },
 "https://iwqos2026.ieee-iwqos.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
+},
+"https://iwqos2027.ieee-iwqos.org/": {
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://jointcloud.cloud": {
 "status": "error",
 "error": "URLError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://kdd2026.kdd.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://kdd2027.kdd.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://klab-ai3.github.io/ics2027/": {
 "status": "ok",
@@ -2047,24 +2053,23 @@
 },
 "https://kr.org/KR2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://kr.org/KR2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ksem2026.rosc.org.cn/": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://ksiresearch.org/seke/seke26.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://kualalumpur2027.fip.org/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://law1a.nus.edu.sg/asli/24th_asli_conf/index.html": {
 "status": "ok",
@@ -2074,19 +2079,19 @@
 },
 "https://learningtheory.org/colt2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://learningtheory.org/colt2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://lics.siglog.org/lics26/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://lics.siglog.org/lics27/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://log2025.logconference.org/": {
 "status": "none",
@@ -2094,51 +2099,51 @@
 },
 "https://logconference.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://mdm-2026.github.io/index.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://mdm2027.github.io/index.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://meetings.eaap.org/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://meetings.informs.org/wordpress/international/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://member.bmes.org/future-annual-meetings": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://microarch.org/micro59/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://middleware-conf.github.io/2025/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://middleware-conf.github.io/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://middleware-conf.github.io/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://mlsys.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://mlsys.org/Conferences/2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://mmasia2025.org/": {
 "status": "error",
@@ -2159,7 +2164,7 @@
 },
 "https://mobilehci.acm.org/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://msmbb.my/": {
 "status": "ok",
@@ -2168,18 +2173,18 @@
 "checked": "2026-11-29"
 },
 "https://msstconference.org/2026/index.html": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "error",
+"error": "URLError",
+"checked": "2026-12-14"
 },
 "https://mswimconf.com/2026/": {
 "status": "error",
 "error": "URLError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://networking.ifip.org/2026/": {
-"status": "error",
-"error": "HTTPError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://networking.ifip.org/2027/": {
 "status": "ok",
@@ -2189,7 +2194,7 @@
 },
 "https://netys.net/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://neurips.cc/Conferences/2025": {
 "status": "none",
@@ -2197,7 +2202,7 @@
 },
 "https://neurips.cc/Conferences/2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://neuroscience2027.jnss.org/en/": {
 "status": "ok",
@@ -2207,15 +2212,19 @@
 },
 "https://noms2026.ieee-noms.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://noms2027.ieee-noms.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://nossdav.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
+},
+"https://nossdav.org/2027/": {
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://pacificgraphics2026.github.io/": {
 "status": "ok",
@@ -2249,21 +2258,21 @@
 },
 "https://pact2026.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://pam2026.at/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://percom.org/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://percom.org/2026/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://performance2026.github.io/call/": {
 "status": "ok",
@@ -2273,7 +2282,7 @@
 },
 "https://pes-gm.org/2027-san-francisco/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://petsymposium.org/cfp26.php": {
 "status": "ok",
@@ -2349,7 +2358,7 @@
 },
 "https://ppopp27.sigplan.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://ppsn2026.disi.unitn.it/": {
 "status": "ok",
@@ -2377,11 +2386,11 @@
 },
 "https://recomb.org/recomb2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://recomb.org/recomb2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://recsys.acm.org/recsys26": {
 "status": "ok",
@@ -2397,15 +2406,15 @@
 },
 "https://roboticsconference.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://roboticsconference.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://rv2026.smithengineering.queensu.ca/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://s2026.siggraph.org/": {
 "status": "ok",
@@ -2421,7 +2430,7 @@
 },
 "https://sacworkshop.org/SAC26/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://saiconference.com/CVC": {
 "status": "ok",
@@ -2461,7 +2470,7 @@
 },
 "https://sanjeevkhanna.org/FOCS2026_CFP.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://satisfiability.org/SAT26/": {
 "status": "ok",
@@ -2471,15 +2480,15 @@
 },
 "https://satisfiability.org/SAT27/": {
 "status": "none",
-"checked": "2026-11-30"
+"checked": "2026-12-14"
 },
 "https://satml.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://sbl-site.org/meetings/Internationalmeeting.aspx": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://sc26.supercomputing.org/": {
 "status": "ok",
@@ -2499,15 +2508,15 @@
 },
 "https://secon2026.ieee-secon.org/important-dates": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://secon2027.ieee-secon.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://securecomm.eai-conferences.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://securecomm.eai-conferences.org/2027/": {
 "status": "ok",
@@ -2517,32 +2526,32 @@
 },
 "https://sensys.acm.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://sensys.acm.org/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://services.conferences.computer.org/2026/cloud/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://services.conferences.computer.org/2026/icws-2026/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://services.conferences.computer.org/2026/sse/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://sfs.org/sfs-cavalcade-asia-pacific-2026/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://sfs.org/sfs-cavalcade-north-america-2027/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://sgp2027.github.io/": {
 "status": "ok",
@@ -2558,11 +2567,11 @@
 },
 "https://sigchi.org/events/ubicomp-2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://sigcse2026.sigcse.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://sigir-ictir.github.io/ictir2026/": {
 "status": "ok",
@@ -2572,23 +2581,23 @@
 },
 "https://sigir2026.org/en-AU": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://sigir2027.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://sigmobile.org/mobicom/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://sigops.org/s/conferences/atc/2026/index.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://sigops.org/s/conferences/hotos/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://sigops.org/s/conferences/sosp/2026/index.html": {
 "status": "ok",
@@ -2646,35 +2655,42 @@
 },
 "https://soups.page/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://sp2027.ieee-security.org/index.html": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "error",
+"error": "URLError",
+"checked": "2026-12-14"
 },
 "https://spaa.acm.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://spaa.acm.org/spaa-2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://spie.org/conferences-and-exhibitions/photonics-west": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://spmconf2026.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://spmconf2027.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://srds-conference.org/": {
+"status": "ok",
+"url": "https://srds-conference.org/wp-content/uploads/srds-social/7c7cc6e68ea40156666177df.jpg",
+"kind": "og",
+"checked": "2026-12-14"
+},
+"https://sstdconf27.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://sulab-sever.u-aizu.ac.jp/icics2026/cfp.html": {
 "status": "ok",
@@ -2702,11 +2718,11 @@
 },
 "https://swc-ieee-2026.github.io/uic/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://tase2026.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://tcc.iacr.org/2025/": {
 "status": "ok",
@@ -2722,11 +2738,11 @@
 },
 "https://uist.acm.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://uist.acm.org/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://umevent.um.edu.my/ICMET2026": {
 "status": "error",
@@ -2740,7 +2756,7 @@
 },
 "https://vinci-symp.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://vinci2025.games.cg.jku.at": {
 "status": "ok",
@@ -2750,11 +2766,11 @@
 },
 "https://virtual.aistats.org/Conferences/2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://virtual.aistats.org/Conferences/2027": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://wacv.thecvf.com/": {
 "status": "ok",
@@ -2764,7 +2780,7 @@
 },
 "https://wacv.thecvf.com/Conferences/2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://warwick.ac.uk/fac/sci/dcs/aamas2027/": {
 "status": "ok",
@@ -2774,15 +2790,15 @@
 },
 "https://was.org/Meeting/Code/APA2027": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://was.org/meeting/code/AA2027": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://was.org/meeting/code/afraq26": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://wcepidemiology.org/": {
 "status": "ok",
@@ -2797,21 +2813,24 @@
 "checked": "2026-11-29"
 },
 "https://wcnc2026.ieee-wcnc.org/group/21": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "ok",
+"url": "https://wcnc2026.ieee-wcnc.org/sites/default/files/styles/minisite_homepage_slider/public/imgs/group/bg/wcnc26-keynote-speakers-banners_v2_6apr26_jb_1400x350.png.webp?itok=-z1KmWWS",
+"kind": "banner",
+"checked": "2026-12-14"
 },
 "https://wcnc2027.ieee-wcnc.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://wcp-congress.com/": {
-"status": "none",
-"checked": "2026-11-29"
+"status": "ok",
+"url": "https://wcp-congress.com/wp-content/uploads/sites/28/2025/11/WCP2026_Banner_1200x628_RGB_051025-03.png",
+"kind": "og",
+"checked": "2026-12-14"
 },
 "https://web.archive.org/web/20260225192034/https://ispd.cc/ispd2026/index.php": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://westernfinance.org/conference/": {
 "status": "ok",
@@ -2821,11 +2840,11 @@
 },
 "https://wicon.eai-conferences.org/2025/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://wicon.eai-conferences.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://wine2025.cs.rutgers.edu/": {
 "status": "none",
@@ -2833,32 +2852,33 @@
 },
 "https://wine2026conf.github.io/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://wisec26.events.cispa.de/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://wowmom2027.dii.unipi.it/index.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://wsava.org/congress/": {
-"status": "error",
-"error": "HTTPError",
-"checked": "2026-11-29"
+"status": "ok",
+"url": "https://wsava.org/wp-content/uploads/2026/10/Save-the-Date-1024x576.jpg",
+"kind": "og",
+"checked": "2026-12-14"
 },
 "https://wsdm-conference.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://wsdm-conference.org/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://wtc2027.com/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://ww2.amstat.org/meetings/jsm/2027/": {
 "status": "ok",
@@ -2880,7 +2900,7 @@
 },
 "https://www.aaea.org/meetings/2027-aaea-annual-meeting": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.aan.com/conferences-community/annual-meeting/": {
 "status": "ok",
@@ -2896,7 +2916,7 @@
 },
 "https://www.acc.org/Education-and-Meetings/Meetings/Meeting-Items/2026/07/03/2027-Asia": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.acc2027.org/": {
 "status": "ok",
@@ -2909,17 +2929,18 @@
 "checked": "2026-11-28"
 },
 "https://www.acml-conf.org/2026/": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "ok",
+"url": "https://www.acml-conf.org/2026/assets/images/melbourne.jpg",
+"kind": "og",
+"checked": "2026-12-14"
 },
 "https://www.acmturc.com/2026/en/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.acs.org/events/acs-meetings/future-meetings.html": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.acsac.org/2025/": {
 "status": "ok",
@@ -2935,42 +2956,42 @@
 },
 "https://www.adai.ai/dai/2026/index.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.adsa.org/Meetings/2027-Annual-Meeting": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.aeaweb.org/conference/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.aeplan.jp/bmb2026": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.aera.net/Events-Meetings/Annual-Meeting/2027-Annual-Meeting": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.afajof.org/annual-meeting": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.afnlp.org/conferences/ijcnlp2025/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.agu.org/Fall-Meeting": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.agu.org/agu27": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.algo-door.com/isaac2026/index.html": {
 "status": "ok",
@@ -2980,7 +3001,7 @@
 },
 "https://www.ama.org/events/academic/2027-ama-winter-academic-conference": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.ama.org/events/general/2027-ama-summer-academic-conference/": {
 "status": "ok",
@@ -2990,12 +3011,12 @@
 },
 "https://www.aom.org/news/aom-2027-annual-meeting-update/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.apaonline.org/mpage/2027eastern": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.apbc2026.com/home": {
 "status": "ok",
@@ -3010,21 +3031,20 @@
 "checked": "2026-11-29"
 },
 "https://www.appt-conference.com/2026": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://www.apscardio.org/about-apsc.html": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.asanet.org/annual-meeting/2027-annual-meeting-overview/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.asas.org/meetings": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.asbmb.org/annual-meeting": {
 "status": "ok",
@@ -3033,21 +3053,21 @@
 "checked": "2026-11-29"
 },
 "https://www.ascb.org/cellbio2026/": {
-"status": "error",
-"error": "RemoteDisconnected",
-"checked": "2026-11-29"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://www.ashe.ws/future-conferences": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.ashg.org/meetings/future-past/": {
-"status": "none",
-"checked": "2026-11-29"
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-12-14"
 },
 "https://www.asiaoceania.org/aogs2027/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.aslo.org/san-juan-2027/": {
 "status": "ok",
@@ -3057,19 +3077,19 @@
 },
 "https://www.aspdac.com/aspdac2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.aspdac.com/aspdac2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.asplos-conference.org/asplos2026/cfp/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.asplos-conference.org/asplos2027/cfp/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.ats2026.tw/": {
 "status": "ok",
@@ -3079,25 +3099,28 @@
 },
 "https://www.auai.org/uai2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
+},
+"https://www.auai.org/uai2027/": {
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://www.castest.com.cn/itcasia_2026": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://www.ccgrid2026.org/": {
 "status": "error",
 "error": "URLError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.cgs-network.org/casaxr27/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.cgs-network.org/cgi26/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.cheminst.ca/conference/iupac-csc-2027/": {
 "status": "ok",
@@ -3107,20 +3130,19 @@
 },
 "https://www.cidrdb.org/cidr2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.cidrdb.org/cidr2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.cleoconference.org/": {
-"status": "error",
-"error": "RemoteDisconnected",
-"checked": "2026-11-29"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://www.cloud-conf.net/cscloud/2026/cscloud/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.cloud-conf.net/icpads2026": {
 "status": "ok",
@@ -3130,15 +3152,15 @@
 },
 "https://www.codaspy.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.codaspy.org/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.collegeart.org/programs/conference/proposals": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.computingfrontiers.org/2026/": {
 "status": "ok",
@@ -3154,7 +3176,7 @@
 },
 "https://www.conll.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.corl.org/": {
 "status": "ok",
@@ -3170,19 +3192,19 @@
 },
 "https://www.cs.vu.nl/~wanf/profactivities.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.date-conference.com/call-for-papers": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.dexa.org/2026/dexa2026.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.dimva.org/dimva2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.discotec.org/2026/forte": {
 "status": "ok",
@@ -3192,7 +3214,7 @@
 },
 "https://www.ean.org/congress2027": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.econometricsociety.org/regional-activities/schedule/2027/06/25/2027-Asia-Meeting-China-Wuhan-University": {
 "status": "ok",
@@ -3214,29 +3236,29 @@
 },
 "https://www.egsr2027.usi.ch/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.egu27.eu/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.eps-hep2027.eu/": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-29"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://www.er2026.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.esann.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.esat.kuleuven.be/cosic/events/ct-rsa-2027/": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "ok",
+"url": "https://www.esat.kuleuven.be/cosic/events/ct-rsa-2027/wp-content/uploads/sites/20/2026/06/AdobeStock_1681121011-1024x683.png",
+"kind": "banner",
+"checked": "2026-12-14"
 },
 "https://www.escardio.org/events/congresses/esc-congress": {
 "status": "ok",
@@ -3246,19 +3268,19 @@
 },
 "https://www.esmo.org/meeting-calendar/esmo-asia-congress-2026": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.esmo.org/meeting-calendar/esmo-congress-2027": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.ets2027.co.uk/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.european-mrs.com/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.eurovis.org.uk/": {
 "status": "ok",
@@ -3268,39 +3290,39 @@
 },
 "https://www.evolutionmeetings.org/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.evostar.org/2026/eurogp/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.evostar.org/2026/evoapps/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.evostar.org/2026/evocop/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.evostar.org/2026/evomusart/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.evostar.org/2027/eurogp/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.evostar.org/2027/evoapps/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.evostar.org/2027/evocop/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.evostar.org/2027/evomusart/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.facs.org/for-medical-professionals/conferences-and-meetings/clinical-congress-2027/": {
 "status": "ok",
@@ -3309,12 +3331,14 @@
 "checked": "2026-11-29"
 },
 "https://www.fccm.org/": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "error",
+"error": "URLError",
+"checked": "2026-12-14"
 },
 "https://www.fccm.org/past/2026/": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "error",
+"error": "URLError",
+"checked": "2026-12-14"
 },
 "https://www.femsmicro.org/": {
 "status": "ok",
@@ -3324,19 +3348,19 @@
 },
 "https://www.ficloud.org/wise2025/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.floc26.org/ijcar": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.fmeurope.org/feature/upcoming_conferences/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.glsvlsi.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.hematology.org/meetings/annual-meeting": {
 "status": "ok",
@@ -3346,16 +3370,16 @@
 },
 "https://www.hipeac.net/2027/glasgow/#/call-for-papers/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.historians.org/event/2027-aha-annual-meeting/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.hotchips.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.hotstorage.org/2026/": {
 "status": "ok",
@@ -3384,11 +3408,11 @@
 "https://www.icahdq.org/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.iccd-conf.com/2026/home.html": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.icmla-conference.org/icmla25/": {
 "status": "none",
@@ -3396,23 +3420,25 @@
 },
 "https://www.icmla-conference.org/icmla26/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.icmla-conference.org/icmla27/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.icmr2027.org/": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "ok",
+"url": "https://www.icmr2027.org/media/og-image.jpg",
+"kind": "og",
+"checked": "2026-12-14"
 },
 "https://www.iconip2026.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.icpr2027.com/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.icwsm.org/2026/index.html": {
 "status": "ok",
@@ -3421,12 +3447,14 @@
 "checked": "2026-11-28"
 },
 "https://www.ieee-security.org/TC/CSF2027/": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "error",
+"error": "URLError",
+"checked": "2026-12-14"
 },
 "https://www.ieee-security.org/TC/SP2026/": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "error",
+"error": "URLError",
+"checked": "2026-12-14"
 },
 "https://www.ieeeismar.net/2026/": {
 "status": "ok",
@@ -3445,14 +3473,12 @@
 "checked": "2026-11-28"
 },
 "https://www.ieeesmc2026.org/": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://www.ifip119.org/Conferences/": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://www.ift.org/events/ift-first": {
 "status": "ok",
@@ -3463,15 +3489,15 @@
 "https://www.ihmmsec.org/cms/home/home2026.html": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.indocrypt2025.in/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.informs.org/Meetings-Conferences/INFORMS-Conference-Calendar/2027-INFORMS-Annual-Meeting": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.inquaindia2027.in/": {
 "status": "ok",
@@ -3481,7 +3507,7 @@
 },
 "https://www.ipdps.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.isa-sociology.org/en/conferences/world-congress/gwangju-2027": {
 "status": "ok",
@@ -3509,24 +3535,23 @@
 },
 "https://www.isfpga.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.isi-next.org/conferences/isi-wsc2027/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.isis.vanderbilt.edu/events/hscciccps-2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.isscc.org/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.itc-asia.info.hiroshima-cu.ac.jp/2025/": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://www.itctestweek.org/": {
 "status": "ok",
@@ -3543,20 +3568,19 @@
 "https://www.jointmathematicsmeetings.org/jmm": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.jpgu.org/meeting_e2027/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.lawandsociety.org/timeline-registration-hong-kong-2027/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.lsadc.org/lsa-annual-meeting": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-29"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://www.malaysianheart.org/news-updates/events/p/nham-congress-2027": {
 "status": "ok",
@@ -3566,7 +3590,7 @@
 },
 "https://www.mathsoc.jp/activity/meeting/shizuoka27mar/index.html": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.mla.org/Events/2027-MLA-Convention/Information-for-Attendees": {
 "status": "ok",
@@ -3576,15 +3600,15 @@
 },
 "https://www.mmasia2026.org/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.mmm2027.net/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.mrs-j.org/meeting2026/en/": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.mrs.org/meetings-events/annual-meetings/2027-mrs-fall-meeting-exhibit": {
 "status": "ok",
@@ -3599,8 +3623,9 @@
 "checked": "2026-11-29"
 },
 "https://www.msstconference.org/": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "error",
+"error": "URLError",
+"checked": "2026-12-14"
 },
 "https://www.nationalacademies.org/events/887": {
 "status": "ok",
@@ -3609,9 +3634,8 @@
 "checked": "2026-11-29"
 },
 "https://www.ncmmsc.org.cn/": {
-"status": "error",
-"error": "URLError",
-"checked": "2026-11-28"
+"status": "none",
+"checked": "2026-12-14"
 },
 "https://www.ndss-symposium.org/ndss2026/": {
 "status": "ok",
@@ -3627,7 +3651,7 @@
 },
 "https://www.nspw.org/2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.pakdd2026.org/": {
 "status": "ok",
@@ -3649,23 +3673,30 @@
 },
 "https://www.pd-cat.org/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.podc.org/podc2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.poultryscience.org/opportunities/conferences/annual-meeting539854": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
+},
+"https://www.prcv.cn/": {
+"status": "ok",
+"url": "https://www.prcv.cn/static/prcv/assets/cover.31722edbe266.webp?v=20261206-banner",
+"kind": "banner",
+"checked": "2026-12-14"
 },
 "https://www.prcv.cn/web/#/home": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "error",
+"error": "HTTPError",
+"checked": "2026-12-14"
 },
 "https://www.psychiatry.org/psychiatrists/meetings/annual-meeting": {
 "status": "none",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.psychologicalscience.org/conventions/2027-aps-annual-convention": {
 "status": "ok",
@@ -3681,11 +3712,11 @@
 },
 "https://www.sacmat.org/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.satml.org": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.sciencesocieties.org/canvas/future-past-meetings": {
 "status": "ok",
@@ -3707,7 +3738,7 @@
 },
 "https://www.setta2026.sg/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.sfn.org/meetings/neuroscience-2027": {
 "status": "ok",
@@ -3718,22 +3749,22 @@
 "https://www.siam.org/conferences-events/siam-conferences/cse27/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-29"
+"checked": "2026-12-14"
 },
 "https://www.siam.org/conferences-events/siam-conferences/sdm26/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.siam.org/conferences-events/siam-conferences/soda26/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.siam.org/conferences-events/siam-conferences/soda27/": {
 "status": "error",
 "error": "HTTPError",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.sigir-ap.org/sigir-ap-2025/": {
 "status": "none",
@@ -3741,7 +3772,7 @@
 },
 "https://www.sigir-ap.org/sigir-ap-2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.sigmanursing.org/events": {
 "status": "ok",
@@ -3763,7 +3794,7 @@
 },
 "https://www.sigmobile.org/mobicom/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.sigmobile.org/mobihoc/2026/": {
 "status": "ok",
@@ -3773,19 +3804,19 @@
 },
 "https://www.sigmobile.org/mobisys/2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.sigmobile.org/mobisys/2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.sigsac.org/ccs/CCS2026/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.sigsac.org/ccs/CCS2027/": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.spsj.or.jp/nenkai/": {
 "status": "ok",
@@ -3813,16 +3844,17 @@
 },
 "https://www.ubicomp.org/ubicomp-iswc-2026": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.usenix.net/conference/fast26": {
-"status": "error",
-"error": "HTTPError",
-"checked": "2026-11-28"
+"status": "ok",
+"url": "https://files.usenix.org/s3fs-public/fast26_banner_social-media_1200x630.png",
+"kind": "og",
+"checked": "2026-12-14"
 },
 "https://www.usenix.org/conference/fast27": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.usenix.org/conference/fast28": {
 "status": "ok",
@@ -3862,7 +3894,7 @@
 },
 "https://www.usenix.org/conference/soups2027": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.usenix.org/conference/usenixsecurity26": {
 "status": "ok",
@@ -3872,19 +3904,21 @@
 },
 "https://www.usenix.org/conference/usenixsecurity27": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.usenix.org/conferences/byname/178": {
 "status": "none",
-"checked": "2026-11-28"
+"checked": "2026-12-14"
 },
 "https://www.vldb.org/2026/": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "error",
+"error": "URLError",
+"checked": "2026-12-14"
 },
 "https://www.vldb.org/2027/": {
-"status": "none",
-"checked": "2026-11-28"
+"status": "error",
+"error": "URLError",
+"checked": "2026-12-14"
 },
 "https://www2026.thewebconf.org/": {
 "status": "ok",
