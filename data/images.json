@@ -354,6 +354,14 @@
 "status": "none",
 "checked": "2026-12-14"
 },
+"https://2028.sigmod.org/": {
+"status": "none",
+"checked": "2026-12-21"
+},
+"https://2028.sigmod.org/calls/pods-research/": {
+"status": "none",
+"checked": "2026-12-21"
+},
 "https://3dvconf.github.io/2026/": {
 "status": "ok",
 "url": "https://3dvconf.github.io/img/2026/3dv2026_banner.png",
@@ -618,7 +626,7 @@
 },
 "https://biotech.upm.edu.my/postgraduate/biotech_international_postgraduate_symposium_2027/about_bips2027-94470?L=en": {
 "status": "none",
-"checked": "2026-12-07"
+"checked": "2026-12-21"
 },
 "https://bisconf.org/2026/": {
 "status": "ok",
@@ -832,6 +840,12 @@
 "kind": "og",
 "checked": "2026-11-28"
 },
+"https://conf.researchr.org/home/ase-2027": {
+"status": "ok",
+"url": "https://conf.researchr.org/getImage/ase-2027/carousel/El_Paso_Cityscape.jpg?1794741866000",
+"kind": "og",
+"checked": "2026-12-21"
+},
 "https://conf.researchr.org/home/cgo-2026": {
 "status": "ok",
 "url": "https://2026.cgo.org/getImage/carousel/Sydney_Opera_House_and_Harbour_Bridge_Dusk_%282%29_2019-06-21.jpg?1783983312000",
@@ -1017,11 +1031,11 @@
 },
 "https://conferences.computer.org/chase2026/": {
 "status": "none",
-"checked": "2026-12-07"
+"checked": "2026-12-21"
 },
 "https://conferences.computer.org/chase2027/": {
 "status": "none",
-"checked": "2026-12-07"
+"checked": "2026-12-21"
 },
 "https://conferences.graphicsinterface.org/2026/": {
 "status": "none",
@@ -2498,7 +2512,7 @@
 },
 "https://sc27.supercomputing.org/": {
 "status": "none",
-"checked": "2026-12-07"
+"checked": "2026-12-21"
 },
 "https://scitech.aiaa.org/": {
 "status": "ok",
@@ -2746,13 +2760,13 @@
 },
 "https://umevent.um.edu.my/ICMET2026": {
 "status": "error",
-"error": "HTTPError",
-"checked": "2026-12-07"
+"error": "URLError",
+"checked": "2026-12-21"
 },
 "https://umevent.um.edu.my/PERFIK-NPUC-2026%3D91e50fe1e39af2869d3336eaaeebdb43": {
 "status": "error",
-"error": "HTTPError",
-"checked": "2026-12-07"
+"error": "URLError",
+"checked": "2026-12-21"
 },
 "https://vinci-symp.org/": {
 "status": "none",
@@ -3274,6 +3288,12 @@
 "status": "none",
 "checked": "2026-12-14"
 },
+"https://www.esorics2027.org/": {
+"status": "ok",
+"url": "https://lh7-us.googleusercontent.com/sitesv-images-rt/APXyLQd6peGVl6MxqG5Fac9qizueVswoT7JheU1xXjcFftaa0l5ho6nSCCXYK3C4aIiTm8j71FeA0gPp1M8mY4rTzVW6yj27IZl2D3PuWQrhKyysLBiXi8jATBmQIBYI4j2gQTk-FuC7Sh8wRS4hKLttuMJwfbS7slpow4teTnparkbU9gI4VaT2axr5OR9q3bc=w16383",
+"kind": "og",
+"checked": "2026-12-21"
+},
 "https://www.ets2027.co.uk/": {
 "status": "none",
 "checked": "2026-12-14"
@@ -3464,7 +3484,7 @@
 },
 "https://www.ieeeismar.net/2027/": {
 "status": "none",
-"checked": "2026-12-07"
+"checked": "2026-12-21"
 },
 "https://www.ieeelcn.org/": {
 "status": "ok",
